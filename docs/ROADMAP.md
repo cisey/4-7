@@ -1,0 +1,51 @@
+# Geliştirme yol haritası
+
+Durum: **Planlama** (27 Aralık 2026). Aceleyle kod yazmadan önce en sade kullanım biçimini belirleyeceğiz.
+
+## 1. Kullanım tasarımı ve kapsam
+
+- Ana ekran: her alışkanlık için bir satır veya kart; haftanın 7 günü, tamamlananların sayısı ve hedefe kaç gün kaldığı.
+- Hedef varsayılan 4; her alışkanlık için 1–7 arası ayarlanabilir. Aynı gün tekrar işaretlemek hedefi iki artırmaz.
+- Alışkanlığın adı, isteğe bağlı minimum süre veya açıklama. Süre takip cihazı değil, kullanıcı beyanı.
+- Yanlış işareti geri al; geçmişe bakabil; yeni haftayı otomatik belirle.
+- Haftanın ilk günü ayarlanabilir. 24–48 gibi düzensiz çalışma için sabit günlerde yapmak zorunlu değildir.
+- Kullanım akışı: 1) alışkanlık ekle, 2) gün tamamlandığında dokun, 3) haftayı değerlendir.
+
+## 2. İlk prototip
+
+**Varsayılan öneri:** Android ve masaüstü tarayıcıda çalışan, kurulum yapılabilen statik PWA. Kullanıcı hesabı ve sunucu gerekmez. Başlamadan önce native Android ile karşılaştırılacak.
+
+| Seçenek | Artı | Sınır |
+| --- | --- | --- |
+| PWA | Küçük, ücretsiz yayın, telefon/PC erişimi, çevrimdışı çalışabilir | Android sistem ana ekran widget'ı sunmaz; anlık yerel erişim tarayıcıyla sınırlı |
+| Native Android | Ana ekran widget'ı ve yerel bildirim daha iyi bütünleşir | APK, imza, Android sürümleri ve gerçek cihaz testi gerekir |
+
+Widget kesin gerekliyse ikinci seçenek ayrı pilot olarak seçilir. İzin vermeden bildirim planlama, ağ erişimi, kullanıcı hesabı veya ücretli servis yok.
+
+## 3. Verilerin yerelde korunması
+
+- Değişmez alışkanlık kimliği, ad, hedef, arşiv durumu; tarih bazlı tamamlanma kayıtları.
+- Yerel takvim günleri esas alınır. Haftalık anahtar, seçili hafta başlangıcından türetilir; UTC tarih karışıklığına dikkat.
+- Haftanın kapanması geçmişi silmez. Hedef başarılı olunan farklı günlerin sayısıyla hesaplanır.
+- Hafta başlangıcı/hedef değişikliği geçmiş başarıyı sessizce yeniden yazmamalı; yeni haftada yürürlüğe alma veya açık kullanıcı onayı.
+- JSON yedekleme ve geri yükleme, şema sürümü, bozuk/çakışan dosya doğrulaması. Silme/geri alma davranışı açık olmalı.
+- Çevrimdışı kullanım, tarayıcı depolaması sınırları ve telefon değiştirme sırasında yedek ihtiyacı açıkça anlatılmalı.
+
+## 4. Kabul testleri (ilk sürüm)
+
+- 0/7, 3/7, 4/7 ve 7/7; hedef 1 ve 7 sınırları; aynı günü tekrar işaretleme ve geri alma.
+- Ay/yıl geçişi, artık gün, pazar/pazartesi başlangıcı, saat dilimi değişimi.
+- Uzun süre açılmayan uygulama ve kaçırılan haftalar; geçmiş, başarılı hafta ve en iyi seri doğru.
+- Yerel veri kalıcılığı, offline yenileme, güvenli yedekleme ve geri yükleme, eski sürümden geçiş.
+- 320/390 px mobil ve masaüstü, açık/koyu tema, 44 px dokunma hedefleri, klavye ve ekran okuyucu.
+- Android gerçek telefon kabulü. Widget'a geçilirse farklı Android sürümlerinde ekleme, yeniden başlatma ve güncelleme; gereksiz izin veya internet yok.
+
+## 5. Daha sonra, ihtiyaç olursa
+
+- Android ana ekran widget'ı, isteğe bağlı yerel hatırlatma, haftalık kısa değerlendirme.
+- Veriyi yalnız kullanıcı başlatınca dışa aktarma.
+- Kişisel Asistan ile entegrasyon ancak ayrı değerlendirme ve izinle. Bu proje kendi başına çalışabilmeli.
+
+## Yayın ve lisans
+
+Henüz kod ve yayın yok. Tasarım prototipi, testler ve gerçek cihaz kontrolünden sonra sürüm yayınlanır. Kaynak yazının Scriptable uygulaması alınmayacak; bağımsız bir arayüz ve kod geliştirilecek. Yazılım lisansı ilk kod aşamasında kararlaştırılacak. Tüm çalışma ücretsiz servis sınırlarında kalacak.
