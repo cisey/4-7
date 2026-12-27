@@ -20,7 +20,7 @@ Haftada dört gün, 52 hafta boyunca tutturulursa yaklaşık 208 tekrar eder. Bu
 - Android telefonlarda işlevsel, hızlı ve sade; düşük donanımlı cihazlar da düşünülür.
 - Çevrimdışı, hesapsız, reklamsız, takip yazılımı ve ücretli servis olmadan.
 - Kişisel alışkanlık verileri varsayılan olarak cihazda kalır.
-- Açık/koyu tema, okunaklı yazı, yuvarlatılmış kartlar ve dokunmatik kullanıma uygun kontroller.
+- [Ortak tasarım standardı v1.0](https://github.com/cisey/cisey/blob/main/DESIGN_SYSTEM.md): açık/koyu tema, sistem yazı tipi, yuvarlatılmış kartlar, erişilebilir durumlar ve dokunmatik kullanıma uygun kontroller.
 - Kısıtlayıcı günlük seri yerine haftalık hedef ve geçmiş; başaramadığı haftada suçlayıcı bir dil yok.
 - İlk sürüm hedefi küçük tutulur; widget ve platform seçimi ayrı değerlendirilir.
 
