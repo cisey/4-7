@@ -59,9 +59,12 @@ def revise(page, target=None, note=None):
 
 def week_start(page, start):
     if not page.locator("#week-start").is_visible():page.locator("#settings summary").click()
-    page.once("dialog",lambda d:d.accept())
+    state=model(page)
+    if state and any(h["days"] or len(h["targets"])>1 for h in state["habits"]):
+        page.once("dialog",lambda d:d.accept())
     page.locator("#week-start").select_option(str(start))
     expect(page.locator("#week-start")).to_have_value(str(start))
+    page.wait_for_function("(v)=>JSON.parse(localStorage.getItem('cisey.4-7.state.v1'))?.weekStart===v",arg=start)
 
 def restore(page, data):
     page.once("dialog",lambda d:d.accept())
@@ -105,7 +108,7 @@ def regression(browser,base):
             chooser.value.set_files(file)
         else:
             a.evaluate("""()=>{const original=File.prototype.text;File.prototype.text=async function(){const s=await original.call(this);await new Promise(r=>window.releaseRead=r);return s}}""")
-            a.locator("#backup-file").set_input_files(file);a.wait_for_function('typeof window.releaseRead==="function"')
+            a.locator("#backup-file").set_input_files(file);a.wait_for_function('()=>typeof window.releaseRead==="function"')
             add(b,"Other tab new habit");expect(a.locator(".habit")).to_have_count(2)
             a.evaluate("window.releaseRead()")
         expect(a.locator("#error")).to_contain_text("Başka bir sekmede kayıt değişti")
