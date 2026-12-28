@@ -96,15 +96,32 @@ export function addHabit(state, values, today, id) {
   next.habits.push({id,name,note,created:today,archived:false,targets:[{from:weekOf(today,next.weekStart),target:values.target}],days:[]});
   return validate(next);
 }
+// Target records keep their original dates when the calendar grouping changes.
+// A dated record first applies to the selected week boundary on or after its date.
+export function targetPlan(h, today, weekStart) {
+  const start = weekOf(today,weekStart), current = targetAt(h,start);
+  const pending = h.targets.slice(1).find(t=>t.from>start);
+  const from = pending?.from ?? addDays(start,7);
+  const boundary = weekOf(from,weekStart);
+  const effective = boundary===from ? boundary : addDays(boundary,7);
+  return {current,from,effective,target:pending?.target ?? current,pending:!!pending};
+}
 export function editHabit(state, id, values, today) {
   const next = validate(state), h = next.habits.find(h => h.id === id);
   demand(h && integer(values.target,1,7));
   h.name = values.name.trim(); h.note = values.note.trim();
-  // An edit applies its target to the next calendar week only. Re-editing a
-  // pending target replaces it, and changing back cancels the pending edit.
-  const start = weekOf(today,next.weekStart), currentTarget = targetAt(h,start), nextWeek = addDays(start,7);
-  h.targets = h.targets.filter(t => t.from < nextWeek);
-  if (values.target !== currentTarget) h.targets.push({from:nextWeek,target:values.target});
+  const plan = targetPlan(h,today,next.weekStart);
+  // Name/note-only saves must never remove or rewrite scheduled dates.
+  if (values.targetChanged===false || values.target===plan.target) return validate(next);
+  // A form left open across a calendar boundary must not change a different
+  // scheduled record than the one the user actually saw.
+  if (values.expectedTargetFrom!==undefined && values.expectedTargetFrom!==plan.from)
+    throw new Error('Hedefin başlangıç tarihi değişti. Formu kapatıp tekrar aç.');
+  // Only replace or cancel the specific upcoming record. Later records may
+  // come from a backup created in another time zone and must be preserved.
+  h.targets = h.targets.filter(t => t.from!==plan.from);
+  if (values.target!==plan.current) h.targets.push({from:plan.from,target:values.target});
+  h.targets.sort((a,b)=>a.from.localeCompare(b.from));
   return validate(next);
 }
 export function toggleDay(state, id, day, today) {

@@ -48,6 +48,76 @@ def layout(page,width,theme):
         assert contrast(roles[fg],roles[bg])>=3,(width,theme,fg,bg)
     print(f"PASS layout {width}px {theme}: no overflow, 44px controls, contrast")
 
+def revise(page, target=None, note=None):
+    page.locator(".habit-edit").first.click()
+    displayed=page.locator("#habit-target").input_value()
+    if target is not None: page.locator("#habit-target").select_option(str(target))
+    if note is not None: page.locator("#habit-note").fill(note)
+    page.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(page.locator("#editor")).not_to_be_visible()
+    return displayed
+
+def week_start(page, start):
+    if not page.locator("#week-start").is_visible():page.locator("#settings summary").click()
+    state=model(page)
+    if state and any(h["days"] or len(h["targets"])>1 for h in state["habits"]):
+        page.once("dialog",lambda d:d.accept())
+    page.locator("#week-start").select_option(str(start))
+    expect(page.locator("#week-start")).to_have_value(str(start))
+    page.wait_for_function("(v)=>JSON.parse(localStorage.getItem('cisey.4-7.state.v1'))?.weekStart===v",arg=start)
+
+def restore(page, data):
+    page.once("dialog",lambda d:d.accept())
+    page.locator("#backup-file").set_input_files({"name":"synthetic.json","mimeType":"application/json","buffer":json.dumps(data).encode()})
+    expect(page.locator("#notice")).to_have_text("Yedek doğrulandı ve yüklendi.")
+
+def regression(browser,base):
+    def fresh_page(day=23):
+        ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+        page=ctx.new_page();page.clock.install(time=datetime(2026,12,day,10,tzinfo=timezone.utc));page.goto(base)
+        return ctx,page
+    ctx,a=fresh_page();add(a,"Synthetic");revise(a,6)
+    original=model(a)["habits"][0]["targets"];week_start(a,0)
+    expect(a.locator(".habit-footer")).to_contain_text("3 Oca")
+    assert revise(a,note="note only")=="6"
+    assert model(a)["habits"][0]["targets"]==original
+    a.clock.fast_forward(4*86400000);a.evaluate("window.dispatchEvent(new Event('focus'))")
+    assert revise(a,note="Sunday note")=="6"
+    assert model(a)["habits"][0]["targets"]==original;ctx.close()
+    ctx,a=fresh_page();week_start(a,0);add(a,"Synthetic");revise(a,6);week_start(a,1)
+    revise(a,4);assert model(a)["habits"][0]["targets"]==[{"from":"2026-12-20","target":4}]
+    expect(a.locator(".habit-footer")).not_to_contain_text("Gelecek hafta");ctx.close()
+    ctx,a=fresh_page(27)
+    targets=[{"from":"2026-11-30","target":4},{"from":"2026-12-28","target":5},{"from":"2027-01-04","target":6}]
+    data={"version":1,"weekStart":1,"habits":[{"id":"synthetic","name":"Synthetic","note":"","created":"2026-11-30","archived":False,"targets":targets,"days":[]}]}
+    restore(a,data);assert revise(a,note="note only")=="5"
+    assert model(a)["habits"][0]["targets"]==targets
+    revise(a,7);assert model(a)["habits"][0]["targets"]==[targets[0],{"from":"2026-12-28","target":7},targets[2]]
+    revise(a,4);assert model(a)["habits"][0]["targets"]==[targets[0],targets[2]];ctx.close()
+    # Actual two-tab storage events and native picker. A synthetic delayed File.text
+    # guarantees the other tab's write occurs while the app awaits the read.
+    for picker in (False,True):
+        ctx,a=fresh_page();add(a,"Baseline");old=model(a);b=ctx.new_page();b.clock.install(time=datetime(2026,12,23,10,tzinfo=timezone.utc));b.goto(base)
+        expect(b.locator(".habit")).to_have_count(1)
+        a.once("dialog",lambda d:d.accept())
+        file={"name":"old.json","mimeType":"application/json","buffer":json.dumps(old).encode()}
+        a.locator("#settings summary").click()
+        if picker:
+            with a.expect_file_chooser() as chooser:a.locator("#import").click()
+            add(b,"Other tab new habit");expect(a.locator(".habit")).to_have_count(2)
+            chooser.value.set_files(file)
+        else:
+            a.evaluate("""()=>{const original=File.prototype.text;File.prototype.text=async function(){const s=await original.call(this);await new Promise(r=>window.releaseRead=r);return s}}""")
+            a.locator("#backup-file").set_input_files(file);a.wait_for_function('()=>typeof window.releaseRead==="function"')
+            add(b,"Other tab new habit");expect(a.locator(".habit")).to_have_count(2)
+            a.evaluate("window.releaseRead()")
+        expect(a.locator("#error")).to_contain_text("Başka bir sekmede kayıt değişti")
+        assert len(model(a)["habits"])==2 and model(a)==model(b)
+        # A new deliberate retry can replace the state, so conflict is not permanent.
+        if not picker:a.reload()
+        restore(a,old);assert model(a)==old;ctx.close()
+    print("PASS regressions: both week boundaries, future imported targets, two-tab picker/read conflicts")
+
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
     with http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT.parent))) as server:
@@ -155,6 +225,7 @@ def run():
                     assert not errs,errs
                     ctx.close()
             assert all(url.startswith(base) for url in requests), [url for url in requests if not url.startswith(base)]
+            regression(browser,base)
             browser.close()
             print("PASS all browser targets; zero external application requests")
         server.shutdown()

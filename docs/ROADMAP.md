@@ -62,3 +62,8 @@ Widget kesin gerekliyse ikinci seçenek ayrı pilot olarak seçilir. İzin verme
 - Arşivleme geri alınabilir, silme eklenmez. JSON yükleme sürüm ve kayıt doğrulamasından sonra, açıkça mevcut verinin yerini alacak biçimde onay ister. Bozuk yerel veri üzerine yazılmaz. Tarayıcı depolaması engellenirse işlem başarısız olarak bildirilir.
 - Tarayıcılar arası veya cihazlar arası otomatik eşitleme yok; açık sekmelerde sürüm kontrolü, desteklenen tarayıcılarda Web Locks ile yazmalar sıralanır.
 - İngilizce arayüz, yerel APK, widget, bildirim ve zamanlayıcı bu pilotta yok. Kullanıcı testiyle ayrı değerlendirilecek.
+
+### Veri koruma düzeltmesi (pilot PR)
+
+- Hafta başlangıcı değişse bile hedef kayıtlarının tarihleri saklanır; yeni takvimde tarihine eşit veya sonraki ilk hafta sınırında uygulanır. Yaklaşan hedef ve tarih gösterilir. Ad/not değişikliği tüm hedef kayıtlarını aynen korur; açık hedef değişikliği yalnız sıradaki kaydı değiştirir veya iptal eder.
+- Yedekten yükleme, dosya seçicisi açılmadan önceki yerel sürümü (doğrudan dosya seçiminde okumadan önceki sürümü) yakalar. Başka sekmenin araya giren yazımı varsa işlem güvenle reddedilir; kullanıcı tekrar deneyebilir.
