@@ -1,16 +1,17 @@
 import {STORAGE_KEY,MAX_BACKUP,dateKey,weekOf,weekDates,addDays,fresh,decode,encode,addHabit,editHabit,toggleDay,
-        archiveHabit,changeWeekStart,weekProgress,successfulWeeks,targetAt,targetPlan,widgetProjection,periodOf,stepPeriod,earliestHistoryPeriod,monthHistory,annualHistory} from './model.mjs';
+        archiveHabit,setWeekPaused,pausedAt,changeWeekStart,weekProgress,successfulWeeks,targetAt,targetPlan,widgetProjection,periodOf,stepPeriod,earliestHistoryPeriod,monthHistory,annualHistory} from './model.mjs';
 
 const $ = id => document.getElementById(id);
 const format = (key, options) => new Intl.DateTimeFormat('tr-TR',{...options,timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
 const themeKey = 'cisey.4-7.theme';
+const backupKey='cisey.4-7.lastBackup.v1';
 const native = globalThis.FourSevenNative || null;
 let nativeImporting=false, nativeChunks=[], nativeLength=0;
 let lastWidgetSnapshot=null;
 let state = fresh(), raw = null, invalid = false, storageAvailable = true, editId = null, returnFocus = null;
 let today = dateKey(), view = weekOf(today,1), busy = false;
 let historyMode='week', historyAnchor=null;
-let editorPlan = null, pickerRevision = null;
+let editorPlan = null, pickerRevision = null, pauseStart=null;
 function showError(message) { $('error').textContent = message; $('error').hidden = !message; }
 function notice(message) { $('notice').textContent = message; $('notice').hidden = !message; }
 function editorError(message) { $('editor-error').textContent=message; $('editor-error').hidden=!message; }
@@ -64,7 +65,14 @@ function normalizeView() {
   if (view<earliestStart()) view=earliestStart();
   view=weekOf(view,state.weekStart);
 }
+function refreshBackupLabel(){
+  if(!native)return;
+  const el=$('last-backup');el.hidden=false;
+  let date;try{date=new Date(localStorage.getItem(backupKey)||'');}catch{}
+  el.textContent='Son yedek: '+(date&&Number.isFinite(date.getTime())?new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short'}).format(date):'Henüz alınmadı');
+}
 function render() {
+  refreshBackupLabel();
   if(native && historyMode!=='week'){renderHistory();publishWidget();return;}
   updateHistorySelector();
   $('add').hidden=false;$('week-range').hidden=false;
@@ -87,8 +95,9 @@ function render() {
   $('export').disabled=(!storageAvailable || (invalid && raw===null));
   $('import').disabled=!storageAvailable||busy||nativeImporting;
   const active=state.habits.filter(h=>!h.archived && h.targets[0].from<=last);
+  const paused=active.filter(h=>pausedAt(h,view)).length;
   const completed=active.filter(h=>weekProgress(h,view,today).achieved).length;
-  $('summary').textContent=invalid?'Kayıtlar korunuyor.':active.length?completed+' / '+active.length+' hedef tamamlandı':'Henüz alışkanlık yok';
+  $('summary').textContent=invalid?'Kayıtlar korunuyor.':active.length?completed+' / '+(active.length-paused)+' hedef tamamlandı'+(paused?' · '+paused+' duraklatıldı':''):'Henüz alışkanlık yok';
   const container=$('habits');
   container.replaceChildren();
   if (invalid) {
@@ -109,7 +118,7 @@ function render() {
     edit.disabled=busy; edit.addEventListener('click',()=>openEditor(h.id,edit));
     heading.append(names,edit);
     const prog=weekProgress(h,view,today), stat=node('div','status-line');
-    stat.append(node('span','count',prog.count+'/'+prog.target),node('span','status'+(prog.achieved?' achieved':''),prog.achieved?'✓ Hedef tamamlandı':prog.remaining+' gün kaldı'));
+    stat.append(node('span','count',prog.count+'/'+prog.target),node('span','status'+(prog.achieved?' achieved':''),prog.paused?'Ⅱ Duraklatıldı':prog.achieved?'✓ Hedef tamamlandı':prog.remaining+' gün kaldı'));
     const days=node('div','day-grid');
     for (const day of weekDates(view)) {
       const done=h.days.includes(day);
@@ -250,8 +259,8 @@ function renderHistory(){
         grid.append(el);
         if(index%7===6){
           const w=p.weeks[Math.floor(index/7)],visible=!['future','untracked'].includes(w.status);
-          const score=node('span','month-week-score '+w.status,visible?w.count+'/'+w.target:'');
-          if(visible){const label=format(w.week,{day:'numeric',month:'short'})+' – '+format(w.last,{day:'numeric',month:'short'})+' · Haftalık hedef '+w.count+'/'+w.target;score.title=label;score.setAttribute('aria-label',label);}
+          const score=node('span','month-week-score '+w.status,visible?(w.status==='paused'?'Ⅱ':w.count+'/'+w.target):'');
+          if(visible){const label=format(w.week,{day:'numeric',month:'short'})+' – '+format(w.last,{day:'numeric',month:'short'})+' · '+(w.status==='paused'?'Duraklatıldı':'Haftalık hedef '+w.count+'/'+w.target);score.title=label;score.setAttribute('aria-label',label);}
           grid.append(score);
         }
       }
@@ -263,17 +272,17 @@ function renderHistory(){
         box.append(node('span','history-weekday',MONTH_LABELS[m-1]));
         const weeks=node('div','annual-weeks');weeks.setAttribute('role','list');
         for(const w of p.weeks.filter(x=>Number(x.week.slice(5,7))===m)){
-          const symbols={goal:'✓',partial:'·',current:'●',recorded:'◦',future:'',untracked:''};
+          const symbols={goal:'✓',partial:'·',current:'●',recorded:'◦',paused:'Ⅱ',future:'',untracked:''};
           const el=node('span','annual-week '+w.status,symbols[w.status]);
-          const terms={goal:'hedef tamamlandı',partial:'hedef tamamlanmadı',current:'devam ediyor',recorded:'arşivde kayıtlı',future:'henüz gelmedi',untracked:'kayıt yok'};
+          const terms={goal:'hedef tamamlandı',partial:'hedef tamamlanmadı',current:'devam ediyor',recorded:'arşivde kayıtlı',paused:'duraklatıldı',future:'henüz gelmedi',untracked:'kayıt yok'};
           const label=format(w.week,{day:'numeric',month:'short'})+' – '+format(w.last,{day:'numeric',month:'short'})+' · '+terms[w.status]+(['goal','partial','current','recorded'].includes(w.status)?' '+w.count+'/'+w.target:'');
           el.setAttribute('role','listitem');el.setAttribute('aria-label',label);el.title=label;weeks.append(el);
         }
         box.append(weeks);yearGrid.append(box);
       }
       card.append(yearGrid);
-      if(p.current&&!h.archived)card.append(node('p','history-current','Bu hafta: '+p.current.count+'/'+p.current.target));
-      card.append(node('p','history-legend','✓ Hedef tamam · ● Devam ediyor · · Tamamlanmadı'));
+      if(p.current&&!h.archived)card.append(node('p','history-current','Bu hafta: '+(p.current.status==='paused'?'Duraklatıldı':p.current.count+'/'+p.current.target)));
+      card.append(node('p','history-legend','✓ Hedef tamam · ● Devam ediyor · · Tamamlanmadı · Ⅱ Duraklatıldı'));
     }
     list.append(card);
   }
@@ -343,6 +352,9 @@ function openEditor(id=null,opener=$('add')) {
     $('target-info').textContent='Hedefin geçerli olacağı hafta: '+format(editorPlan.effective,{day:'numeric',month:'long',year:'numeric'})+'. Sonraki kayıtlar korunur.';
     if (editorPlan.pending && h.targets.some(t=>t.from>editorPlan.from && t.from<=editorPlan.effective)) $('target-info').textContent+=' Düzenlenen kayıt: '+format(editorPlan.from,{day:'numeric',month:'short'})+'. Bu haftada daha sonraki hedef kaydı geçerli: '+effectiveTarget+'/7.';
   } $('archive-button').hidden=!h;
+  pauseStart=h&&native&&view===currentWeek()&&today>=h.created&&today>=(h.days.at(-1)??today)?currentWeek():null;
+  $('pause-button').hidden=!pauseStart;
+  if(pauseStart)$('pause-button').textContent=pausedAt(h,pauseStart)?'Bu haftayı sürdür':'Bu haftayı duraklat';
   editorError(''); $('editor').showModal(); $('habit-name').focus();
 }
 $('add').addEventListener('click',()=>openEditor());
@@ -363,6 +375,17 @@ $('habit-form').addEventListener('submit',async e=>{
     $('editor').close();
   }
 });
+$('pause-button').addEventListener('click',async()=>{
+  const h=state.habits.find(h=>h.id===editId),start=pauseStart;
+  refreshDate();
+  if(!h||!start||start!==currentWeek()){editorError('Hafta değişti. Formu kapatıp tekrar aç.');return;}
+  const paused=!pausedAt(h,start);
+  if(!confirm(paused?'Bu hafta hedef olarak sayılmayacak. İşaretler korunur. Duraklatılsın mı?':'Bu hafta yeniden hedef olarak sayılacak. Sürdürülsün mü?'))return;
+  if(await commit(s=>setWeekPaused(s,h.id,dateKey(),paused,start))){
+    $('pause-button').textContent=paused?'Bu haftayı sürdür':'Bu haftayı duraklat';
+    editorError('');
+  }
+});
 $('archive-button').addEventListener('click',async()=>{
   const h=state.habits.find(h=>h.id===editId);
   if(!h||!confirm(h.name+' arşivlensin mi? Tarih kayıtları korunacak; istediğinde geri alabilirsin.'))return;
@@ -375,8 +398,8 @@ $('today').addEventListener('click',()=>{
   render();
 });
 $('week-start').addEventListener('change',async()=>{
-  const next=Number($('week-start').value), tracked=state.habits.some(h=>h.days.length||h.targets.length>1);
-  if(tracked&&!confirm('Hafta başlangıcı değişirse geçmiş haftaların toplamı ve başarılı hafta sayısı yeniden hesaplanır. İşaretlediğin tarihler ve hedef kayıt tarihleri korunacak; hedefler yeni hafta başlangıcına göre devreye girecek. Devam edilsin mi?')) {
+  const next=Number($('week-start').value), tracked=state.habits.some(h=>h.days.length||h.targets.length>1||h.pauses.length);
+  if(tracked&&!confirm('Hafta başlangıcı değişirse geçmiş haftaların toplamı ve başarılı hafta sayısı yeniden hesaplanır. İşaretlediğin tarihler ve hedef ve duraklatma kayıt tarihleri korunacak; hedefler yeni hafta başlangıcına göre devreye girecek. Devam edilsin mi?')) {
     $('week-start').value=String(state.weekStart);return;
   }
   if(await commit(s=>changeWeekStart(s,next,tracked))){view=currentWeek();render();}
@@ -433,6 +456,10 @@ if(native) {
   note.textContent='Kayıtlar bu cihazda. Uygulamayı silmeden önce yedek al.';
   note.after(node('p','muted small','Yöntem: Burak Tamaç · 4/7 Android pilot'));
   $('export').textContent='Yedeği kaydet';
+  window.fourSevenExportSaved=()=>{
+    try{localStorage.setItem(backupKey,new Date().toISOString());refreshBackupLabel();}
+    catch{notice('Yedek kaydedildi ancak tarihi kaydedilemedi.');}
+  };
   window.fourSevenImportCancelled=message=>{
     pickerRevision=null;nativeImporting=false;nativeChunks=[];nativeLength=0;render();
     if(message)showError(message);

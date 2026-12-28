@@ -40,7 +40,7 @@ public final class HabitWidget extends AppWidgetProvider {
                 v.setTextColor(DAY_IDS[i],mark=='1'||i==s.todayIndex?accent:muted);
                 v.setContentDescription(DAY_IDS[i],day+(i==s.todayIndex?", bugün":"")+(mark=='1'?", tamamlandı":mark=='-'?", henüz gelmedi":", işaretlenmedi"));
             }
-            v.setTextViewText(R.id.widget_status,"Son görünüm: "+s.date.substring(8,10)+"."+s.date.substring(5,7)+" · Aç");
+            v.setTextViewText(R.id.widget_status,"Son görünüm: "+s.date.substring(8,10)+"."+s.date.substring(5,7)+(h.paused?" · Duraklatıldı":" · Aç"));
         }else{
             v.setTextViewText(R.id.widget_status,s==null||!fresh?"Güncel bilgi için aç":"Alışkanlık seç veya ekle");
         }

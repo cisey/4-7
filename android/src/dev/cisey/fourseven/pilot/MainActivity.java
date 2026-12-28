@@ -41,6 +41,7 @@ public final class MainActivity extends Activity {
     private FrameLayout root;
     private volatile int pending;
     private byte[] exportBytes;
+    private boolean exportBackup;
     private volatile String focusHabit;
 
     @Override public void onCreate(Bundle saved) {
@@ -124,7 +125,7 @@ public final class MainActivity extends Activity {
     private void callback(String method,String payload) {
         if(active()) web.evaluateJavascript("window."+method+"("+quote(payload)+")",null);
     }
-    private void clearExport() { exportBytes=null; }
+    private void clearExport() { exportBytes=null;exportBackup=false; }
     private void startPicker(int kind,Intent intent) {
         if(!active()) return;
         if(pending!=0) { toast("Bir dosya işlemi zaten açık."); if(kind==OPEN)callback("fourSevenImportCancelled",""); return; }
@@ -178,7 +179,7 @@ public final class MainActivity extends Activity {
             runOnUiThread(()->{
                 if(!active())return;
                 if(pending!=0){toast("Bir dosya işlemi zaten açık.");return;}
-                exportBytes=bytes;
+                exportBytes=bytes;exportBackup=name.startsWith("4-7-yedek-");
                 Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/json").putExtra(Intent.EXTRA_TITLE,name);
                 intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
@@ -215,7 +216,7 @@ public final class MainActivity extends Activity {
                 }
             },"backup-read").start();
         } else {
-            byte[] bytes=exportBytes; clearExport();
+            byte[] bytes=exportBytes;final boolean backup=exportBackup; clearExport();
             if(bytes==null){pending=0;toast("Yedek yeniden alınmalı.");return;}
             new Thread(()->{
                 boolean ok=false;
@@ -223,7 +224,7 @@ public final class MainActivity extends Activity {
                     if(out==null)throw new IOException();out.write(bytes);out.flush();ok=true;
                 } catch(Exception e) { ok=false; }
                 final boolean saved=ok;
-                runOnUiThread(()->{pending=0;toast(saved?"Yedek kaydedildi.":"Yedek yazılamadı. Tekrar dene.");});
+                runOnUiThread(()->{pending=0;if(saved&&backup&&active())web.evaluateJavascript("window.fourSevenExportSaved()",null);toast(saved?"Yedek kaydedildi.":"Yedek yazılamadı. Tekrar dene.");});
             },"backup-write").start();
         }
     }

@@ -78,7 +78,7 @@ test('archive reversible and does not destroy dates',()=>{
 test('backup roundtrip and unknown versions, records or duplicate keys refused',()=>{
   const s=m.toggleDay(sample(),id,today,today);
   assert.deepEqual(m.decode(m.encode(s)),s);
-  for(const x of ['','{}','null','[]',JSON.stringify({...s,version:2}),JSON.stringify({...s,habits:[h(s),h(s)]})])assert.throws(()=>m.decode(x));
+  for(const x of ['','{}','null','[]',JSON.stringify({...s,version:3}),JSON.stringify({...s,habits:[h(s),h(s)]})])assert.throws(()=>m.decode(x));
   assert.throws(()=>m.validate({...s,habits:[{...h(s),days:[today,today]}]}));
   assert.throws(()=>m.validate({...s,habits:[{...h(s),days:['2026-02-30']}]}));
   assert.throws(()=>m.validate({...s,habits:[{...h(s),name:''}]}));
@@ -212,7 +212,7 @@ test('widget projection follows the single model, date boundary and archived sel
   s=m.toggleDay(s,'widgetA','2026-12-29','2026-12-29');
   let p=m.widgetProjection(s,'2026-12-28',-180,false);
   assert.deepEqual(p,{date:'2026-12-28',offset:-180,dark:false,valid:true,weekStart:1,todayIndex:0,
-    habits:[{id:'widgetA',name:'Read',count:1,target:4,marks:'1------'},{id:'widgetB',name:'Walk',count:0,target:2,marks:'0------'}]});
+    habits:[{id:'widgetA',name:'Read',count:1,target:4,paused:false,marks:'1------'},{id:'widgetB',name:'Walk',count:0,target:2,paused:false,marks:'0------'}]});
   assert.ok(!JSON.stringify(p).includes('private'));
   p=m.widgetProjection(s,'2026-12-29',-180,true);
   assert.equal(p.habits[0].count,2);assert.equal(p.habits[0].marks,'11-----');
@@ -281,4 +281,39 @@ test('monthly weekly score includes spanning days; annual closed denominator exc
   assert.equal(m.earliestHistoryPeriod(marked,'1900-01-01','month'),'1899-12-01');
   assert.equal(m.monthHistory(h(marked),'1899-12-01','1900-01-01',0).marked,1);
   assert.equal(m.annualHistory(h(marked),'1899-01-01','1900-01-01',0).successful,1);
+});
+
+test('v1 backup migration preserves all records, v2 requires sorted unique pauses',()=>{
+  const old={version:1,weekStart:1,habits:[{id,name:'Okuma',note:'',created:'2026-12-28',archived:false,targets:[{from:'2026-12-28',target:4}],days:['2026-12-28']}]};
+  const next=m.decode(JSON.stringify(old));assert.equal(next.version,2);
+  assert.deepEqual(next.habits[0],{...old.habits[0],pauses:[]});
+  assert.throws(()=>m.validate({...next,habits:[{...next.habits[0],pauses:['2026-12-31','2026-12-31']}]}));
+});
+test('weekly pause preserves marks and targets, excludes completed target from summary/history and widget',()=>{
+  let s=m.addHabit(m.fresh(),{name:'Read',note:'',target:1},'2026-12-28',id);
+  s=m.toggleDay(s,id,'2026-12-28','2026-12-28');
+  const old=s;s=m.setWeekPaused(s,id,'2026-12-28',true,'2026-12-28');
+  assert.deepEqual(h(s).pauses,['2026-12-31']);
+  assert.deepEqual(h(s).days,h(old).days);assert.deepEqual(h(s).targets,h(old).targets);
+  assert.deepEqual(m.weekProgress(h(s),'2026-12-28','2026-12-28'),{count:1,target:1,remaining:0,achieved:false,paused:true});
+  assert.equal(m.successfulWeeks(h(s),1,'2027-01-04'),0);
+  const annual=m.annualHistory(h(s),'2026-01-01','2027-01-04',1);assert.equal(annual.closedTracked,0);assert.equal(annual.closedSuccessful,0);
+  assert.equal(m.monthHistory(h(s),'2026-12-01','2026-12-28',1).weeks.at(-1).status,'paused');
+  assert.equal(m.widgetProjection(s,'2026-12-28',-180,false).habits[0].paused,true);
+  assert.equal(m.widgetProjection(s,'2027-01-04',-180,false).habits[0].paused,false);
+  assert.throws(()=>m.setWeekPaused(s,id,'2027-01-04',false,'2026-12-28'));
+  assert.deepEqual(m.setWeekPaused(s,id,'2026-12-28',false,'2026-12-28'),old);
+  assert.equal(m.annualHistory(h(old),'2026-01-01','2027-01-04',1).closedTracked,1);
+});
+test('pause regroup keeps calendar anchors and survives restart without erasing prior pauses',()=>{
+  let s=m.addHabit(m.fresh(),{name:'Read',note:'',target:4},'2026-12-28',id);
+  s=m.setWeekPaused(s,id,'2026-12-28',true);
+  assert.throws(()=>m.changeWeekStart(s,0,false));
+  s=m.changeWeekStart(s,0,true);
+  assert.equal(m.weekProgress(h(s),'2026-12-27','2026-12-28').paused,true);
+  s=m.setWeekPaused(s,id,'2027-01-04',true);
+  assert.deepEqual(h(s).pauses,['2026-12-31','2027-01-06']);
+  s=m.setWeekPaused(s,id,'2027-01-04',false);
+  assert.deepEqual(h(s).pauses,['2026-12-31']);assert.deepEqual(m.decode(m.encode(s)),s);
+  assert.throws(()=>m.setWeekPaused(m.archiveHabit(s,id,true),id,'2027-01-04',true));
 });

@@ -47,6 +47,7 @@
         <button id="export" type="button">Yedeği indir</button>
         <button id="import" type="button">Yedekten yükle</button>
       </div>
+      <p id="last-backup" class="muted small" hidden></p>
       <input id="backup-file" type="file" accept=".json,application/json" hidden>
       <p class="muted small">Verilerin yalnızca bu tarayıcıda. Tarayıcı verilerini silmek kayıtları kaldırır. Telefon değiştirirken JSON yedeğini sakla.</p>
     </div>
@@ -66,6 +67,7 @@
       <option value="1">1 gün</option><option value="2">2 gün</option><option value="3">3 gün</option><option value="4" selected>4 gün</option><option value="5">5 gün</option><option value="6">6 gün</option><option value="7">7 gün</option>
     </select>
     <p id="target-info" class="small muted" hidden>Hedef değişikliği bir sonraki haftadan itibaren geçerli.</p>
+    <button id="pause-button" type="button" hidden>Bu haftayı duraklat</button>
     <p id="editor-error" class="error" role="alert" hidden></p>
     <div class="actions dialog-actions">
       <button class="danger" id="archive-button" type="button" hidden>Arşivle</button>
