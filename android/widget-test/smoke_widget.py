@@ -25,7 +25,14 @@ try:
     print("PASS widget tap opens app without marking",flush=True)
     # Archive selected habit using real app; widget must not fall back silently.
     tap(find(lambda n:"WidgetSecond alışkanlığını düzenle" in label(n)))
-    button("Arşivle")
+    text("Alışkanlığı düzenle")
+    # A focused edit field can open Android IME, hiding the bottom of
+    # the scrollable dialog. Dismiss only actual IME, then locate visibly.
+    if "mInputShown=true" in shell("dumpsys","input_method"):
+        back()
+        if not has("Alışkanlığı düzenle"):
+            tap(find(lambda n:"WidgetSecond alışkanlığını düzenle" in label(n)))
+    visible_button("Arşivle")
     tap(find(lambda n:label(n).strip().lower() in {"ok","tamam","confirm"}))
     host();assert_widget("Alışkanlık seç veya ekle");assert_widget("TestHabit");assert_widget("1/4")
     screenshot("07-archived-widget")
