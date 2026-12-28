@@ -61,6 +61,11 @@ def visible_button(value):
         try:tap(text(value,timeout=8));return
         except AssertionError:scroll_down()
     raise AssertionError("Missing button "+value)
+def visible_text(value):
+    for _ in range(5):
+        try:return text(value,False,timeout=3)
+        except AssertionError:scroll_down()
+    raise AssertionError("Missing visible text "+value)
 def run():
     try:
         # No network access; system services remain available locally.
@@ -105,11 +110,9 @@ def run():
         data=json.loads(shell("cat","/sdcard/Download/"+filename))
         assert data["version"]==2 and data["habits"][0]["name"]=="TestHabit" and len(data["habits"][0]["days"])==1,data
         assert data["habits"][0]["pauses"]==[]
-        for _ in range(5):
-            if has("Son yedek:"):break
-            scroll_down()
-        stamp=label(text("Son yedek:",False))
+        stamp=label(visible_text("Son yedek:"))
         assert "Henüz alınmadı" not in stamp,stamp
+        screenshot("00-backup-timestamp")
         print("PASS real SAF export and successful backup timestamp",flush=True)
         add("SecondHabit");text("SecondHabit")
         # Settings may be open or closed after rebuild; expand only if needed.
@@ -144,6 +147,18 @@ def run():
         text("TestHabit");text("1/4",False)
         assert not has("SecondHabit")
         screenshot("04-cancelled")
+        # Restore and cancel must leave the last actual export timestamp intact.
+        if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
+        assert label(visible_text("Son yedek:"))==stamp
+        # Cancel the native SAVE picker too; no successful export callback.
+        visible_button("Yedeği kaydet")
+        find(lambda n:n.attrib.get("package","").endswith("documentsui"))
+        back()
+        find(lambda n:n.attrib.get("package","")==PACKAGE and n.attrib.get("class")=="android.webkit.WebView")
+        if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
+        assert label(visible_text("Son yedek:"))==stamp
+        print("PASS actual export/restore/cancel timestamp retained",flush=True)
+        shell("input","swipe",str(width//2),str(int(height*.3)),str(width//2),str(int(height*.85)),"500")
         print("PASS APK launch offline, add, mark day, restart persistence, system Back, actual SAF export/import and cancellation")
     finally:
         try:
