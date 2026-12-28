@@ -174,6 +174,9 @@ def native_contract(browser,base):
     ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
     p=ctx.new_page();p.add_init_script("""window.FourSevenNative={
       themeChanged(v){window.nativeDark=v},openBackup(){window.opened=true},
+      publishWidgetSnapshot(s){window.widgetProjection=JSON.parse(s);return true},
+      invalidateWidgetSnapshot(){window.widgetProjection=null;window.widgetInvalidations=(window.widgetInvalidations||0)+1},
+      takeFocusHabit(){const id=window.widgetFocus||"";window.widgetFocus="";return id},
       beginExport(n){window.exportName=n;window.exportChunks=[];return true},
       exportChunk(s){window.exportChunks.push(s);return true},finishExport(){return true}
     }""")
@@ -182,6 +185,12 @@ def native_contract(browser,base):
     expect(p.locator(".identity p")).not_to_be_visible()
     layout(p,390,"light")
     add(p,"Native example")
+    projection=p.evaluate("()=>window.widgetProjection")
+    assert len(projection["habits"])==1 and projection["habits"][0]["name"]=="Native example"
+    assert "note" not in projection["habits"][0] and "days" not in projection["habits"][0]
+    assert p.evaluate("()=>window.widgetInvalidations")>=1
+    p.evaluate("(id)=>{window.widgetFocus=id;window.fourSevenFocusFromWidget()}",projection["habits"][0]["id"])
+    expect(p.locator(".day[aria-current=date]")).to_be_focused()
     p.locator("#settings summary").click();p.locator("#export").click()
     original=model(p)
     assert p.evaluate("()=>JSON.parse(window.exportChunks.join(''))")==original
@@ -196,6 +205,7 @@ def native_contract(browser,base):
     p.evaluate("()=>window.fourSevenImportFinished()")
     expect(p.locator("#notice")).to_have_text("Yedek doğrulandı ve yüklendi.")
     assert model(p)==original
+    assert len(p.evaluate("()=>window.widgetProjection.habits"))==1
     p.locator("#import").click()
     p.evaluate("()=>window.fourSevenImportChunk('invalid')")
     p.evaluate("()=>window.fourSevenImportFinished()")

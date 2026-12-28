@@ -61,68 +61,71 @@ def visible_button(value):
         try:tap(text(value,timeout=8));return
         except AssertionError:scroll_down()
     raise AssertionError("Missing button "+value)
-try:
-    # No network access; system services remain available locally.
-    shell("svc","wifi","disable");shell("svc","data","disable")
-    launch();empty();screenshot("01-empty");print("PASS actual offline launch",flush=True)
-    add("TestHabit");text("0/4",False);screenshot("02-habit")
-    # Day buttons have precise aria-labels, choose an enabled date.
-    day=find(lambda n:"TestHabit" in label(n) and "işaretlenmedi" in label(n) and n.attrib.get("enabled")=="true")
-    tap(day);text("1/4",False);print("PASS habit creation and completion",flush=True)
-    shell("am","force-stop",PACKAGE);launch();text("TestHabit");text("1/4",False);print("PASS force-stop persistence",flush=True)
-    # System back dismisses the editor rather than exiting.
-    button("+ Alışkanlık");text("Alışkanlık ekle");back()
-    if has("Alışkanlık ekle"):back()
-    text("TestHabit")
-    visible_button("Ayarlar ve yedek")
-    visible_button("Yedeği kaydet")
-    # System file picker should list the suggested filename and save button.
-    save=find(lambda n:label(n).strip().lower()=="save")
-    tap(save);time.sleep(2)
-    listing=shell("ls","/sdcard/Download")
-    backups=[n for n in listing.splitlines() if n.startswith("4-7-yedek-") and n.endswith(".json")]
-    assert backups,listing
-    filename=backups[-1]
-    data=json.loads(shell("cat","/sdcard/Download/"+filename))
-    assert data["version"]==1 and data["habits"][0]["name"]=="TestHabit" and len(data["habits"][0]["days"])==1,data
-    print("PASS real SAF export",flush=True)
-    add("SecondHabit");text("SecondHabit")
-    # Settings may be open or closed after rebuild; expand only if needed.
-    if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
-    visible_button("Yedekten yükle")
-    # DocumentsUI may restore the last folder or start in Recent. Select the
-    # actual exported file, navigating to Downloads if necessary.
+def run():
     try:
-        selected=find(lambda n:n.attrib.get("text","")==filename,8)
-    except AssertionError:
-        tap(find(lambda n:"Show roots" in label(n) or "Open navigation drawer" in label(n),8))
-        button("Downloads")
-        selected=find(lambda n:n.attrib.get("text","")==filename)
-    # Tap the actual filename row, not DocumentsUI's separate Preview icon.
-    tap(selected)
-    tap(find(lambda n:label(n).strip().lower() in {"ok","tamam","confirm"}))
-    print("PASS real SAF document selected and confirmation accepted",flush=True)
-    text("Yedek doğrulandı ve yüklendi.")
-    assert not has("SecondHabit")
-    text("TestHabit");text("1/4",False)
-    print("PASS real SAF import restored exact prior habit and marked day",flush=True)
-    screenshot("03-restored")
-    # Cancel only after DocumentsUI has actually opened. Back before the
-    # asynchronous activity launch can reach the habit screen instead.
-    if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
-    visible_button("Yedekten yükle")
-    find(lambda n:n.attrib.get("package","").endswith("documentsui"))
-    back()
-    find(lambda n:n.attrib.get("package","")==PACKAGE and n.attrib.get("class")=="android.webkit.WebView")
-    width,height=map(int,re.findall(r"(\d+)x(\d+)",shell("wm","size"))[-1])
-    shell("input","swipe",str(width//2),str(int(height*.3)),str(width//2),str(int(height*.85)),"500")
-    text("TestHabit");text("1/4",False)
-    assert not has("SecondHabit")
-    screenshot("04-cancelled")
-    print("PASS APK launch offline, add, mark day, restart persistence, system Back, actual SAF export/import and cancellation")
-finally:
-    try:
-        screenshot("last")
-        (OUT/"last.xml").write_text(ET.tostring(dump(),encoding="unicode"))
-    except Exception:pass
-    (OUT/"logcat.txt").write_text(adb("logcat","-d","-t","500"))
+        # No network access; system services remain available locally.
+        shell("svc","wifi","disable");shell("svc","data","disable")
+        launch();empty();screenshot("01-empty");print("PASS actual offline launch",flush=True)
+        add("TestHabit");text("0/4",False);screenshot("02-habit")
+        # Day buttons have precise aria-labels, choose an enabled date.
+        day=find(lambda n:"TestHabit" in label(n) and "işaretlenmedi" in label(n) and n.attrib.get("enabled")=="true")
+        tap(day);text("1/4",False);print("PASS habit creation and completion",flush=True)
+        shell("am","force-stop",PACKAGE);launch();text("TestHabit");text("1/4",False);print("PASS force-stop persistence",flush=True)
+        # System back dismisses the editor rather than exiting.
+        button("+ Alışkanlık");text("Alışkanlık ekle");back()
+        if has("Alışkanlık ekle"):back()
+        text("TestHabit")
+        visible_button("Ayarlar ve yedek")
+        visible_button("Yedeği kaydet")
+        # System file picker should list the suggested filename and save button.
+        save=find(lambda n:label(n).strip().lower()=="save")
+        tap(save);time.sleep(2)
+        listing=shell("ls","/sdcard/Download")
+        backups=[n for n in listing.splitlines() if n.startswith("4-7-yedek-") and n.endswith(".json")]
+        assert backups,listing
+        filename=backups[-1]
+        data=json.loads(shell("cat","/sdcard/Download/"+filename))
+        assert data["version"]==1 and data["habits"][0]["name"]=="TestHabit" and len(data["habits"][0]["days"])==1,data
+        print("PASS real SAF export",flush=True)
+        add("SecondHabit");text("SecondHabit")
+        # Settings may be open or closed after rebuild; expand only if needed.
+        if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
+        visible_button("Yedekten yükle")
+        # DocumentsUI may restore the last folder or start in Recent. Select the
+        # actual exported file, navigating to Downloads if necessary.
+        try:
+            selected=find(lambda n:n.attrib.get("text","")==filename,8)
+        except AssertionError:
+            tap(find(lambda n:"Show roots" in label(n) or "Open navigation drawer" in label(n),8))
+            button("Downloads")
+            selected=find(lambda n:n.attrib.get("text","")==filename)
+        # Tap the actual filename row, not DocumentsUI's separate Preview icon.
+        tap(selected)
+        tap(find(lambda n:label(n).strip().lower() in {"ok","tamam","confirm"}))
+        print("PASS real SAF document selected and confirmation accepted",flush=True)
+        text("Yedek doğrulandı ve yüklendi.")
+        assert not has("SecondHabit")
+        text("TestHabit");text("1/4",False)
+        print("PASS real SAF import restored exact prior habit and marked day",flush=True)
+        screenshot("03-restored")
+        # Cancel only after DocumentsUI has actually opened. Back before the
+        # asynchronous activity launch can reach the habit screen instead.
+        if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
+        visible_button("Yedekten yükle")
+        find(lambda n:n.attrib.get("package","").endswith("documentsui"))
+        back()
+        find(lambda n:n.attrib.get("package","")==PACKAGE and n.attrib.get("class")=="android.webkit.WebView")
+        width,height=map(int,re.findall(r"(\d+)x(\d+)",shell("wm","size"))[-1])
+        shell("input","swipe",str(width//2),str(int(height*.3)),str(width//2),str(int(height*.85)),"500")
+        text("TestHabit");text("1/4",False)
+        assert not has("SecondHabit")
+        screenshot("04-cancelled")
+        print("PASS APK launch offline, add, mark day, restart persistence, system Back, actual SAF export/import and cancellation")
+    finally:
+        try:
+            screenshot("last")
+            (OUT/"last.xml").write_text(ET.tostring(dump(),encoding="unicode"))
+        except Exception:pass
+        (OUT/"logcat.txt").write_text(adb("logcat","-d","-t","500"))
+
+if __name__=="__main__":run()

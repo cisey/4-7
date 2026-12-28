@@ -1,0 +1,29 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:padding="12dp" android:gravity="center_vertical" android:background="@drawable/widget_bg_light">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/widget_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:singleLine="true" android:ellipsize="end" android:text="4/7" android:textSize="16sp" android:textStyle="bold" android:textColor="#24302C"/>
+        <TextView android:id="@+id/widget_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="8dp" android:text="0/4" android:textSize="18sp" android:textStyle="bold" android:textColor="#17684F"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_days" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:orientation="horizontal" android:baselineAligned="false">
+        <TextView android:id="@+id/widget_day0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:textSize="11sp" android:textColor="#52635B"/>
+        <TextView android:id="@+id/widget_day1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:textSize="11sp" android:textColor="#52635B"/>
+        <TextView android:id="@+id/widget_day2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:textSize="11sp" android:textColor="#52635B"/>
+        <TextView android:id="@+id/widget_day3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:textSize="11sp" android:textColor="#52635B"/>
+        <TextView android:id="@+id/widget_day4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:textSize="11sp" android:textColor="#52635B"/>
+        <TextView android:id="@+id/widget_day5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:textSize="11sp" android:textColor="#52635B"/>
+        <TextView android:id="@+id/widget_day6" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:textSize="11sp" android:textColor="#52635B"/>
+    </LinearLayout>
+    <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+        android:text="Görmek için aç" android:textColor="#52635B" android:textSize="11sp" android:maxLines="2"/>
+</LinearLayout>

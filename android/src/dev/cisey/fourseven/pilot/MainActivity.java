@@ -41,9 +41,11 @@ public final class MainActivity extends Activity {
     private FrameLayout root;
     private volatile int pending;
     private byte[] exportBytes;
+    private volatile String focusHabit;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        readWidgetIntent(getIntent());
         root = new FrameLayout(this);
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(-1,-1));
@@ -134,6 +136,18 @@ public final class MainActivity extends Activity {
         }
     }
     public final class LocalBridge {
+        @JavascriptInterface public boolean publishWidgetSnapshot(String raw){
+            boolean ok=WidgetStore.publish(MainActivity.this,raw);
+            if(ok)runOnUiThread(()->HabitWidget.refreshAll(MainActivity.this));
+            return ok;
+        }
+        @JavascriptInterface public void invalidateWidgetSnapshot(){
+            WidgetStore.invalidate(MainActivity.this);
+            runOnUiThread(()->HabitWidget.refreshAll(MainActivity.this));
+        }
+        @JavascriptInterface public String takeFocusHabit(){
+            String id=focusHabit;focusHabit=null;return id==null?"":id;
+        }
         private String exportName;
         private StringBuilder exportBuffer;
         @JavascriptInterface public void themeChanged(boolean dark) { runOnUiThread(()->{if(active())theme(dark);}); }
@@ -226,6 +240,14 @@ public final class MainActivity extends Activity {
             if("true".equals(result))sendImportChunk(text,next);
             else {pending=0;callback("fourSevenImportCancelled","Yedek yeniden seçilmeli.");}
         });
+    }
+    private void readWidgetIntent(Intent intent){
+        String id=intent==null?null:intent.getStringExtra("widgetHabitId");
+        focusHabit=id!=null&&id.matches("[A-Za-z0-9_-]{1,80}")?id:null;
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);setIntent(intent);readWidgetIntent(intent);
+        if(web!=null)web.evaluateJavascript("window.fourSevenRefreshDate?.()",null);
     }
     @Override protected void onResume() {
         super.onResume();

@@ -11,3 +11,10 @@ Android 7+ (API 24), hedef API 35. Küçük bağımsız Java kabuğu; web/PWA il
 GitHub Actions üzerinde resmi SDK platform 35/build-tools 35.0.0, Java 17 ve SDK araçlarıyla `bash android/build.sh`. Gradle veya üçüncü taraf bağımlılık yok. `android/build/4-7-android-pilot.apk` + SHA256 dosyası oluşturulur. APK kurulum için **geçici pilot anahtarıyla** imzalanır. Bu deneme anahtarı CI çalışmaları arasında saklanmaz; sonraki farklı imzalı APK mevcut kurulumu güncelleyemez. Uygulamayı kaldırmadan önce mutlaka JSON yedeğini al. Kalıcı dağıtım için kullanıcıya ait güvenli imza anahtarı ayrıca planlanır.
 
 Cihazda: uçak modunda aç, alışkanlık ekle ve gün işaretle, uygulamayı kapat/aç, başlık/haftayı kontrol et, geri tuşunu dene, yedek kaydet ve geri yükle, iptal et, aydınlık/koyu tema, ekran döndürme. Gerçek cihaz kabulü olmadan ana dala birleştirme veya mağaza yayını yok. 
+
+## Widget pilot (0.2)
+Ana ekrana 4/7 widget'ı eklenebilir; seçili alışkanlığın haftalık hedefi ve yedi günü görünür. Widget'a dokunmak seçili alışkanlığa gider; **doğrudan işaretleme yapmaz**. Birden çok widget ayrı alışkanlık seçebilir; seçilen alışkanlık arşivlenirse otomatik başka birine dönmez. Android 12+ başlatıcılarda yeniden yapılandırma desteklenir; eski/uyumsuz başlatıcılarda widget'ı kaldırıp yeniden eklemek gerekebilir.
+
+Tek gerçek kayıt deposu uygulamanın yerel WebView verisidir. Widget yalnız doğrulanmış, notları ve geçmiş kayıtları içermeyen küçük bir görüntü özeti alır. Uygulama yazmadan önce özeti geçersiz kılar, sonra yeni görüntüyü üretir. Tarih/saat/saat dilimi/yerel ayar değişiminde ve Android'in periyodik güncellemesinde tarih kontrolü yapılır; eski görüntüde ilerleme gösterilmez ve uygulamayı açma çağrısı görünür. Android, arka plan widget güncellemelerini geciktirebilir; bu nedenle görünümde tarih açıkça yazılır. Widget'ın güncel bilgisi için uygulamayı açmak yeterlidir. Ek alarm, ağ veya depolama izni yok.
+
+CI yalnız test için ayrı bir AppWidgetHost uygulaması derler; bu, gerçek Android platform widget'ını görüntüler/bağlar, kullanıcı APK'sına dahil değildir. Başlatıcıya özgü yerleşim ve yeniden yapılandırma fiziksel cihazda ayrıca denenir.
