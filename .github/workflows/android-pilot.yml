@@ -65,6 +65,7 @@ jobs:
           adb install android/build/widget-test/host.apk
           adb shell appwidget grantbind --package dev.cisey.fourseven.widgettest --user 0
           python3 android/widget-test/smoke_widget.py
+          python3 android/history_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
