@@ -116,7 +116,57 @@ def regression(browser,base):
         # A new deliberate retry can replace the state, so conflict is not permanent.
         if not picker:a.reload()
         restore(a,old);assert model(a)==old;ctx.close()
-    print("PASS regressions: both week boundaries, future imported targets, two-tab picker/read conflicts")
+    # An already reached goal date must survive changing week boundaries.
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    a=ctx.new_page();a.clock.install(time=datetime(2026,1,5,10,tzinfo=timezone.utc));a.goto(base)
+    add(a,"Synthetic",target="2");revise(a,4)
+    original=model(a)["habits"][0]["targets"]
+    a.clock.fast_forward(7*86400000);a.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(a.locator(".count")).to_have_text("0/4")
+    week_start(a,0)
+    expect(a.locator(".count")).to_have_text("0/2")
+    expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 4/7")
+    assert revise(a,2)=="4"
+    assert model(a)["habits"][0]["targets"]==original+[{"from":"2026-01-18","target":2}]
+    week_start(a,1);expect(a.locator(".count")).to_have_text("0/4");ctx.close()
+    # Rollback during an open editor must not overwrite the initial target.
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    a=ctx.new_page();a.clock.install(time=datetime(2026,1,5,10,tzinfo=timezone.utc));a.goto(base)
+    add(a,"Synthetic",target="2");original=model(a)
+    a.locator(".habit-edit").click()
+    a.clock.set_system_time(datetime(2026,1,4,10,tzinfo=timezone.utc))
+    a.locator("#habit-target").select_option("5")
+    a.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(a.locator("#editor-error")).to_contain_text("tarihi")
+    assert model(a)==original
+    a.locator("#habit-target").select_option("2");a.locator("#habit-note").fill("not only")
+    a.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(a.locator("#editor")).not_to_be_visible()
+    assert model(a)["habits"][0]["targets"]==original["habits"][0]["targets"]
+    assert model(a)["habits"][0]["note"]=="not only";ctx.close()
+    # Multiple imported records mapped to one Sunday week show the actual
+    # winning target while explicitly naming the first record being edited.
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    a=ctx.new_page();a.clock.install(time=datetime(2026,1,11,10,tzinfo=timezone.utc));a.goto(base)
+    targets=[{"from":"2026-01-05","target":2},{"from":"2026-01-12","target":4},{"from":"2026-01-13","target":6}]
+    data={"version":1,"weekStart":0,"habits":[{"id":"synthetic","name":"Synthetic","note":"","created":"2026-01-05","archived":False,"targets":targets,"days":[]}]}
+    restore(a,data);expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 6/7")
+    a.locator(".habit-edit").click()
+    expect(a.locator("#habit-target")).to_have_value("4")
+    expect(a.locator("#target-info")).to_contain_text("daha sonraki hedef kaydı geçerli: 6/7")
+    a.locator("#habit-target").select_option("5");a.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(a.locator("#editor")).not_to_be_visible()
+    assert model(a)["habits"][0]["targets"]==[targets[0],{"from":"2026-01-12","target":5},targets[2]]
+    expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 6/7")
+    # A future completion imported from another timezone is evidence that
+    # the date has already been used. Target changes wait for clock recovery.
+    data["weekStart"]=1;data["habits"][0]["days"]=["2026-01-12"]
+    restore(a,data);a.locator(".habit-edit").click()
+    a.locator("#habit-target").select_option("7");a.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(a.locator("#editor-error")).to_contain_text("Cihaz tarihi")
+    assert model(a)==data
+    ctx.close()
+    print("PASS regressions: elapsed target regroup, rollback, grouped imported targets, prior backup and two-tab import scenarios")
 
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.

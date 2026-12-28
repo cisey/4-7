@@ -67,3 +67,5 @@ Widget kesin gerekliyse ikinci seçenek ayrı pilot olarak seçilir. İzin verme
 
 - Hafta başlangıcı değişse bile hedef kayıtlarının tarihleri saklanır; yeni takvimde tarihine eşit veya sonraki ilk hafta sınırında uygulanır. Yaklaşan hedef ve tarih gösterilir. Ad/not değişikliği tüm hedef kayıtlarını aynen korur; açık hedef değişikliği yalnız sıradaki kaydı değiştirir veya iptal eder.
 - Yedekten yükleme, dosya seçicisi açılmadan önceki yerel sürümü (doğrudan dosya seçiminde okumadan önceki sürümü) yakalar. Başka sekmenin araya giren yazımı varsa işlem güvenle reddedilir; kullanıcı tekrar deneyebilir.
+
+- Geçmiş hedefler takvim grubu değişse de geçmişte kalır; sıradaki düzenleme geçmiş kaydı silemez. Cihaz tarihi alışkanlığın oluşturulmasından veya son işaretlemeden geriye alınmışsa hedef değişikliği güvenle reddedilir; ad/not güncellenebilir.
