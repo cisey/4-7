@@ -189,6 +189,7 @@ def native_contract(browser,base):
     assert len(projection["habits"])==1 and projection["habits"][0]["name"]=="Native example"
     assert "note" not in projection["habits"][0] and "days" not in projection["habits"][0]
     assert p.evaluate("()=>window.widgetInvalidations")>=1
+    p.bring_to_front();expect(p.locator("#add")).to_be_focused()
     p.evaluate("(id)=>{window.widgetFocus=id;window.fourSevenFocusFromWidget()}",projection["habits"][0]["id"])
     expect(p.locator(".day[aria-current=date]")).to_be_focused()
     p.locator(".habit-edit").click()

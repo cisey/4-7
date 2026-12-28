@@ -214,9 +214,14 @@ function focusWidgetHabit() {
   const id=native.takeFocusHabit();
   if(!id || !state.habits.some(h=>h.id===id&&!h.archived))return;
   historyMode='week';view=currentWeek();render();
-  const card=Array.from($('habits').children).find(el=>el.dataset.id===id);
-  card?.scrollIntoView({block:'nearest',behavior:'auto'});
-  card?.querySelector('[aria-current="date"]')?.focus({preventScroll:true});
+  // Let a just-closed modal finish restoring its old focus before a
+  // widget launch focuses today's control. Never steal focus from an open form.
+  requestAnimationFrame(()=>{
+    if($('editor').open)return;
+    const card=Array.from($('habits').children).find(el=>el.dataset.id===id);
+    card?.scrollIntoView({block:'nearest',behavior:'auto'});
+    card?.querySelector('[aria-current="date"]')?.focus({preventScroll:true});
+  });
 }
 
 function installHistorySelector() {

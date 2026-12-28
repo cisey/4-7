@@ -121,7 +121,7 @@ def run():
         assert "Henüz alınmadı" not in stamp,stamp
         screenshot("00-backup-timestamp")
         print("PASS real SAF export and successful backup timestamp",flush=True)
-        add("SecondHabit");text("SecondHabit")
+        add("SecondHabit");text("SecondHabit",False)
         # Settings may be open or closed after rebuild; expand only if needed.
         if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
         visible_button("Yedekten yükle")
