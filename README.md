@@ -2,9 +2,11 @@
 
 **Her gün yapmak zorunda değilsin. Haftanın çoğunda yapman yeterli.**
 
-4/7, küçük alışkanlıkları günlük kusursuzluk baskısından çıkarıp haftalık devamlılığa odaklayan, ücretsiz bir kişisel takip aracı fikridir.
+4/7, küçük alışkanlıkları günlük kusursuzluk baskısından çıkarıp haftalık devamlılığa odaklayan, ücretsiz, açık kaynaklı bir kişisel takip uygulamasıdır.
 
-> **Proje durumu:** İlk PWA pilotunun GitHub Pages yayını onaylandı. Kaynak kodu MIT lisanslı; gerçek Android cihazında kurulum ve kabul testi ayrıca bekliyor. APK değildir.
+> 🌐 **[4/7'yi aç ve kullan](https://cisey.github.io/4-7/)**
+>
+> İlk PWA pilotu yayında. Kaynak kodu MIT lisanslı; fiziksel Android cihazında kurulum ve kabul testi ayrıca bekliyor. APK değildir.
 
 ## Temel yöntem
 
@@ -43,7 +45,15 @@ Bu fikir Burak Tamaç'ın **[4/7 yöntemi ile atomik alışkanlıklara tutunmak]
 
 Bu bağımsız proje, yazıda anlatılan yöntemi Android odaklı bir deneyime dönüştürmeyi araştırmaktadır. Kaynak yazının metni, görselleri veya Scriptable kodu bu depoya kopyalanmamıştır. Bu proje kaynak yazarın resmî uygulaması değildir; üçüncü taraf materyallerin hakları kendi sahiplerine aittir.
 
-## Yerel pilotu çalıştırmak
+## Kullanım
+
+1. [Uygulamayı aç](https://cisey.github.io/4-7/), **+ Alışkanlık** ile bir hedef ekle.
+2. Yaptığın günleri işaretle; 4/7 varsayılan hedefi haftalık olarak takip et.
+3. Telefonda tarayıcı menüsünden **Ana ekrana ekle** veya **Uygulamayı yükle** seçeneğini kullan. İlk yüklemeden sonra çevrimdışı çalışabilir.
+
+Kayıtlar cihazındaki tarayıcıda kalır. Ayarlar ve yedek bölümünden JSON dosyanı saklayabilirsin.
+
+## Yerel geliştirme
 
 Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http://localhost:8080/` adresini aç. HTTPS veya localhost gerekir; ilk başarılı yükleme çevrimdışı kurulumu hazırlar. Tarayıcı üzerinden ana ekrana eklenebilir; gerçek Android cihaz kurulumu ayrıca sınanmalıdır.
 
@@ -51,6 +61,10 @@ Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http:
 - Başka hafta seç, tarihlerini düzenle. Hedef düzenlemesi sonraki hafta işler. Hafta başlangıcı farklı seçilirse geçmiş başarıların yeniden hesaplanması için açık onay gerekir.
 - JSON yedek bu cihaza aittir, yüklemeden önce mevcut kayıtları indir. Arşiv, tarihleri saklar ve geri alınabilir.
 - Hesap, sunucu, harici ağ isteği veya takip yok. Tarayıcı depolaması temizlenirse yedek gerekir.
+
+## Doğrulama
+
+İlk pilot için [otomatik testler](https://github.com/cisey/4-7/actions/runs/52311610845) başarılı: 14 model testi iki saat diliminde; 320, 390 ve 1366 px, açık/koyu tema, yedek ve çevrimdışı yeniden açma. Gerçek Android cihaz kurulumu ayrı bir kabul adımıdır.
 
 ## Lisans
 
@@ -63,4 +77,4 @@ Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http:
 
 ---
 
-**English summary:** 4/7 is a concept for a small, offline-first habit tracker. Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. The MIT-licensed first PWA pilot is approved for GitHub Pages; physical Android installation and device acceptance are still pending.
+**English summary:** 4/7 is a small, offline-first habit tracker. [Open the live app](https://cisey.github.io/4-7/). Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. The MIT-licensed first PWA pilot is live on GitHub Pages; physical Android installation and device acceptance are still pending.
