@@ -1,0 +1,162 @@
+"""Synthetic browser acceptance, no external services and no real user data."""
+from datetime import datetime, timezone
+from functools import partial
+import http.server
+import json
+from pathlib import Path
+import threading
+import tempfile
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+KEY = "cisey.4-7.state.v1"
+SCREENSHOTS = ROOT / "test-artifacts"
+SCREENSHOTS.mkdir(exist_ok=True)
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *_): pass
+
+def contrast(fg,bg):
+    def lum(rgb):
+        if len(rgb)==4: rgb='#'+''.join(x*2 for x in rgb[1:])
+        parts=[int(rgb[i:i+2],16)/255 for i in (1,3,5)]
+        parts=[x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in parts]
+        return sum(x*w for x,w in zip(parts,(.2126,.7152,.0722)))
+    a,b=sorted((lum(fg),lum(bg)));return (b+.05)/(a+.05)
+
+def add(page, name, note="",target="4"):
+    page.locator("#add").click()
+    page.locator("#habit-name").fill(name)
+    page.locator("#habit-note").fill(note)
+    page.locator("#habit-target").select_option(target)
+    page.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(page.locator("#editor")).not_to_be_visible()
+
+def model(page):
+    return page.evaluate("(key)=>JSON.parse(localStorage.getItem(key))",KEY)
+
+def layout(page,width,theme):
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),(width,theme)
+    buttons=page.locator('button:visible,select:visible,input:not([type=file]):visible,summary:visible').all()
+    for btn in buttons:
+        rect=btn.bounding_box()
+        assert rect["width"]>=43.9 and rect["height"]>=43.9,(width,theme,btn.inner_text(),rect)
+    roles=page.evaluate("""()=>{const c=getComputedStyle(document.documentElement);return Object.fromEntries(['bg','surface','text','muted','control','accent','selected','good','on-accent','bad','warn','focus'].map(x=>[x,c.getPropertyValue('--'+x).trim()]))}""")
+    for fg,bg in [('text','bg'),('text','surface'),('muted','bg'),('muted','surface'),('accent','bg'),('accent','surface'),('on-accent','accent'),('good','selected'),('bad','surface'),('warn','surface')]:
+        assert contrast(roles[fg],roles[bg])>=4.5,(width,theme,fg,bg,contrast(roles[fg],roles[bg]))
+    for fg,bg in [('control','surface'),('good','selected'),('focus','surface')]:
+        assert contrast(roles[fg],roles[bg])>=3,(width,theme,fg,bg)
+    print(f"PASS layout {width}px {theme}: no overflow, 44px controls, contrast")
+
+def run():
+    # Serve the repo under a non-root path, as it will be on GitHub Pages.
+    with http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT.parent))) as server:
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        base=f"http://127.0.0.1:{server.server_port}/{ROOT.name}/"
+        with sync_playwright() as p:
+            browser=p.chromium.launch(headless=True)
+            requests=[]
+            for width in (320,390,1366):
+                for theme in ("light","dark"):
+                    ctx=browser.new_context(viewport={"width":width,"height":900},color_scheme=theme,timezone_id="Europe/Istanbul",accept_downloads=True)
+                    page=ctx.new_page()
+                    errs=[];page.on("pageerror",lambda err: errs.append(str(err)))
+                    page.on("request",lambda req: requests.append(req.url))
+                    page.clock.install(time=datetime(2026,12,30,12,tzinfo=timezone.utc))
+                    page.goto(base)
+                    expect(page.locator("html")).to_have_attribute("data-theme",theme)
+                    expect(page.locator("#summary")).to_have_text("Henüz alışkanlık yok")
+                    layout(page,width,theme)
+                    # For the mock evidence screens only, labels explicitly say example.
+                    add(page,"Örnek · Arapça","15 dakika")
+                    add(page,"Örnek · Kitap okuma","20 dakika","3")
+                    expect(page.locator(".habit")).to_have_count(2)
+                    first=page.locator(".habit").first
+                    assert first.locator(".day").count()==7
+                    assert first.locator(".count").inner_text()=="0/4"
+                    for i in range(3):first.locator(".day").nth(i).click()
+                    expect(first.locator(".count")).to_have_text("3/4")
+                    for i in range(3):page.locator(".habit").nth(1).locator(".day").nth(i).click()
+                    expect(page.locator(".habit").nth(1).locator(".status")).to_have_text("✓ Hedef tamamlandı")
+                    expect(page.locator("#summary")).to_have_text("1 / 2 hedef tamamlandı")
+                    layout(page,width,theme)
+                    assert first.locator(".day").nth(3).is_disabled()
+                    page.locator(".habit").first.locator(".day").nth(2).click()
+                    expect(first.locator(".count")).to_have_text("2/4")
+                    page.locator(".habit").first.locator(".day").nth(2).focus()
+                    page.keyboard.press("Space")
+                    expect(first.locator(".count")).to_have_text("3/4")
+                    if (width,theme) in [(390,"light"),(390,"dark"),(1366,"light")]:
+                        page.screenshot(path=str(SCREENSHOTS/f"{width}-{theme}.png"),full_page=True)
+                    if width==390 and theme=="light":
+                        # Actual controls, persistence, validation, next week goal, archive, backup, PWA.
+                        page.locator(".habit").first.locator(".habit-edit").click()
+                        page.locator("#habit-name").fill("Örnek · Dil çalışması")
+                        page.locator("#habit-target").select_option("5")
+                        page.get_by_role("button",name="Kaydet",exact=True).click()
+                        expect(page.locator(".habit").first.locator(".count")).to_have_text("3/4")
+                        expect(page.locator(".habit").first.locator(".habit-footer")).to_contain_text("Gelecek hafta: 5/7")
+                        page.reload();expect(page.locator(".habit").first.locator("h3")).to_have_text("Örnek · Dil çalışması")
+                        page.locator("#settings summary").click()
+                        with page.expect_download() as dl:page.locator("#export").click()
+                        data=json.loads(Path(dl.value.path()).read_text())
+                        assert data==model(page) and len(data["habits"])==2
+                        original=model(page)
+                        page.locator("#backup-file").set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b'{"version":99}'})
+                        expect(page.locator("#error")).to_be_visible()
+                        assert model(page)==original
+                        page.once("dialog",lambda dialog:dialog.dismiss())
+                        page.locator("#week-start").select_option("0")
+                        assert model(page)["weekStart"]==1
+                        page.once("dialog",lambda dialog:dialog.accept())
+                        page.locator("#week-start").select_option("0")
+                        expect(page.locator("#week-range")).to_contain_text("27 Aralık")
+                        assert model(page)["weekStart"]==0 and model(page)["habits"][0]["days"]==original["habits"][0]["days"]
+                        page.locator(".habit").first.locator(".habit-edit").click()
+                        page.once("dialog",lambda dialog:dialog.accept())
+                        page.locator("#archive-button").click()
+                        expect(page.locator(".habit")).to_have_count(1)
+                        page.locator("#archive summary").click()
+                        page.locator("#archived-habits").get_by_role("button",name="Geri al").click()
+                        expect(page.locator(".habit")).to_have_count(2)
+                        # Restore validated saved copy. Explicit action replaces, not implicit merge.
+                        page.once("dialog",lambda dialog:dialog.accept())
+                        page.locator("#backup-file").set_input_files({"name":"valid.json","mimeType":"application/json","buffer":json.dumps(original).encode()})
+                        expect(page.locator("#notice")).to_have_text("Yedek doğrulandı ve yüklendi.")
+                        assert model(page)==original
+                        # Storage refusal must not show optimistic success.
+                        page.evaluate("""(key)=>{const old=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===key)throw new Error('simulated storage failure');return old.call(this,k,v)}}""",KEY)
+                        page.locator(".habit").first.locator(".day").nth(0).click()
+                        expect(page.locator("#error")).to_contain_text("simulated storage failure")
+                        assert model(page)==original
+                        page.reload();expect(page.locator(".habit").first.locator(".count")).to_have_text("3/4")
+                        page.wait_for_function("navigator.serviceWorker.controller!==null")
+                        # Every installed resource is scoped and offline.
+                        manifest=page.evaluate("()=>fetch('manifest.webmanifest').then(r=>r.json())")
+                        assert manifest["scope"]=="./" and len(manifest["icons"])==3
+                        for icon in manifest["icons"]:
+                            assert page.request.get(base+icon["src"]).ok
+                        ctx.set_offline(True);page.reload()
+                        expect(page.locator(".habit").first.locator(".count")).to_have_text("3/4")
+                        page.locator(".habit").first.locator(".day").nth(0).click()
+                        expect(page.locator(".habit").first.locator(".count")).to_have_text("2/4")
+                        # Missed weeks are not lost. New target applies next week.
+                        page.clock.fast_forward(7*24*60*60*1000)
+                        page.evaluate("window.dispatchEvent(new Event('focus'))")
+                        expect(page.locator(".habit").first.locator(".count")).to_have_text("0/5")
+                        page.locator("#previous").click()
+                        expect(page.locator(".habit").first.locator(".count")).to_have_text("2/4")
+                        ctx.set_offline(False);page.evaluate("(key)=>localStorage.setItem(key,'{broken')",KEY)
+                        page.reload()
+                        expect(page.locator("#error")).to_contain_text("Kayıtlar okunamadı")
+                        expect(page.locator("#add")).to_be_disabled()
+                        assert page.evaluate("(key)=>localStorage.getItem(key)",KEY)=="{broken"
+                        print("PASS create, toggles, keyboard, edit, backup validation, confirmed week regroup, archive, restore, storage fault, offline/reload, week rollover, corrupt storage")
+                    assert not errs,errs
+                    ctx.close()
+            assert all(url.startswith(base) for url in requests), [url for url in requests if not url.startswith(base)]
+            browser.close()
+            print("PASS all browser targets; zero external application requests")
+        server.shutdown()
+
+if __name__=="__main__":run()

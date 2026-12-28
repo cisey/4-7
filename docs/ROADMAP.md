@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-Durum: **Planlama** (27 Aralık 2026). Aceleyle kod yazmadan önce en sade kullanım biçimini belirleyeceğiz.
+Durum: **İlk pilot** (28 Aralık 2026). PWA tercih edildi; ana dal ve canlı yayın ayrı onay bekler.
 
 ## 1. Kullanım tasarımı ve kapsam
 
@@ -52,4 +52,13 @@ Widget kesin gerekliyse ikinci seçenek ayrı pilot olarak seçilir. İzin verme
 
 ## Yayın ve lisans
 
-Henüz kod ve yayın yok. Tasarım prototipi, testler ve gerçek cihaz kontrolünden sonra sürüm yayınlanır. Kaynak yazının Scriptable uygulaması alınmayacak; bağımsız bir arayüz ve kod geliştirilecek. Yazılım lisansı ilk kod aşamasında kararlaştırılacak. Tüm çalışma ücretsiz servis sınırlarında kalacak.
+İlk pilot kodu bağımsızdır; yayın yok. Tasarım prototipi, testler ve gerçek cihaz kontrolünden sonra sürüm yayınlanır. Kaynak yazının Scriptable uygulaması alınmayacak; bağımsız bir arayüz ve kod geliştirilecek. Yazılım lisansı ilk kod aşamasında kararlaştırılacak. Tüm çalışma ücretsiz servis sınırlarında kalacak.
+
+## Pilot kararları
+
+- İlk haftada önceki günlerin işaretlenmesine izin verilir; gelecek tarihler kapalıdır. Hatırlatıcı veya otomatik tamamlanma yoktur.
+- Hedef değişikliği gelecek hafta başlar; hafta başlangıcı değişikliğinde geçmiş haftalık hesapların etkisi açıkça belirtilip onay alınır.
+- Başarılı hafta toplamı var; günlük/haftalık seri baskısı ve en iyi seri göstergesi ilk pilotta yok. Geçmişe önceki/sonraki hafta gezinmesiyle ulaşılır.
+- Arşivleme geri alınabilir, silme eklenmez. JSON yükleme sürüm ve kayıt doğrulamasından sonra, açıkça mevcut verinin yerini alacak biçimde onay ister. Bozuk yerel veri üzerine yazılmaz. Tarayıcı depolaması engellenirse işlem başarısız olarak bildirilir.
+- Tarayıcılar arası veya cihazlar arası otomatik eşitleme yok; açık sekmelerde sürüm kontrolü, desteklenen tarayıcılarda Web Locks ile yazmalar sıralanır.
+- İngilizce arayüz, yerel APK, widget, bildirim ve zamanlayıcı bu pilotta yok. Kullanıcı testiyle ayrı değerlendirilecek.
