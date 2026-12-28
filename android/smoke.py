@@ -24,7 +24,9 @@ def find(predicate,timeout=30):
         try:
             nodes=list(dump().iter("node"))
             for n in nodes:
-                if predicate(n):return n
+                bounds=list(map(int,re.findall(r"-?\d+",n.attrib.get("bounds",""))))
+                visible=len(bounds)==4 and bounds[2]>bounds[0] and bounds[3]>bounds[1]
+                if visible and predicate(n):return n
         except Exception:pass
         time.sleep(.5)
     raise AssertionError("UI element not found")
@@ -88,7 +90,15 @@ try:
     # Settings may be open or closed after rebuild; expand only if needed.
     if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
     visible_button("Yedekten yükle")
-    tap(find(lambda n:filename in label(n) or filename[:-5] in label(n)))
+    # DocumentsUI may restore the last folder or start in Recent. Select the
+    # actual exported file, navigating to Downloads if necessary.
+    try:
+        selected=find(lambda n:filename in label(n) or filename[:-5] in label(n),8)
+    except AssertionError:
+        tap(find(lambda n:"Show roots" in label(n) or "Open navigation drawer" in label(n),8))
+        button("Downloads")
+        selected=find(lambda n:filename in label(n) or filename[:-5] in label(n))
+    tap(selected)
     tap(find(lambda n:label(n).strip().lower()=="ok"))
     text("Yedek doğrulandı ve yüklendi.")
     assert not has("SecondHabit")
