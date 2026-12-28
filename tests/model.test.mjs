@@ -187,3 +187,20 @@ test('after regroup, cancellation compares to prior dated goal, not grouped disp
   assert.deepEqual(h(replaced).targets,[...targets.slice(0,2),{from:'2026-01-19',target:2}]);
   assert.throws(()=>m.editHabit(s,id,{name:'Okuma',note:'',target:6,targetChanged:true,expectedTargetFrom:'2026-01-12'},day),/başlangıç tarihi/);
 });
+test('rollback before a saved completion cannot edit a demonstrably reached target',()=>{
+  const s=m.decode(JSON.stringify({version:1,weekStart:1,habits:[{id,name:'Okuma',note:'',created:'2026-01-05',archived:false,targets:[{from:'2026-01-05',target:2},{from:'2026-01-12',target:4}],days:['2026-01-12']}]}));
+  const day='2026-01-11',plan=m.targetPlan(h(s),day,1);
+  assert.equal(plan.pending,false);assert.equal(plan.from,'2026-01-19');assert.equal(plan.target,4);
+  assert.throws(()=>m.editHabit(s,id,{name:'Okuma',note:'',target:5,targetChanged:true,expectedTargetFrom:plan.from},day),/tarih/i);
+  assert.deepEqual(h(m.editHabit(s,id,{name:'Okuma',note:'not',target:4,targetChanged:false},day)).targets,h(s).targets);
+});
+test('multiple dated records in same effective regrouped week are preserved independently',()=>{
+  const targets=[{from:'2026-01-05',target:2},{from:'2026-01-12',target:4},{from:'2026-01-13',target:6}];
+  const s=m.decode(JSON.stringify({version:1,weekStart:0,habits:[{id,name:'Okuma',note:'',created:'2026-01-05',archived:false,targets,days:[]}]}));
+  const day='2026-01-11',plan=m.targetPlan(h(s),day,0);
+  assert.equal(plan.from,'2026-01-12');assert.equal(plan.effective,'2026-01-18');assert.equal(plan.target,4);
+  assert.equal(m.targetAt(h(s),plan.effective),6);
+  const edited=m.editHabit(s,id,{name:'Okuma',note:'',target:5,targetChanged:true,expectedTargetFrom:plan.from},day);
+  assert.deepEqual(h(edited).targets,[targets[0],{from:'2026-01-12',target:5},targets[2]]);
+  assert.equal(m.targetAt(h(edited),plan.effective),6);
+});

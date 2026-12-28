@@ -102,8 +102,9 @@ export function targetPlan(h, today, weekStart) {
   const start = weekOf(today,weekStart), current = targetAt(h,start);
   // Re-grouping a week cannot turn an already reached calendar date
   // back into an editable future target.
-  const pending = h.targets.slice(1).find(t=>t.from>today);
-  const from = pending?.from ?? addDays(start,7);
+  const cutoff=[today,h.created,h.days.at(-1)??today].sort().at(-1);
+  const pending = h.targets.slice(1).find(t=>t.from>cutoff);
+  const from = pending?.from ?? addDays(weekOf(cutoff,weekStart),7);
   const boundary = weekOf(from,weekStart);
   const effective = boundary===from ? boundary : addDays(boundary,7);
   return {current,from,effective,target:pending?.target ?? targetAt(h,from),pending:!!pending};
@@ -116,6 +117,8 @@ export function editHabit(state, id, values, today) {
   // Name/note-only saves must never remove or rewrite scheduled dates.
   if (values.targetChanged===false) return validate(next);
   if (values.targetChanged!==true && values.target===plan.target) return validate(next);
+  if (today<h.created || today<(h.days.at(-1)??today))
+    throw new Error('Cihaz tarihi kayıtlı tarihlerden önce. Hedef değiştirilmedi.');
   // A form left open across a calendar boundary must not change a different
   // scheduled record than the one the user actually saw.
   if (values.expectedTargetFrom!==undefined && values.expectedTargetFrom!==plan.from)
@@ -125,7 +128,7 @@ export function editHabit(state, id, values, today) {
   // inserting a record before the habit was created. Reached dates remain
   // immutable; a cancellation compares to the prior dated target, not a
   // regrouped week's displayed target.
-  if (today<h.created || plan.from<=today || plan.from<=h.targets[0].from)
+  if (plan.from<=today || plan.from<=h.targets[0].from)
     throw new Error('Cihaz tarihi alışkanlığın başlangıç tarihinden önce. Hedef değiştirilmedi.');
   const previous=h.targets.filter(t=>t.from<plan.from).at(-1).target;
   // Only replace or cancel the specific upcoming record. Later records may

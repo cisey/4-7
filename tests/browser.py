@@ -144,7 +144,29 @@ def regression(browser,base):
     expect(a.locator("#editor")).not_to_be_visible()
     assert model(a)["habits"][0]["targets"]==original["habits"][0]["targets"]
     assert model(a)["habits"][0]["note"]=="not only";ctx.close()
-    print("PASS regressions: elapsed target regroup, rollback, previous pending/future backup and two-tab import scenarios")
+    # Multiple imported records mapped to one Sunday week show the actual
+    # winning target while explicitly naming the first record being edited.
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    a=ctx.new_page();a.clock.install(time=datetime(2026,1,11,10,tzinfo=timezone.utc));a.goto(base)
+    targets=[{"from":"2026-01-05","target":2},{"from":"2026-01-12","target":4},{"from":"2026-01-13","target":6}]
+    data={"version":1,"weekStart":0,"habits":[{"id":"synthetic","name":"Synthetic","note":"","created":"2026-01-05","archived":False,"targets":targets,"days":[]}]}
+    restore(a,data);expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 6/7")
+    a.locator(".habit-edit").click()
+    expect(a.locator("#habit-target")).to_have_value("4")
+    expect(a.locator("#target-info")).to_contain_text("daha sonraki hedef kaydı geçerli: 6/7")
+    a.locator("#habit-target").select_option("5");a.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(a.locator("#editor")).not_to_be_visible()
+    assert model(a)["habits"][0]["targets"]==[targets[0],{"from":"2026-01-12","target":5},targets[2]]
+    expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 6/7")
+    # A future completion imported from another timezone is evidence that
+    # the date has already been used. Target changes wait for clock recovery.
+    data["weekStart"]=1;data["habits"][0]["days"]=["2026-01-12"]
+    restore(a,data);a.locator(".habit-edit").click()
+    a.locator("#habit-target").select_option("7");a.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(a.locator("#editor-error")).to_contain_text("Cihaz tarihi")
+    assert model(a)==data
+    ctx.close()
+    print("PASS regressions: elapsed target regroup, rollback, grouped imported targets, prior backup and two-tab import scenarios")
 
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.

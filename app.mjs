@@ -199,7 +199,7 @@ function openEditor(id=null,opener=$('add')) {
   if (editorPlan) {
     const effectiveTarget=targetAt(h,editorPlan.effective);
     $('target-info').textContent='Hedefin geçerli olacağı hafta: '+format(editorPlan.effective,{day:'numeric',month:'long',year:'numeric'})+'. Sonraki kayıtlar korunur.';
-    if (editorPlan.pending && effectiveTarget!==editorPlan.target) $('target-info').textContent+=' Bu haftada daha sonraki hedef kaydı geçerli: '+effectiveTarget+'/7.';
+    if (editorPlan.pending && h.targets.some(t=>t.from>editorPlan.from && t.from<=editorPlan.effective)) $('target-info').textContent+=' Düzenlenen kayıt: '+format(editorPlan.from,{day:'numeric',month:'short'})+'. Bu haftada daha sonraki hedef kaydı geçerli: '+effectiveTarget+'/7.';
   } $('archive-button').hidden=!h;
   editorError(''); $('editor').showModal(); $('habit-name').focus();
 }
