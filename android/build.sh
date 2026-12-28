@@ -7,15 +7,15 @@ tools="$sdk/build-tools/35.0.0"
 jar="$sdk/platforms/android-35/android.jar"
 out="$(pwd)/android/build"
 rm -rf "$out"
-mkdir -p "$out"/{assets/icons,compiled,classes,dex,res/drawable-nodpi}
+mkdir -p "$out"/{assets/icons,compiled,classes,dex,generated,res/drawable-nodpi}
 cp index.html app.mjs model.mjs style.css manifest.webmanifest "$out/assets/"
 cp icons/*.png "$out/assets/icons/"
-cp -r android/res/values android/res/xml "$out/res/"
+cp -r android/res/values android/res/xml android/res/layout android/res/drawable "$out/res/"
 cp icons/icon-192.png "$out/res/drawable-nodpi/ic_launcher.png"
 "$tools/aapt2" compile --dir "$out/res" -o "$out/compiled/resources.zip"
-"$tools/aapt2" link -I "$jar" --manifest android/AndroidManifest.xml -A "$out/assets" \
+"$tools/aapt2" link -I "$jar" --manifest android/AndroidManifest.xml --java "$out/generated" -A "$out/assets" \
   -o "$out/unsigned.apk" "$out/compiled/resources.zip"
-javac --release 8 -cp "$jar" -d "$out/classes" $(find android/src -name '*.java')
+javac --release 8 -cp "$jar" -d "$out/classes" $(find android/src "$out/generated" -name '*.java')
 "$tools/d8" --min-api 24 --lib "$jar" --output "$out/dex" $(find "$out/classes" -name '*.class')
 (cd "$out/dex"; zip -q -j "$out/unsigned.apk" classes.dex)
 "$tools/zipalign" -f -p 4 "$out/unsigned.apk" "$out/aligned.apk"

@@ -1,11 +1,12 @@
 import {STORAGE_KEY,MAX_BACKUP,dateKey,weekOf,weekDates,addDays,fresh,decode,encode,addHabit,editHabit,toggleDay,
-        archiveHabit,changeWeekStart,weekProgress,successfulWeeks,targetAt,targetPlan} from './model.mjs';
+        archiveHabit,changeWeekStart,weekProgress,successfulWeeks,targetAt,targetPlan,widgetProjection} from './model.mjs';
 
 const $ = id => document.getElementById(id);
 const format = (key, options) => new Intl.DateTimeFormat('tr-TR',{...options,timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
 const themeKey = 'cisey.4-7.theme';
 const native = globalThis.FourSevenNative || null;
 let nativeImporting=false, nativeChunks=[], nativeLength=0;
+let lastWidgetSnapshot=null;
 let state = fresh(), raw = null, invalid = false, storageAvailable = true, editId = null, returnFocus = null;
 let today = dateKey(), view = weekOf(today,1), busy = false;
 let editorPlan = null, pickerRevision = null;
@@ -43,6 +44,7 @@ $('theme').addEventListener('click',() => {
   const theme = document.documentElement.dataset.theme==='dark'?'light':'dark';
   setTheme(theme);
   try { localStorage.setItem(themeKey,theme); } catch { notice('Tema tercihi bu oturumda kullanılabilir; kaydedilemedi.'); }
+  publishWidget();
 });
 
 function node(tag,className,text) {
@@ -144,6 +146,26 @@ function render() {
     restore.addEventListener('click',()=>commit(s=>archiveHabit(s,h.id,false)));
     row.append(name,restore); $('archived-habits').append(row);
   }
+  publishWidget();
+}
+function publishWidget(force=false) {
+  if (!native || typeof native.publishWidgetSnapshot!=='function')return;
+  try {
+    const snapshot=JSON.stringify(widgetProjection(state,today,new Date().getTimezoneOffset(),
+      document.documentElement.dataset.theme==='dark',!invalid));
+    if (force || snapshot!==lastWidgetSnapshot) {
+      if(native.publishWidgetSnapshot(snapshot))lastWidgetSnapshot=snapshot;
+    }
+  } catch { /* A widget projection failure must never affect habit data. */ }
+}
+function focusWidgetHabit() {
+  if (!native || typeof native.takeFocusHabit!=='function')return;
+  const id=native.takeFocusHabit();
+  if(!id || !state.habits.some(h=>h.id===id&&!h.archived))return;
+  view=currentWeek();render();
+  const card=Array.from($('habits').children).find(el=>el.dataset.id===id);
+  card?.scrollIntoView({block:'nearest',behavior:'auto'});
+  card?.querySelector('[aria-current="date"]')?.focus({preventScroll:true});
 }
 
 function refreshDate() {
@@ -170,6 +192,11 @@ async function commit(update,{restore=false,expected=raw}={}) {
       if(current!==expected)throw new Error('Başka bir sekmede kayıt değişti. Ekranı yeniledim; işlemi tekrar dene.');
       const base=restore ? null : current===null ? fresh() : decode(current);
       const next=update(base), encoded=encode(next);
+      // Projection is not a second habit store. Invalidate it before an
+      // authoritative write so process death cannot leave a falsely fresh view.
+      if(native && typeof native.invalidateWidgetSnapshot==='function'){
+        try{native.invalidateWidgetSnapshot();lastWidgetSnapshot=null;}catch{}
+      }
       localStorage.setItem(STORAGE_KEY,encoded);
       state=next; raw=encoded; invalid=false; storageAvailable=true;
       showError(''); notice(''); ok=true;
@@ -306,7 +333,8 @@ if(native) {
     window.fourSevenImportCancelled('');
     try{await restoreBackup(text,expected);}catch(err){showError(err.message);}
   };
-  window.fourSevenRefreshDate=refreshDate;
+  window.fourSevenRefreshDate=()=>{refreshDate();publishWidget(true);focusWidgetHabit();};
+  window.fourSevenFocusFromWidget=focusWidgetHabit;
   window.fourSevenBack=()=>{
     if($('editor').open){$('editor').close();return true;}
     for(const id of ['settings','archive'])if($(id).open){$(id).open=false;return true;}
@@ -322,7 +350,7 @@ window.addEventListener('focus',refreshDate);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDate();});
 setInterval(refreshDate,60000);
 
-initializeTheme(); readState(); view=currentWeek(); render();
+initializeTheme(); readState(); view=currentWeek(); render();focusWidgetHabit();
 if(!native && 'serviceWorker' in navigator && location.protocol!=='file:'){
   navigator.serviceWorker.register('./sw.js').catch(()=>notice('Çevrimdışı kurulum tamamlanamadı. Bağlantı varken sayfayı yeniden aç.'));
 }

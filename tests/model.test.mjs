@@ -204,3 +204,24 @@ test('multiple dated records in same effective regrouped week are preserved inde
   assert.deepEqual(h(edited).targets,[targets[0],{from:'2026-01-12',target:5},targets[2]]);
   assert.equal(m.targetAt(h(edited),plan.effective),6);
 });
+
+test('widget projection follows the single model, date boundary and archived selection',()=>{
+  let s=m.addHabit(m.fresh(),{name:'Read',note:'private note',target:4},'2026-12-28','widgetA');
+  s=m.addHabit(s,{name:'Walk',note:'private',target:2},'2026-12-28','widgetB');
+  s=m.toggleDay(s,'widgetA','2026-12-28','2026-12-29');
+  s=m.toggleDay(s,'widgetA','2026-12-29','2026-12-29');
+  let p=m.widgetProjection(s,'2026-12-28',-180,false);
+  assert.deepEqual(p,{date:'2026-12-28',offset:-180,dark:false,valid:true,weekStart:1,todayIndex:0,
+    habits:[{id:'widgetA',name:'Read',count:1,target:4,marks:'1------'},{id:'widgetB',name:'Walk',count:0,target:2,marks:'0------'}]});
+  assert.ok(!JSON.stringify(p).includes('private'));
+  p=m.widgetProjection(s,'2026-12-29',-180,true);
+  assert.equal(p.habits[0].count,2);assert.equal(p.habits[0].marks,'11-----');
+  assert.equal(p.todayIndex,1);assert.equal(p.dark,true);
+  p=m.widgetProjection(s,'2027-01-04',0,false);
+  assert.equal(p.habits[0].marks,'0------');assert.equal(p.habits[0].count,0);
+  s=m.archiveHabit(s,'widgetA',true);
+  p=m.widgetProjection(s,'2026-12-29',-180,false);
+  assert.deepEqual(p.habits.map(x=>x.id),['widgetB']);
+  assert.deepEqual(m.widgetProjection(s,'2026-12-29',-180,false,false).habits,[]);
+  const before=m.encode(s);m.widgetProjection(s,'2026-12-29',-180,false);assert.equal(m.encode(s),before);
+});

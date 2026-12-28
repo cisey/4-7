@@ -61,6 +61,10 @@ jobs:
           adb shell settings put global animator_duration_scale 0
           adb install android/build/4-7-android-pilot.apk
           python3 android/smoke.py
+          bash android/widget-test/build.sh
+          adb install android/build/widget-test/host.apk
+          adb shell appwidget grantbind --package dev.cisey.fourseven.widgettest --user 0
+          python3 android/widget-test/smoke_widget.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

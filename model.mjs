@@ -157,3 +157,16 @@ export function changeWeekStart(state,start,allowRegroup=false) {
   demand([0,1].includes(start) && (allowRegroup || state.habits.every(h => h.days.length === 0 && h.targets.length === 1)));
   return validate({...state,weekStart:start});
 }
+
+// Read-only Android widget projection. Never contains notes or writable history.
+// The app's authoritative local state and existing calendar model remain unchanged.
+export function widgetProjection(state,today,offset,dark,valid=true) {
+  const start=weekOf(today,state.weekStart),dates=weekDates(start),last=dates.at(-1);
+  return {date:today,offset,dark,valid,weekStart:state.weekStart,todayIndex:dates.indexOf(today),
+    habits:valid?state.habits.filter(h=>!h.archived && h.targets[0].from<=last).map(h=>{
+      const p=weekProgress(h,start,today);
+      const done=new Set(h.days);
+      return {id:h.id,name:h.name,count:p.count,target:p.target,
+        marks:dates.map(d=>d>today?'-':done.has(d)?'1':'0').join('')};
+    }):[]};
+}
