@@ -253,7 +253,7 @@ def native_history(browser,base):
             assert first.locator("button").count()==0
             expect(p.locator(".history-card").nth(1).locator("h3")).to_contain_text("Arşivde")
             layout(p,width,theme)
-            p.locator("#previous").click();expect(p.locator("#week-title")).to_contain_text("Kasım 2026")
+            p.get_by_role("button",name="Önceki ay",exact=True).click();expect(p.locator("#week-title")).to_contain_text("Kasım 2026")
             expect(p.locator(".history-card").first.locator(".history-stat")).to_have_text("2 gün")
             p.get_by_role("button",name="Bugün",exact=True).click();expect(p.locator("#week-title")).to_contain_text("Aralık 2026")
             if width==320:p.screenshot(path=str(SCREENSHOTS/f"history-month-{theme}.png"),full_page=True)
@@ -262,7 +262,7 @@ def native_history(browser,base):
             expect(p.locator(".history-card").first.locator(".history-current")).to_have_text("Bu hafta: 3/4")
             expect(p.locator(".history-card").first.locator(".history-stat")).to_contain_text("tamamlanan hafta")
             layout(p,width,theme)
-            p.locator("#previous").click();expect(p.locator("#week-title")).to_have_text("2025")
+            p.get_by_role("button",name="Önceki yıl",exact=True).click();expect(p.locator("#week-title")).to_have_text("2025")
             expect(p.locator(".history-card").first.locator(".history-stat")).to_have_text("1/1 tamamlanan hafta · 2 gün")
             p.get_by_role("button",name="Bugün",exact=True).click();expect(p.locator("#week-title")).to_have_text("2026")
             if width==320:p.screenshot(path=str(SCREENSHOTS/f"history-year-{theme}.png"),full_page=True)

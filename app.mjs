@@ -76,6 +76,7 @@ function render() {
     format(view,{day:'numeric',month:'short',year:'numeric'})+' – '+format(last,{day:'numeric',month:'short',year:'numeric'});
   $('previous').disabled=view<=earliestStart()||invalid;
   $('next').disabled=current||invalid;
+  $('previous').setAttribute('aria-label','Önceki hafta');$('next').setAttribute('aria-label','Sonraki hafta');
   $('previous').title=$('previous').disabled?'Henüz önceki hafta yok.':'Önceki hafta';
   $('next').title=$('next').disabled?'Gelecek haftalar henüz açılamaz.':'Sonraki hafta';
   if(native && current && view<=earliestStart())$('week-title').textContent='Bu hafta · İlk hafta';
@@ -218,6 +219,7 @@ function renderHistory(){
   $('week-range').hidden=false;
   $('previous').disabled=invalid||historyAnchor<=earliest;$('next').disabled=invalid||historyAnchor>=current;
   $('previous').title=month?'Önceki ay':'Önceki yıl';$('next').title=month?'Sonraki ay':'Sonraki yıl';
+  $('previous').setAttribute('aria-label',$('previous').title);$('next').setAttribute('aria-label',$('next').title);
   $('today').textContent='Bugün';$('today').hidden=historyAnchor===current;
   $('add').hidden=true;$('archive').hidden=true;
   $('week-start').value=String(state.weekStart);$('week-start').disabled=invalid||busy;
