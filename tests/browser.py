@@ -168,6 +168,52 @@ def regression(browser,base):
     ctx.close()
     print("PASS regressions: elapsed target regroup, rollback, grouped imported targets, prior backup and two-tab import scenarios")
 
+def native_contract(browser,base):
+    # A mocked native interface exercises the exact shared JS entry points and
+    # native-only layout. Real Android picker/persistence are separately tested.
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    p=ctx.new_page();p.add_init_script("""window.FourSevenNative={
+      themeChanged(v){window.nativeDark=v},openBackup(){window.opened=true},
+      beginExport(n){window.exportName=n;window.exportChunks=[];return true},
+      exportChunk(s){window.exportChunks.push(s);return true},finishExport(){return true}
+    }""")
+    p.goto(base);expect(p.locator("html")).to_have_attribute("data-platform","android")
+    expect(p.locator("footer")).not_to_be_visible()
+    expect(p.locator(".identity p")).not_to_be_visible()
+    layout(p,390,"light")
+    add(p,"Native example")
+    p.locator("#settings summary").click();p.locator("#export").click()
+    original=model(p)
+    assert p.evaluate("()=>JSON.parse(window.exportChunks.join(''))")==original
+    p.locator("#import").click()
+    expect(p.locator("#import")).to_be_disabled()
+    p.evaluate("()=>window.fourSevenImportCancelled('')")
+    expect(p.locator("#import")).to_be_enabled()
+    add(p,"Second")
+    p.locator("#import").click()
+    p.evaluate("(text)=>window.fourSevenImportChunk(text)",json.dumps(original))
+    p.once("dialog",lambda d:d.accept())
+    p.evaluate("()=>window.fourSevenImportFinished()")
+    expect(p.locator("#notice")).to_have_text("Yedek doğrulandı ve yüklendi.")
+    assert model(p)==original
+    p.locator("#import").click()
+    p.evaluate("()=>window.fourSevenImportChunk('invalid')")
+    p.evaluate("()=>window.fourSevenImportFinished()")
+    expect(p.locator("#error")).to_be_visible()
+    assert model(p)==original
+    p.locator("#add").click();assert p.evaluate("()=>window.fourSevenBack()") is True
+    expect(p.locator("#editor")).not_to_be_visible()
+    p.locator("#import").click()
+    add(p,"Other update")
+    updated=model(p)
+    p.evaluate("(text)=>window.fourSevenImportChunk(text)",json.dumps(original))
+    p.once("dialog",lambda d:d.accept())
+    p.evaluate("()=>window.fourSevenImportFinished()")
+    expect(p.locator("#error")).to_contain_text("Başka bir sekmede kayıt değişti")
+    assert model(p)==updated
+    ctx.close()
+    print("PASS shared Android bridge contract: compact layout, export, cancel, import, invalid backup, back and stale-state protection")
+
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
     with http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT.parent))) as server:
@@ -276,6 +322,7 @@ def run():
                     ctx.close()
             assert all(url.startswith(base) for url in requests), [url for url in requests if not url.startswith(base)]
             regression(browser,base)
+            native_contract(browser,base)
             browser.close()
             print("PASS all browser targets; zero external application requests")
         server.shutdown()

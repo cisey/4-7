@@ -4,6 +4,8 @@ import {STORAGE_KEY,MAX_BACKUP,dateKey,weekOf,weekDates,addDays,fresh,decode,enc
 const $ = id => document.getElementById(id);
 const format = (key, options) => new Intl.DateTimeFormat('tr-TR',{...options,timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
 const themeKey = 'cisey.4-7.theme';
+const native = globalThis.FourSevenNative || null;
+let nativeImporting=false, nativeChunks=[], nativeLength=0;
 let state = fresh(), raw = null, invalid = false, storageAvailable = true, editId = null, returnFocus = null;
 let today = dateKey(), view = weekOf(today,1), busy = false;
 let editorPlan = null, pickerRevision = null;
@@ -31,6 +33,7 @@ function setTheme(theme) {
   $('theme').setAttribute('aria-label',dark?'Açık temaya geç':'Koyu temaya geç');
   $('theme').setAttribute('aria-pressed',String(dark));
   document.querySelector('meta[name=theme-color]').content = dark?'#141b19':'#f5f5f1';
+  native?.themeChanged(dark);
 }
 function initializeTheme() {
   let theme; try { theme=localStorage.getItem(themeKey); } catch {}
@@ -71,7 +74,7 @@ function render() {
   $('add').disabled=invalid||busy;
   $('week-start').value=String(state.weekStart); $('week-start').disabled=invalid||busy;
   $('export').disabled=(!storageAvailable || (invalid && raw===null));
-  $('import').disabled=!storageAvailable||busy;
+  $('import').disabled=!storageAvailable||busy||nativeImporting;
   const active=state.habits.filter(h=>!h.archived && h.targets[0].from<=last);
   const completed=active.filter(h=>weekProgress(h,view,today).achieved).length;
   $('summary').textContent=invalid?'Kayıtlar korunuyor.':active.length?completed+' / '+active.length+' hedef tamamlandı':'Henüz alışkanlık yok';
@@ -237,6 +240,14 @@ $('week-start').addEventListener('change',async()=>{
   if(await commit(s=>changeWeekStart(s,next,tracked))){view=currentWeek();render();}
 });
 function download(text, name) {
+  if (native) {
+    if (!native.beginExport(name)) throw new Error('Bir dosya işlemi zaten açık.');
+    // Keep bridge calls small even for a 2 MB backup; join before UTF-8 encoding.
+    for (let i=0;i<text.length;i+=32768)
+      if (!native.exportChunk(text.slice(i,i+32768))) throw new Error('Yedek 2 MB sınırını aşıyor.');
+    if (!native.finishExport()) throw new Error('Yedek 2 MB sınırını aşıyor.');
+    return;
+  }
   const object=URL.createObjectURL(new Blob([text],{type:'application/json'}));
   const a=document.createElement('a');a.href=object;a.download=name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(object),3000);
@@ -251,7 +262,8 @@ $('export').addEventListener('click',()=>{
 $('import').addEventListener('click',()=>{
   // Capture the revision before the native picker opens, not after reading.
   pickerRevision={raw};
-  $('backup-file').click();
+  if(native){nativeImporting=true;nativeChunks=[];nativeLength=0;render();native.openBackup();}
+  else $('backup-file').click();
 });
 $('backup-file').addEventListener('cancel',()=>{pickerRevision=null;});
 $('backup-file').addEventListener('change',async()=>{
@@ -261,11 +273,47 @@ $('backup-file').addEventListener('change',async()=>{
   if(!file)return;
   try{
     if(file.size>MAX_BACKUP)throw new Error('Yedek 2 MB sınırını aşıyor.');
-    const candidate=decode(await file.text());
-    if(!confirm('Yedekte '+candidate.habits.length+' alışkanlık var. Bu işlem mevcut kayıtların yerine yedeği koyacak. Önce mevcut yedeği indirmen önerilir. Devam edilsin mi?'))return;
-    if(await commit(()=>candidate,{restore:true,expected})){view=currentWeek();render();notice('Yedek doğrulandı ve yüklendi.');}
+    await restoreBackup(await file.text(),expected);
   }catch(err){showError(err.message);}
 });
+async function restoreBackup(text,expected) {
+  const candidate=decode(text);
+  if(!confirm('Yedekte '+candidate.habits.length+' alışkanlık var. Bu işlem mevcut kayıtların yerine yedeği koyacak. Önce mevcut yedeği indirmen önerilir. Devam edilsin mi?'))return;
+  if(await commit(()=>candidate,{restore:true,expected})){view=currentWeek();render();notice('Yedek doğrulandı ve yüklendi.');}
+}
+if(native) {
+  document.documentElement.dataset.platform='android';
+  document.querySelector('.identity p').hidden=true;
+  document.querySelector('footer').hidden=true;
+  $('week-info').hidden=true;
+  const note=document.querySelector('.settings-content > p:last-child');
+  note.textContent='Kayıtlar bu cihazda. Uygulamayı silmeden önce yedek al.';
+  note.after(node('p','muted small','Yöntem: Burak Tamaç · 4/7 Android pilot'));
+  $('export').textContent='Yedeği kaydet';
+  window.fourSevenImportCancelled=message=>{
+    pickerRevision=null;nativeImporting=false;nativeChunks=[];nativeLength=0;render();
+    if(message)showError(message);
+  };
+  window.fourSevenImportChunk=chunk=>{
+    if(!nativeImporting || !pickerRevision)return false;
+    nativeLength+=chunk.length;
+    if(nativeLength>MAX_BACKUP){window.fourSevenImportCancelled('Yedek 2 MB sınırını aşıyor.');return false;}
+    nativeChunks.push(chunk);return true;
+  };
+  window.fourSevenImportFinished=async()=>{
+    if(!nativeImporting || !pickerRevision)return;
+    const expected=pickerRevision.raw,text=nativeChunks.join('');
+    window.fourSevenImportCancelled('');
+    try{await restoreBackup(text,expected);}catch(err){showError(err.message);}
+  };
+  window.fourSevenRefreshDate=refreshDate;
+  window.fourSevenBack=()=>{
+    if($('editor').open){$('editor').close();return true;}
+    for(const id of ['settings','archive'])if($(id).open){$(id).open=false;return true;}
+    if(view!==currentWeek()){view=currentWeek();render();return true;}
+    return false;
+  };
+}
 window.addEventListener('storage',e=>{
   if(e.key===STORAGE_KEY||e.key===null){readState();render();if($('editor').open){editorError('Başka bir sekmede kayıt değişti. Formu kapatıp tekrar aç.');$('editor').close();}}
   if(e.key===themeKey)initializeTheme();
@@ -275,6 +323,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDat
 setInterval(refreshDate,60000);
 
 initializeTheme(); readState(); view=currentWeek(); render();
-if('serviceWorker' in navigator && location.protocol!=='file:'){
+if(!native && 'serviceWorker' in navigator && location.protocol!=='file:'){
   navigator.serviceWorker.register('./sw.js').catch(()=>notice('Çevrimdışı kurulum tamamlanamadı. Bağlantı varken sayfayı yeniden aç.'));
 }

@@ -76,3 +76,13 @@ dialog h2{margin-bottom:8px}
 @media(min-width:780px){.habits{grid-template-columns:repeat(2,minmax(0,1fr))}.empty{grid-column:1 / -1}.page{padding:24px 20px}}
 @media(max-width:384px){.page{padding-inline:4px}.top,.list-heading{padding-inline:8px}.habit{padding:10px 0}.habit-heading,.status-line,.habit-footer{padding-inline:10px}.day-grid{gap:0}.day{border-radius:8px}.identity{gap:8px}}
 @media(max-width:311px){.day-grid{grid-template-columns:repeat(4,minmax(44px,1fr))}.list-heading{flex-wrap:wrap}}
+
+/* Android pilot: same accessible controls, less vertical chrome. */
+:root[data-platform="android"] .page{padding-top:8px;padding-bottom:12px}
+:root[data-platform="android"] .top{padding-bottom:8px}
+:root[data-platform="android"] .week-toolbar{margin:8px 0}
+:root[data-platform="android"] .list-heading{margin:4px 0 8px}
+:root[data-platform="android"] .habits{gap:8px}
+:root[data-platform="android"] .panel{margin-top:8px}
+:root[data-platform="android"] .status-line{margin:6px 0}
+:root[data-platform="android"] .habit-footer{margin-top:6px}

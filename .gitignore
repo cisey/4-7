@@ -1,3 +1,7 @@
 test-artifacts/
 __pycache__/
 *.pyc
+
+android/build/
+
+android/smoke-artifacts/
