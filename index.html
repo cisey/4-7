@@ -57,7 +57,8 @@
 
 <dialog id="editor" aria-labelledby="editor-title">
   <form id="habit-form">
-    <h2 id="editor-title">Alışkanlık ekle</h2>
+    <h2 id="editor-title" tabindex="-1">Alışkanlık ekle</h2>
+    <p id="matrix-detail" class="small muted" hidden></p>
     <label for="habit-name">Alışkanlık</label>
     <input id="habit-name" name="name" type="text" maxlength="80" required autocomplete="off" placeholder="Ör. Arapça çalış">
     <label for="habit-note">Kısa not <span class="muted">(isteğe bağlı)</span></label>

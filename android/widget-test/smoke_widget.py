@@ -9,7 +9,7 @@ APP="dev.cisey.fourseven.pilot/.MainActivity"
 def host():shell("am","start","-W","-n",HOST)
 def app():shell("am","start","-W","-n",APP)
 def assert_widget(label_text):
-    return find(lambda n:label_text in label(n))
+    return find(lambda n:label_text in label(n) or label_text in n.attrib.get("content-desc",""))
 def row_count(name):
     total=0
     for n in dump().iter("node"):
@@ -25,7 +25,7 @@ def wait_counts(expected):
 def host_width(width,height):
     shell("wm","size",f"{width}x{height}");time.sleep(1);host()
 try:
-    app();text("TestHabit")
+    app();text("TestHabit",False)
     add("WidgetSecond");add("WidgetThird")
     host();assert_widget("TestHabit");assert_widget("1/4");assert_widget("WidgetSecond");assert_widget("WidgetThird")
     wait_counts({"TestHabit":2,"WidgetThird":2,"WidgetSecond":2})
@@ -43,7 +43,7 @@ try:
     shell("wm","size",override.group(1) if override else "reset");time.sleep(1);host()
     print("PASS actual 320/390 AppWidgetHost three rows and independent single selection",flush=True)
     # Tap selected widget row, no marking; row-specific focus.
-    tap(assert_widget("WidgetSecond"));text("WidgetSecond");text("0/4",False)
+    tap(assert_widget("WidgetSecond"));text("WidgetSecond",False);text("0/4",False)
     screenshot("08-widget-tap-app")
     print("PASS widget row tap opens authoritative app without marking",flush=True)
     tap(find(lambda n:"WidgetSecond alışkanlığını düzenle" in label(n)))
@@ -64,7 +64,7 @@ try:
     assert row_count("TestHabit")==0
     screenshot("10-stale-widget")
     print("PASS timezone change invalidates all widget rows",flush=True)
-    app();text("TestHabit");host();assert_widget("TestHabit");assert_widget("WidgetThird")
+    app();text("TestHabit",False);host();assert_widget("TestHabit");assert_widget("WidgetThird")
     assert_widget("Son görünüm:")
     screenshot("11-refreshed-widget")
     if old:shell("cmd","alarm","set-timezone",old)

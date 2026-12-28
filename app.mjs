@@ -111,6 +111,16 @@ function render() {
   $('summary').textContent=invalid?'Kayıtlar korunuyor.':active.length?completed+' / '+(active.length-paused)+' hedef tamamlandı'+(paused?' · '+paused+' duraklatıldı':''):native&&!current?'Bu dönemde kayıt yok':'Henüz alışkanlık yok';
   const container=$('habits');
   container.replaceChildren();
+  container.classList.toggle('weekly-matrix',!!native);
+  if(native && !invalid && active.length){
+    const shared=node('div','matrix-dates');shared.setAttribute('aria-label','Haftanın günleri');
+    for(const day of weekDates(view)){
+      const cell=node('span','matrix-date'+(day===today?' current-day':''));
+      cell.append(node('span','',format(day,{weekday:'short'}).replace('.','').slice(0,3)),node('strong','',String(Number(day.slice(-2)))));
+      shared.append(cell);
+    }
+    container.append(shared);
+  }
   if (invalid) {
     const empty=node('div','empty'); empty.append(node('h3','','Kayıtları kurtar'),node('p','','Ayarlar ve yedek bölümünden yedeğini alabilirsin.')); container.append(empty);
   } else if (!active.length) {
@@ -120,25 +130,37 @@ function render() {
     container.append(empty);
   }
   if (!invalid) for (const h of active) {
-    const card=node('article','habit'); card.dataset.id=h.id;
+    const card=node('article','habit'+(native?' matrix-card':'')); card.dataset.id=h.id;
     const heading=node('div','habit-heading'), names=node('div');
     names.append(node('h3','',h.name));
     if(h.note) names.append(node('p','',h.note));
     const edit=node('button','habit-edit','Düzenle'); edit.type='button';
     edit.dataset.edit=h.id; edit.setAttribute('aria-label',h.name+' alışkanlığını düzenle');
     edit.disabled=busy; edit.addEventListener('click',()=>openEditor(h.id,edit));
-    heading.append(names,edit);
+    if(native){edit.textContent='';edit.append(node('span','matrix-name',h.name),node('span','matrix-edit-mark','›'));heading.append(edit);}
+    else heading.append(names,edit);
     const prog=weekProgress(h,view,today), stat=node('div','status-line');
-    stat.append(node('span','count',prog.count+'/'+prog.target),node('span','status'+(prog.achieved?' achieved':''),prog.paused?'Ⅱ Duraklatıldı':prog.achieved?'✓ Hedef tamamlandı':prog.remaining+' gün kaldı'));
+    const fullStatus=prog.paused?'Ⅱ Duraklatıldı':prog.achieved?'✓ Hedef tamamlandı':prog.remaining+' gün kaldı';
+    const count=node('span','count',prog.count+'/'+prog.target);
+    const status=node('span','status'+(prog.achieved?' achieved':''),native?(prog.paused?'Ⅱ Duraklatıldı':prog.achieved?'✓':''):fullStatus);
+    if(native){count.setAttribute('aria-label',prog.count+'/'+prog.target+' · '+fullStatus);status.title=fullStatus;status.hidden=!prog.paused&&!prog.achieved;}
+    stat.append(count,status);
+    if(native)heading.append(stat);
     const days=node('div','day-grid');
     for (const day of weekDates(view)) {
-      const done=h.days.includes(day);
+      const done=h.days.includes(day)&&(!native||day<=today);
       const btn=node('button','day'+(day===today?' today':'')); btn.type='button';
       btn.dataset.day=day; btn.dataset.habit=h.id;
       btn.setAttribute('aria-pressed',String(done)); btn.setAttribute('aria-label',h.name+' · '+format(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(done?' · tamamlandı':' · işaretlenmedi'));
       if(day===today)btn.setAttribute('aria-current','date');
-      btn.disabled=day< h.targets[0].from || day>today || busy || !!native&&day<h.created;
-      btn.append(node('span','weekday',format(day,{weekday:'short'}).replace('.','').slice(0,3)),
+      const notStarted=day<h.created, futureDay=day>today;
+      btn.disabled=day< h.targets[0].from || futureDay || busy || !!native&&notStarted;
+      if(native){
+        btn.classList.toggle('matrix-untracked',notStarted&&!done);
+        btn.classList.toggle('matrix-future',futureDay);
+        btn.setAttribute('aria-label',h.name+' · '+format(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(done?' · tamamlandı':futureDay?' · henüz gelmedi':notStarted?' · takip öncesi':' · işaretlenmedi'));
+        btn.append(node('span','symbol',done?'✓':futureDay||notStarted?'–':day===today?'●':'·'));
+      }else btn.append(node('span','weekday',format(day,{weekday:'short'}).replace('.','').slice(0,3)),
         node('span','date',String(Number(day.slice(-2)))),node('span','symbol',done?'✓':day===today?'●':'·'));
       btn.addEventListener('click',async()=>{
         if(await commit(s=>toggleDay(s,h.id,day,today))) {
@@ -161,7 +183,7 @@ function render() {
       const label=plan.effective===nextWeek?'Gelecek hafta':format(plan.effective,{day:'numeric',month:'short',year:'numeric'});
       bottom.append(node('span','',label+': '+targetAt(h,plan.effective)+'/7'));
     }
-    card.append(heading,stat,days,bottom); container.append(card);
+    if(native)card.append(heading,days);else card.append(heading,stat,days,bottom); container.append(card);
   }
   const archived=state.habits.filter(h=>h.archived);
   $('archive').hidden=invalid||archived.length===0||!!native&&!current;
@@ -249,7 +271,7 @@ function renderHistory(){
   $('add').hidden=true;$('archive').hidden=true;
   $('week-start').value=String(state.weekStart);$('week-start').disabled=invalid||busy;
   $('export').disabled=!storageAvailable||(invalid&&raw===null);$('import').disabled=!storageAvailable||busy||nativeImporting;
-  const list=$('habits');list.replaceChildren();
+  const list=$('habits');list.replaceChildren();list.classList.remove('weekly-matrix');
   const rows=invalid||historyAnchor>current?[]:state.habits.map(h=>({h,p:month?monthHistory(h,historyAnchor,today,state.weekStart):annualHistory(h,historyAnchor,today,state.weekStart)})).filter(x=>x.p.visible);
   $('summary').textContent=invalid?'Kayıtlar korunuyor.':rows.length?rows.length+' alışkanlık':'Bu dönemde kayıt yok';
   if(!rows.length){list.append(node('div','empty',invalid?'Kayıtları kurtar':historyAnchor>current?'Bu dönem henüz gelmedi.':'Henüz gösterilecek geçmiş yok.'));return;}
@@ -354,6 +376,18 @@ function makeId() {
   const bits=new Uint32Array(4); crypto.getRandomValues(bits);
   return Array.from(bits,n=>n.toString(16).padStart(8,'0')).join('');
 }
+function refreshEditorDetail(h){
+  const el=$('matrix-detail');el.hidden=!native||!h;
+  if(el.hidden)return;
+  const p=weekProgress(h,view,today),previous=addDays(view,-7);
+  const selected=view===currentWeek()?'Bu hafta':'Seçili hafta';
+  let line=selected+': '+p.count+'/'+p.target+' · '+(p.paused?'Duraklatıldı':p.achieved?'Hedef tamamlandı':p.remaining+' gün kaldı');
+  if(previous>='1899-12-25'&&h.created<=addDays(previous,6))line+=' · Önceki hedef: '+targetAt(h,previous)+'/7';
+  line+=' · '+successfulWeeks(h,state.weekStart,today)+' başarılı hafta';
+  const next=addDays(currentWeek(),7),currentTarget=targetAt(h,currentWeek()),nextTarget=targetAt(h,next);
+  if(nextTarget!==currentTarget)line+=' · Gelecek hafta: '+nextTarget+'/7';
+  el.textContent=line;
+}
 function openEditor(id=null,opener=$('add')) {
   if(invalid||busy)return;
   editId=id; returnFocus=opener;
@@ -371,7 +405,8 @@ function openEditor(id=null,opener=$('add')) {
   pauseStart=h&&native&&view===currentWeek()&&today>=h.created&&today>=(h.days.at(-1)??today)?currentWeek():null;
   $('pause-button').hidden=!pauseStart;
   if(pauseStart)$('pause-button').textContent=pausedAt(h,pauseStart)?'Bu haftayı sürdür':'Bu haftayı duraklat';
-  editorError(''); $('editor').showModal(); $('habit-name').focus();
+  refreshEditorDetail(h);editorError(''); $('editor').showModal();
+  if(native&&h)$('editor-title').focus();else $('habit-name').focus();
 }
 $('add').addEventListener('click',()=>openEditor());
 $('cancel').addEventListener('click',()=>$('editor').close());
@@ -399,6 +434,7 @@ $('pause-button').addEventListener('click',async()=>{
   if(!confirm(paused?'Bu hafta hedef olarak sayılmayacak. İşaretler korunur. Duraklatılsın mı?':'Bu hafta yeniden hedef olarak sayılacak. Sürdürülsün mü?'))return;
   if(await commit(s=>setWeekPaused(s,h.id,dateKey(),paused,start))){
     $('pause-button').textContent=paused?'Bu haftayı sürdür':'Bu haftayı duraklat';
+    refreshEditorDetail(state.habits.find(x=>x.id===h.id));
     editorError('');
   }
 });

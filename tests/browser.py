@@ -173,7 +173,7 @@ def native_contract(browser,base):
     # native-only layout. Real Android picker/persistence are separately tested.
     ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
     p=ctx.new_page();p.add_init_script("""window.FourSevenNative={
-      themeChanged(v){window.nativeDark=v},openBackup(){window.opened=true},appVersion(){return "0.5.0-pilot"},
+      themeChanged(v){window.nativeDark=v},openBackup(){window.opened=true},appVersion(){return "0.6.0-pilot"},
       publishWidgetSnapshot(s){window.widgetProjection=JSON.parse(s);return true},
       invalidateWidgetSnapshot(){window.widgetProjection=null;window.widgetInvalidations=(window.widgetInvalidations||0)+1},
       takeFocusHabit(){const id=window.widgetFocus||"";window.widgetFocus="";return id},
@@ -198,8 +198,9 @@ def native_contract(browser,base):
     assert p.evaluate("()=>window.widgetProjection.habits[0].paused")
     p.locator("#cancel").click();expect(p.locator(".status")).to_contain_text("Duraklatıldı")
     p.locator(".habit-edit").click();p.once("dialog",lambda d:d.accept());p.locator("#pause-button").click()
-    p.locator("#cancel").click();expect(p.locator(".status")).to_contain_text("gün kaldı")
-    p.locator("#settings summary").click();expect(p.get_by_text("0.5.0-pilot",exact=False)).to_be_visible();p.locator("#export").click()
+    expect(p.locator("#matrix-detail")).to_contain_text("gün kaldı")
+    p.locator("#cancel").click();expect(p.locator(".status")).not_to_be_visible()
+    p.locator("#settings summary").click();expect(p.get_by_text("0.6.0-pilot",exact=False)).to_be_visible();p.locator("#export").click()
     expect(p.locator("#last-backup")).to_have_text("Son yedek: Henüz alınmadı")
     p.evaluate("()=>window.fourSevenExportSaved()")
     stamp=p.locator("#last-backup").inner_text();assert stamp!="Son yedek: Henüz alınmadı"
@@ -306,6 +307,44 @@ def native_history(browser,base):
             assert model(p)==dict(data,version=2,habits=[dict(h,pauses=[]) for h in data["habits"]])
             ctx.close()
     print("PASS Android history UI 320/390 both themes, free first-week/current/future navigation, rollover, month/year navigation, archived history and no data mutation")
+
+def native_matrix(browser,base):
+    for width in (320,390):
+        for theme in ("light","dark"):
+            ctx=browser.new_context(viewport={"width":width,"height":640},color_scheme=theme,timezone_id="Europe/Istanbul")
+            p=ctx.new_page();p.add_init_script("""window.FourSevenNative={themeChanged(){},openBackup(){},beginExport(){return true},exportChunk(){return true},finishExport(){return true}}""")
+            p.clock.install(time=datetime(2026,12,30,12,tzinfo=timezone.utc));p.goto(base)
+            names=["Kitap okuma alışkanlığı","Her gün Arapça kelime çalış","Akşam yürüyüşü ve esneme"]
+            for name in names:add(p,name,"15 dakika")
+            expect(p.locator(".matrix-dates .matrix-date")).to_have_count(7)
+            expect(p.locator(".matrix-card")).to_have_count(3)
+            assert p.locator(".matrix-card .weekday").count()==0
+            for name in names:expect(p.get_by_role("button",name=name+" alışkanlığını düzenle",exact=True)).to_be_visible()
+            for day in p.locator(".matrix-card .day").all():
+                bounds=day.bounding_box();assert bounds["width"]>=44 and bounds["height"]>=48,(width,bounds)
+            last=p.locator(".matrix-card").last.bounding_box()
+            assert last["y"]+last["height"]<=610,(width,last)
+            assert all(x.bounding_box()["height"]<=100 for x in p.locator(".matrix-card").all())
+            row=p.locator(".matrix-card").first
+            assert row.locator(".day:disabled").count()==6
+            row.locator(".day[aria-current=date]").click();expect(row.locator(".count")).to_have_text("1/4")
+            original=model(p);assert len(original["habits"][0]["days"])==1
+            layout(p,width,theme)
+            p.screenshot(path=str(SCREENSHOTS/f"matrix-{width}-{theme}.png"),full_page=True)
+            row.locator(".habit-edit").click()
+            expect(p.locator("#habit-name")).to_have_value(names[0])
+            expect(p.locator("#habit-note")).to_have_value("15 dakika")
+            expect(p.locator("#matrix-detail")).to_contain_text("1/4")
+            expect(p.locator("#matrix-detail")).to_contain_text("3 gün kaldı")
+            expect(p.locator("#matrix-detail")).to_contain_text("başarılı hafta")
+            expect(p.locator("#archive-button")).to_be_visible();expect(p.locator("#pause-button")).to_be_visible()
+            p.locator("#cancel").click()
+            p.get_by_role("button",name="Aylık",exact=True).click()
+            expect(p.locator(".matrix-dates")).to_have_count(0)
+            p.get_by_role("button",name="Haftalık",exact=True).click()
+            assert model(p)==original
+            ctx.close()
+    print("PASS Android compact matrix 320/390 both themes, 3 long names in viewport, 44x48 targets, direct mark, details, no repeated dates or data loss")
 
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
@@ -417,6 +456,7 @@ def run():
             regression(browser,base)
             native_contract(browser,base)
             native_history(browser,base)
+            native_matrix(browser,base)
             browser.close()
             print("PASS all browser targets; zero external application requests")
         server.shutdown()
