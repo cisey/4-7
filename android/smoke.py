@@ -93,13 +93,15 @@ try:
     # DocumentsUI may restore the last folder or start in Recent. Select the
     # actual exported file, navigating to Downloads if necessary.
     try:
-        selected=find(lambda n:filename in label(n) or filename[:-5] in label(n),8)
+        selected=find(lambda n:n.attrib.get("text","")==filename,8)
     except AssertionError:
         tap(find(lambda n:"Show roots" in label(n) or "Open navigation drawer" in label(n),8))
         button("Downloads")
-        selected=find(lambda n:filename in label(n) or filename[:-5] in label(n))
+        selected=find(lambda n:n.attrib.get("text","")==filename)
+    # Tap the actual filename row, not DocumentsUI's separate Preview icon.
     tap(selected)
-    tap(find(lambda n:label(n).strip().lower()=="ok"))
+    tap(find(lambda n:label(n).strip().lower() in {"ok","tamam","confirm"}))
+    print("PASS real SAF document selected and confirmation accepted",flush=True)
     text("Yedek doğrulandı ve yüklendi.")
     assert not has("SecondHabit")
     text("TestHabit");text("1/4",False)
