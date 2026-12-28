@@ -86,3 +86,8 @@ dialog h2{margin-bottom:8px}
 :root[data-platform="android"] .panel{margin-top:8px}
 :root[data-platform="android"] .status-line{margin:6px 0}
 :root[data-platform="android"] .habit-footer{margin-top:6px}
+
+:root[data-platform="android"] dialog{padding:12px}
+:root[data-platform="android"] dialog form{gap:6px}
+:root[data-platform="android"] dialog h2{margin-bottom:2px}
+:root[data-platform="android"] .dialog-actions{margin-top:4px}

@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.*;
 import android.widget.FrameLayout;
 import android.widget.Toast;
@@ -103,9 +104,17 @@ public final class MainActivity extends Activity {
         int color=Color.parseColor(dark?"#141B19":"#F5F5F1");
         root.setBackgroundColor(color);
         getWindow().setStatusBarColor(color); getWindow().setNavigationBarColor(color);
-        int flags=dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        if(Build.VERSION.SDK_INT>=26 && !dark) flags|=View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        getWindow().getDecorView().setSystemUiVisibility(flags);
+        if(Build.VERSION.SDK_INT>=30) {
+            WindowInsetsController controller=getWindow().getInsetsController();
+            if(controller!=null) {
+                int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(dark?0:mask,mask);
+            }
+        } else {
+            int flags=dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if(Build.VERSION.SDK_INT>=26 && !dark) flags|=View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            getWindow().getDecorView().setSystemUiVisibility(flags);
+        }
     }
     private static String quote(String s) {
         return JSONObject.quote(s).replace("\u2028","\\u2028").replace("\u2029","\\u2029");

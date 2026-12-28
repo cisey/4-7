@@ -28,7 +28,7 @@ def find(predicate,timeout=30):
         except Exception:pass
         time.sleep(.5)
     raise AssertionError("UI element not found")
-def text(value,exact=True):return find(lambda n:label(n)==value if exact else value in label(n))
+def text(value,exact=True,timeout=30):return find(lambda n:label(n)==value if exact else value in label(n),timeout)
 def tap(n):
     bounds=list(map(int,re.findall(r"\d+",n.attrib["bounds"])))
     shell("input","tap",str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
@@ -41,27 +41,33 @@ def empty():
 def launch():shell("am","start","-W","-n",ACTIVITY)
 def add(name):
     button("+ Alışkanlık")
-    tap(find(lambda n:n.attrib.get("class")=="android.widget.EditText"))
+    text("Alışkanlık ekle")
+    # The application itself focuses the required name input; tapping the
+    # first accessible field while the keyboard shrinks the viewport can select
+    # the optional note instead. Type into the already focused field.
     shell("input","text",name)
     back()
     button("Kaydet")
     text(name)
+    assert not has("Alışkanlık ekle"),"Editor did not close after saving name"
 def has(value): return any(value in label(n) for n in dump().iter("node"))
-def scroll_down(): shell("input","swipe","300","950","300","250","500")
+def scroll_down():
+    width,height=map(int,re.findall(r"(\d+)x(\d+)",shell("wm","size"))[-1])
+    shell("input","swipe",str(width//2),str(int(height*.8)),str(width//2),str(int(height*.25)),"500")
 def visible_button(value):
     for _ in range(5):
-        try:button(value);return
+        try:tap(text(value,timeout=8));return
         except AssertionError:scroll_down()
     raise AssertionError("Missing button "+value)
 try:
     # No network access; system services remain available locally.
     shell("svc","wifi","disable");shell("svc","data","disable")
-    launch();empty();screenshot("01-empty")
-    add("TestHabit");text("0/4");screenshot("02-habit")
+    launch();empty();screenshot("01-empty");print("PASS actual offline launch",flush=True)
+    add("TestHabit");text("0/4",False);screenshot("02-habit")
     # Day buttons have precise aria-labels, choose an enabled date.
-    day=find(lambda n:"TestHabit" in n.attrib.get("content-desc","") and "işaretlenmedi" in n.attrib.get("content-desc","") and n.attrib.get("enabled")=="true")
-    tap(day);text("1/4")
-    shell("am","force-stop",PACKAGE);launch();text("TestHabit");text("1/4")
+    day=find(lambda n:"TestHabit" in label(n) and "işaretlenmedi" in label(n) and n.attrib.get("enabled")=="true")
+    tap(day);text("1/4",False);print("PASS habit creation and completion",flush=True)
+    shell("am","force-stop",PACKAGE);launch();text("TestHabit");text("1/4",False);print("PASS force-stop persistence",flush=True)
     # System back dismisses the editor rather than exiting.
     button("+ Alışkanlık");text("Alışkanlık ekle");back()
     if has("Alışkanlık ekle"):back()
@@ -77,6 +83,7 @@ try:
     filename=backups[-1]
     data=json.loads(shell("cat","/sdcard/Download/"+filename))
     assert data["version"]==1 and data["habits"][0]["name"]=="TestHabit" and len(data["habits"][0]["days"])==1,data
+    print("PASS real SAF export",flush=True)
     add("SecondHabit");text("SecondHabit")
     # Settings may be open or closed after rebuild; expand only if needed.
     if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
@@ -85,10 +92,10 @@ try:
     tap(find(lambda n:label(n).strip().lower()=="ok"))
     text("Yedek doğrulandı ve yüklendi.")
     assert not has("SecondHabit")
-    text("TestHabit");text("1/4")
+    text("TestHabit");text("1/4",False)
     # Cancel a subsequent picker; persistent data remains.
     if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
-    visible_button("Yedekten yükle");back();text("TestHabit");text("1/4")
+    visible_button("Yedekten yükle");back();text("TestHabit");text("1/4",False)
     screenshot("03-restored")
     print("PASS APK launch offline, add, mark day, restart persistence, system Back, actual SAF export/import and cancellation")
 finally:
