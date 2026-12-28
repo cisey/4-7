@@ -118,8 +118,13 @@ function render() {
     const success=successfulWeeks(h,state.weekStart,today);
     bottom.append(node('span','',success+' başarılı hafta'));
     const plan=targetPlan(h,today,state.weekStart);
-    if (plan.pending) {
-      const label=plan.effective===addDays(currentWeek(),7)?'Gelecek hafta':format(plan.effective,{day:'numeric',month:'short',year:'numeric'});
+    const nextWeek=addDays(currentWeek(),7), nextTarget=targetAt(h,nextWeek);
+    // A reached target can still first affect a future grouped week. Show it
+    // without offering that historical record for editing.
+    if (nextTarget!==plan.current && plan.effective!==nextWeek)
+      bottom.append(node('span','', 'Gelecek hafta: '+nextTarget+'/7'));
+    if (plan.pending || nextTarget!==plan.current && plan.effective===nextWeek) {
+      const label=plan.effective===nextWeek?'Gelecek hafta':format(plan.effective,{day:'numeric',month:'short',year:'numeric'});
       bottom.append(node('span','',label+': '+targetAt(h,plan.effective)+'/7'));
     }
     card.append(heading,stat,days,bottom); container.append(card);

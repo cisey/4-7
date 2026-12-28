@@ -147,3 +147,43 @@ test('timezone-ahead backup note edit preserves all future records; explicit edi
   assert.throws(()=>m.editHabit(s,id,{name:'Okuma',note:'',target:7,targetChanged:true,expectedTargetFrom:plan.from},'2026-12-28'),/başlangıç tarihi/);
   assert.deepEqual(h(m.editHabit(s,id,{name:'Okuma',note:'new',target:5,targetChanged:false,expectedTargetFrom:plan.from},'2026-12-28')).targets,targets);
 });
+
+test('elapsed transition cannot become cancellable after Monday-to-Sunday regroup',()=>{
+  const created='2026-01-05', elapsed='2026-01-12';
+  const values=target=>({name:'Okuma',note:'',target});
+  let s=m.addHabit(m.fresh(),values(2),created,id);
+  s=m.editHabit(s,id,values(4),created);
+  const original=h(s).targets;
+  s=m.changeWeekStart(s,0,true);
+  const plan=m.targetPlan(h(s),elapsed,0);
+  assert.equal(plan.pending,false);
+  assert.equal(plan.current,2);
+  assert.equal(plan.target,4);
+  assert.equal(plan.from,'2026-01-18');
+  s=m.editHabit(s,id,{...values(2),targetChanged:true,expectedTargetFrom:plan.from},elapsed);
+  assert.deepEqual(h(s).targets,[...original,{from:'2026-01-18',target:2}]);
+  s=m.changeWeekStart(s,1,true);
+  assert.equal(m.targetAt(h(s),'2026-01-12'),4);
+  assert.equal(m.targetAt(h(s),'2026-01-19'),2);
+});
+
+test('clock rollback before habit creation preserves initial goal and permits note-only update',()=>{
+  const created='2026-01-05', rollback='2026-01-04';
+  const s=m.addHabit(m.fresh(),{name:'Okuma',note:'',target:2},created,id);
+  const initial=h(s).targets;
+  assert.throws(()=>m.editHabit(s,id,{name:'Okuma',note:'',target:5,targetChanged:true},rollback),/tarih/i);
+  assert.deepEqual(h(s).targets,initial);
+  const edited=m.editHabit(s,id,{name:'Okuma',note:'not',target:2,targetChanged:false},rollback);
+  assert.deepEqual(h(edited).targets,initial);assert.equal(h(edited).note,'not');
+});
+test('after regroup, cancellation compares to prior dated goal, not grouped display',()=>{
+  const targets=[{from:'2026-01-05',target:2},{from:'2026-01-12',target:4},{from:'2026-01-19',target:6}];
+  const s=m.decode(JSON.stringify({version:1,weekStart:0,habits:[{id,name:'Okuma',note:'',created:'2026-01-05',archived:false,targets,days:[]}]}));
+  const day='2026-01-12', plan=m.targetPlan(h(s),day,0);
+  assert.equal(plan.current,2);assert.equal(plan.from,'2026-01-19');assert.equal(plan.effective,'2026-01-25');
+  const cancelled=m.editHabit(s,id,{name:'Okuma',note:'',target:4,targetChanged:true,expectedTargetFrom:plan.from},day);
+  assert.deepEqual(h(cancelled).targets,targets.slice(0,2));
+  const replaced=m.editHabit(s,id,{name:'Okuma',note:'',target:2,targetChanged:true,expectedTargetFrom:plan.from},day);
+  assert.deepEqual(h(replaced).targets,[...targets.slice(0,2),{from:'2026-01-19',target:2}]);
+  assert.throws(()=>m.editHabit(s,id,{name:'Okuma',note:'',target:6,targetChanged:true,expectedTargetFrom:'2026-01-12'},day),/başlangıç tarihi/);
+});

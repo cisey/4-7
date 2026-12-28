@@ -100,11 +100,13 @@ export function addHabit(state, values, today, id) {
 // A dated record first applies to the selected week boundary on or after its date.
 export function targetPlan(h, today, weekStart) {
   const start = weekOf(today,weekStart), current = targetAt(h,start);
-  const pending = h.targets.slice(1).find(t=>t.from>start);
+  // Re-grouping a week cannot turn an already reached calendar date
+  // back into an editable future target.
+  const pending = h.targets.slice(1).find(t=>t.from>today);
   const from = pending?.from ?? addDays(start,7);
   const boundary = weekOf(from,weekStart);
   const effective = boundary===from ? boundary : addDays(boundary,7);
-  return {current,from,effective,target:pending?.target ?? current,pending:!!pending};
+  return {current,from,effective,target:pending?.target ?? targetAt(h,from),pending:!!pending};
 }
 export function editHabit(state, id, values, today) {
   const next = validate(state), h = next.habits.find(h => h.id === id);
@@ -112,15 +114,24 @@ export function editHabit(state, id, values, today) {
   h.name = values.name.trim(); h.note = values.note.trim();
   const plan = targetPlan(h,today,next.weekStart);
   // Name/note-only saves must never remove or rewrite scheduled dates.
-  if (values.targetChanged===false || values.target===plan.target) return validate(next);
+  if (values.targetChanged===false) return validate(next);
+  if (values.targetChanged!==true && values.target===plan.target) return validate(next);
   // A form left open across a calendar boundary must not change a different
   // scheduled record than the one the user actually saw.
   if (values.expectedTargetFrom!==undefined && values.expectedTargetFrom!==plan.from)
     throw new Error('Hedefin başlangıç tarihi değişti. Formu kapatıp tekrar aç.');
+  if (values.target===plan.target) return validate(next);
+  // A clock rollback must never permit replacing the original target or
+  // inserting a record before the habit was created. Reached dates remain
+  // immutable; a cancellation compares to the prior dated target, not a
+  // regrouped week's displayed target.
+  if (today<h.created || plan.from<=today || plan.from<=h.targets[0].from)
+    throw new Error('Cihaz tarihi alışkanlığın başlangıç tarihinden önce. Hedef değiştirilmedi.');
+  const previous=h.targets.filter(t=>t.from<plan.from).at(-1).target;
   // Only replace or cancel the specific upcoming record. Later records may
   // come from a backup created in another time zone and must be preserved.
   h.targets = h.targets.filter(t => t.from!==plan.from);
-  if (values.target!==plan.current) h.targets.push({from:plan.from,target:values.target});
+  if (values.target!==previous) h.targets.push({from:plan.from,target:values.target});
   h.targets.sort((a,b)=>a.from.localeCompare(b.from));
   return validate(next);
 }

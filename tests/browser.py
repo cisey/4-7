@@ -116,7 +116,35 @@ def regression(browser,base):
         # A new deliberate retry can replace the state, so conflict is not permanent.
         if not picker:a.reload()
         restore(a,old);assert model(a)==old;ctx.close()
-    print("PASS regressions: both week boundaries, future imported targets, two-tab picker/read conflicts")
+    # An already reached goal date must survive changing week boundaries.
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    a=ctx.new_page();a.clock.install(time=datetime(2026,1,5,10,tzinfo=timezone.utc));a.goto(base)
+    add(a,"Synthetic",target="2");revise(a,4)
+    original=model(a)["habits"][0]["targets"]
+    a.clock.fast_forward(7*86400000);a.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(a.locator(".count")).to_have_text("0/4")
+    week_start(a,0)
+    expect(a.locator(".count")).to_have_text("0/2")
+    expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 4/7")
+    assert revise(a,2)=="4"
+    assert model(a)["habits"][0]["targets"]==original+[{"from":"2026-01-18","target":2}]
+    week_start(a,1);expect(a.locator(".count")).to_have_text("0/4");ctx.close()
+    # Rollback during an open editor must not overwrite the initial target.
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    a=ctx.new_page();a.clock.install(time=datetime(2026,1,5,10,tzinfo=timezone.utc));a.goto(base)
+    add(a,"Synthetic",target="2");original=model(a)
+    a.locator(".habit-edit").click()
+    a.clock.set_system_time(datetime(2026,1,4,10,tzinfo=timezone.utc))
+    a.locator("#habit-target").select_option("5")
+    a.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(a.locator("#editor-error")).to_contain_text("tarihi")
+    assert model(a)==original
+    a.locator("#habit-target").select_option("2");a.locator("#habit-note").fill("not only")
+    a.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(a.locator("#editor")).not_to_be_visible()
+    assert model(a)["habits"][0]["targets"]==original["habits"][0]["targets"]
+    assert model(a)["habits"][0]["note"]=="not only";ctx.close()
+    print("PASS regressions: elapsed target regroup, rollback, previous pending/future backup and two-tab import scenarios")
 
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
