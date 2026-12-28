@@ -4,7 +4,7 @@
 
 4/7, küçük alışkanlıkları günlük kusursuzluk baskısından çıkarıp haftalık devamlılığa odaklayan, ücretsiz bir kişisel takip aracı fikridir.
 
-> **Proje durumu:** İlk PWA pilotu ayrı dalda geliştiriliyor. Ana dalda yayın veya APK yok.
+> **Proje durumu:** İlk PWA pilotunun GitHub Pages yayını onaylandı. Kaynak kodu MIT lisanslı; gerçek Android cihazında kurulum ve kabul testi ayrıca bekliyor. APK değildir.
 
 ## Temel yöntem
 
@@ -24,7 +24,7 @@ Haftada dört gün, 52 hafta boyunca tutturulursa yaklaşık 208 tekrar eder. Bu
 - Kısıtlayıcı günlük seri yerine haftalık hedef ve geçmiş; başaramadığı haftada suçlayıcı bir dil yok.
 - İlk sürüm hedefi küçük tutulur; widget ve platform seçimi ayrı değerlendirilir.
 
-## Tasarlanan ilk sürüm
+## İlk pilotun özellikleri
 
 | Özellik | Yaklaşım |
 | --- | --- |
@@ -52,6 +52,10 @@ Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http:
 - JSON yedek bu cihaza aittir, yüklemeden önce mevcut kayıtları indir. Arşiv, tarihleri saklar ve geri alınabilir.
 - Hesap, sunucu, harici ağ isteği veya takip yok. Tarayıcı depolaması temizlenirse yedek gerekir.
 
+## Lisans
+
+Özgün uygulama kodu ve kendi varlıkları [MIT lisansı](LICENSE) kapsamındadır (© 2026 Cihan Kahveci). Bu lisans üçüncü tarafın yazısını, kodunu veya materyallerini kapsamaz; bunlar depoya kopyalanmamıştır.
+
 ## Belgeler
 
 - [Yol haritası ve teknik kararlar](docs/ROADMAP.md)
@@ -59,4 +63,4 @@ Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http:
 
 ---
 
-**English summary:** 4/7 is a concept for a small, offline-first habit tracker. Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. An initial PWA pilot is in a separate branch; no public release yet.
+**English summary:** 4/7 is a concept for a small, offline-first habit tracker. Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. The MIT-licensed first PWA pilot is approved for GitHub Pages; physical Android installation and device acceptance are still pending.

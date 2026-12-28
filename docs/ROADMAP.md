@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-Durum: **İlk pilot** (28 Aralık 2026). PWA tercih edildi; ana dal ve canlı yayın ayrı onay bekler.
+Durum: **İlk pilot** (28 Aralık 2026). PWA tercih edildi; ilk GitHub Pages pilotu ve MIT lisansı kullanıcı tarafından onaylandı. Fiziksel Android kabulü ayrı.
 
 ## 1. Kullanım tasarımı ve kapsam
 
@@ -52,7 +52,7 @@ Widget kesin gerekliyse ikinci seçenek ayrı pilot olarak seçilir. İzin verme
 
 ## Yayın ve lisans
 
-İlk pilot kodu bağımsızdır; yayın yok. Tasarım prototipi, testler ve gerçek cihaz kontrolünden sonra sürüm yayınlanır. Kaynak yazının Scriptable uygulaması alınmayacak; bağımsız bir arayüz ve kod geliştirilecek. Yazılım lisansı ilk kod aşamasında kararlaştırılacak. Tüm çalışma ücretsiz servis sınırlarında kalacak.
+İlk pilot kodu bağımsızdır ve [MIT lisansına](../LICENSE) tabidir (© 2026 Cihan Kahveci). Kullanıcı ilk GitHub Pages pilot yayınına onay verdi. Fiziksel Android cihazı kurulumu ve kabulü henüz doğrulanmadı; kararlı sürüm olarak değerlendirilmez. Kaynak yazının Scriptable uygulaması kopyalanmadı; dış materyaller bu lisansın kapsamına girmez. Tüm çalışma ücretsiz servis sınırlarında kalacak.
 
 ## Pilot kararları
 
