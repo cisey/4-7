@@ -317,3 +317,12 @@ test('pause regroup keeps calendar anchors and survives restart without erasing 
   assert.deepEqual(h(s).pauses,['2026-12-31']);assert.deepEqual(m.decode(m.encode(s)),s);
   assert.throws(()=>m.setWeekPaused(m.archiveHabit(s,id,true),id,'2027-01-04',true));
 });
+
+test('future calendar and not-yet-created widget records are neutral',()=>{
+  const s=m.addHabit(m.fresh(),{name:'Future',note:'',target:4},'2027-01-01',id);
+  assert.equal(m.widgetProjection(s,'2026-12-30',-180,false).habits.length,0);
+  assert.equal(m.monthHistory(h(s),'2026-12-01','2026-12-29',1).visible,false);
+  assert.equal(m.monthHistory(h(s),'2028-01-01','2027-01-01',1).visible,false);
+  const a=m.annualHistory(h(s),'2028-01-01','2027-01-01',1);
+  assert.equal(a.visible,false);assert.equal(a.closedTracked,0);assert.equal(a.closedSuccessful,0);
+});

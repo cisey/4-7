@@ -137,6 +137,10 @@ public final class MainActivity extends Activity {
         }
     }
     public final class LocalBridge {
+        @JavascriptInterface public String appVersion(){
+            try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+            catch(android.content.pm.PackageManager.NameNotFoundException e){return "pilot";}
+        }
         @JavascriptInterface public boolean publishWidgetSnapshot(String raw){
             boolean ok=WidgetStore.publish(MainActivity.this,raw);
             if(ok)runOnUiThread(()->HabitWidget.refreshAll(MainActivity.this));

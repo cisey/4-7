@@ -38,7 +38,7 @@ public final class WidgetHostActivity extends Activity {
             final int widgetId=id;
             AppWidgetHostView view=host.createView(this,id,mgr.getAppWidgetInfo(id));
             view.setAppWidget(id,mgr.getAppWidgetInfo(id));
-            int height=(int)(126*getResources().getDisplayMetrics().density+.5f);
+            int height=(int)(140*getResources().getDisplayMetrics().density+.5f);
             root.addView(view,new LinearLayout.LayoutParams(-1,height));
             Button config=new Button(this);config.setText("Configure widget "+(slot+1));config.setAllCaps(false);
             config.setOnClickListener(v->{

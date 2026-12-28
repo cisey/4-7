@@ -173,7 +173,7 @@ def native_contract(browser,base):
     # native-only layout. Real Android picker/persistence are separately tested.
     ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
     p=ctx.new_page();p.add_init_script("""window.FourSevenNative={
-      themeChanged(v){window.nativeDark=v},openBackup(){window.opened=true},
+      themeChanged(v){window.nativeDark=v},openBackup(){window.opened=true},appVersion(){return "0.5.0-pilot"},
       publishWidgetSnapshot(s){window.widgetProjection=JSON.parse(s);return true},
       invalidateWidgetSnapshot(){window.widgetProjection=null;window.widgetInvalidations=(window.widgetInvalidations||0)+1},
       takeFocusHabit(){const id=window.widgetFocus||"";window.widgetFocus="";return id},
@@ -199,7 +199,7 @@ def native_contract(browser,base):
     p.locator("#cancel").click();expect(p.locator(".status")).to_contain_text("Duraklatıldı")
     p.locator(".habit-edit").click();p.once("dialog",lambda d:d.accept());p.locator("#pause-button").click()
     p.locator("#cancel").click();expect(p.locator(".status")).to_contain_text("gün kaldı")
-    p.locator("#settings summary").click();p.locator("#export").click()
+    p.locator("#settings summary").click();expect(p.get_by_text("0.5.0-pilot",exact=False)).to_be_visible();p.locator("#export").click()
     expect(p.locator("#last-backup")).to_have_text("Son yedek: Henüz alınmadı")
     p.evaluate("()=>window.fourSevenExportSaved()")
     stamp=p.locator("#last-backup").inner_text();assert stamp!="Son yedek: Henüz alınmadı"
@@ -243,8 +243,31 @@ def native_history(browser,base):
             p=ctx.new_page();p.add_init_script("""window.FourSevenNative={themeChanged(){},openBackup(){},beginExport(){return true},exportChunk(){return true},finishExport(){return true}}""")
             p.clock.install(time=datetime(2026,12,30,12,tzinfo=timezone.utc));p.goto(base)
             add(p,"Initial")
-            expect(p.locator("#previous")).to_be_disabled();expect(p.locator("#next")).to_be_disabled()
-            expect(p.locator("#week-title")).to_contain_text("İlk hafta")
+            expect(p.locator("#previous")).to_be_enabled();expect(p.locator("#next")).to_be_enabled()
+            expect(p.locator("#week-title")).to_have_text("Bu hafta")
+            initial=model(p)
+            assert p.locator(".day:disabled").count()==6
+            for mode,previous,next_label in [("Haftalık","Önceki hafta","Sonraki hafta"),("Aylık","Önceki ay","Sonraki ay"),("Yıllık","Önceki yıl","Sonraki yıl")]:
+                p.get_by_role("button",name=mode,exact=True).click()
+                p.get_by_role("button",name=previous,exact=True).click()
+                expect(p.locator("#summary")).to_have_text("Bu dönemde kayıt yok")
+                expect(p.locator(".habit")).to_have_count(0)
+                expect(p.locator("#add")).not_to_be_visible()
+                p.get_by_role("button",name="Bugün",exact=True).click()
+                p.get_by_role("button",name=next_label,exact=True).click()
+                expect(p.locator("#summary")).to_have_text("Bu dönemde kayıt yok")
+                expect(p.locator(".habit")).to_have_count(0)
+                p.get_by_role("button",name=previous,exact=True).click()
+                expect(p.locator(".habit")).to_have_count(1)
+                assert model(p)==initial
+            p.get_by_role("button",name="Aylık",exact=True).click()
+            p.clock.set_system_time(datetime(2027,1,4,12,tzinfo=timezone.utc))
+            p.evaluate("window.dispatchEvent(new Event('focus'))")
+            expect(p.locator("#week-title")).to_contain_text("Ocak 2027")
+            p.clock.set_system_time(datetime(2026,12,30,12,tzinfo=timezone.utc))
+            p.evaluate("window.dispatchEvent(new Event('focus'))")
+            expect(p.locator("#week-title")).to_contain_text("Aralık 2026")
+            p.get_by_role("button",name="Haftalık",exact=True).click()
             data={"version":1,"weekStart":1,"habits":[
                 {"id":"history","name":"Read","note":"","created":"2025-12-29","archived":False,
                  "targets":[{"from":"2025-12-29","target":2},{"from":"2026-12-28","target":4}],
@@ -282,7 +305,7 @@ def native_history(browser,base):
             expect(p.locator(".habit").first.locator(".count")).to_have_text("3/4")
             assert model(p)==dict(data,version=2,habits=[dict(h,pauses=[]) for h in data["habits"]])
             ctx.close()
-    print("PASS Android history UI 320/390 both themes, first-week arrows, month/year navigation, archived history and no data mutation")
+    print("PASS Android history UI 320/390 both themes, free first-week/current/future navigation, rollover, month/year navigation, archived history and no data mutation")
 
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.

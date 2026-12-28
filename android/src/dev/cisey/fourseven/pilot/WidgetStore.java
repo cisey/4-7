@@ -46,10 +46,11 @@ final class WidgetStore {
                 habits.add(h);
             }
         }
-        Habit pick(String id){
-            if(id==null||id.isEmpty())return habits.isEmpty()?null:habits.get(0);
-            for(Habit h:habits)if(h.id.equals(id))return h;
-            return null;
+        List<Habit> pickAll(List<String> selected){
+            List<Habit> result=new ArrayList<>();
+            if(selected.isEmpty())return new ArrayList<>(habits.subList(0,Math.min(3,habits.size())));
+            for(String id:selected)for(Habit h:habits)if(h.id.equals(id)){result.add(h);break;}
+            return result;
         }
         boolean isFresh() {
             Date now=new Date();
@@ -69,7 +70,14 @@ final class WidgetStore {
         return projection(c).edit().putString("snapshot",raw).putBoolean("stale",false).commit();
     }
     static void invalidate(Context c){projection(c).edit().putBoolean("stale",true).commit();}
-    static String selected(Context c,int widgetId){return config(c).getString("id_"+widgetId,"");}
-    static void select(Context c,int widgetId,String habit){config(c).edit().putString("id_"+widgetId,habit).apply();}
+    static List<String> selected(Context c,int widgetId){
+        ArrayList<String> result=new ArrayList<>();
+        String raw=config(c).getString("id_"+widgetId,"");
+        for(String id:raw.split(","))if(result.size()<3&&id.matches("[A-Za-z0-9_-]{1,80}")&&!result.contains(id))result.add(id);
+        return result;
+    }
+    static void select(Context c,int widgetId,List<String> ids){
+        config(c).edit().putString("id_"+widgetId,android.text.TextUtils.join(",",ids)).apply();
+    }
     static void remove(Context c,int widgetId){config(c).edit().remove("id_"+widgetId).apply();}
 }

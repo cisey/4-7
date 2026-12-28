@@ -72,6 +72,12 @@ def run():
         shell("svc","wifi","disable");shell("svc","data","disable")
         launch();empty();screenshot("01-empty");print("PASS actual offline launch",flush=True)
         add("TestHabit");text("0/4",False);screenshot("02-habit")
+        for mode,previous,next_label in [("Haftalık","Önceki hafta","Sonraki hafta"),("Aylık","Önceki ay","Sonraki ay"),("Yıllık","Önceki yıl","Sonraki yıl")]:
+            button(mode);button(previous);text("Bu dönemde kayıt yok")
+            button("Bugün");text("TestHabit");button(next_label);text("Bu dönemde kayıt yok")
+            button(previous);text("TestHabit")
+        button("Haftalık");text("0/4",False)
+        print("PASS actual first-habit both arrows, past/future empty periods and return in all three views",flush=True)
         # Day buttons have precise aria-labels, choose an enabled date.
         day=find(lambda n:"TestHabit" in label(n) and "işaretlenmedi" in label(n) and n.attrib.get("enabled")=="true")
         tap(day);text("1/4",False);print("PASS habit creation and completion",flush=True)
@@ -111,6 +117,7 @@ def run():
         assert data["version"]==2 and data["habits"][0]["name"]=="TestHabit" and len(data["habits"][0]["days"])==1,data
         assert data["habits"][0]["pauses"]==[]
         stamp=label(visible_text("Son yedek:"))
+        visible_text("0.5.0-pilot")
         assert "Henüz alınmadı" not in stamp,stamp
         screenshot("00-backup-timestamp")
         print("PASS real SAF export and successful backup timestamp",flush=True)
