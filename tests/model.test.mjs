@@ -108,3 +108,42 @@ test('backup limits count UTF-8 bytes, not JS code units',()=>{
   assert.throws(()=>m.encode(other));
   const valid={...s,habits:tooBig.slice(0,100)};assert.deepEqual(m.decode(m.encode(valid)),valid);
 });
+
+test('Monday to Sunday preserves pending date, shows effective boundary and note-only saves',()=>{
+  const day='2026-12-23', initial=m.addHabit(m.fresh(),{name:'Okuma',note:'',target:4},day,id);
+  const pending=m.editHabit(initial,id,{name:'Okuma',note:'',target:6},day);
+  const changed=m.changeWeekStart(pending,0,true);
+  assert.deepEqual(h(changed).targets,h(pending).targets);
+  for(const localDay of [day,'2026-12-27']){
+    const plan=m.targetPlan(h(changed),localDay,0);
+    assert.deepEqual(plan,{current:4,from:'2026-12-28',effective:'2027-01-03',target:6,pending:true});
+    assert.deepEqual(h(m.editHabit(changed,id,{name:'Okuma',note:'not',target:plan.target,targetChanged:false},localDay)).targets,h(pending).targets);
+  }
+  assert.equal(m.targetAt(h(changed),'2026-12-27'),4);
+  assert.equal(m.targetAt(h(changed),'2027-01-03'),6);
+});
+test('Sunday to Monday can cancel exact off-boundary record, keeping earlier dates',()=>{
+  const day='2026-12-23', initial=m.addHabit({...m.fresh(),weekStart:0},{name:'Okuma',note:'',target:4},day,id);
+  const pending=m.editHabit(initial,id,{name:'Okuma',note:'',target:6},day);
+  const changed=m.changeWeekStart(pending,1,true);
+  const plan=m.targetPlan(h(changed),day,1);
+  assert.equal(plan.from,'2026-12-27');assert.equal(plan.effective,'2026-12-28');
+  const cancelled=m.editHabit(changed,id,{name:'Okuma',note:'',target:4,targetChanged:true,expectedTargetFrom:plan.from},day);
+  assert.deepEqual(h(cancelled).targets,h(initial).targets);
+  assert.equal(m.targetAt(h(cancelled),'2026-12-28'),4);
+});
+test('timezone-ahead backup note edit preserves all future records; explicit edit and cancellation target one record',()=>{
+  const day='2026-12-27';
+  const targets=[{from:'2026-11-30',target:4},{from:'2026-12-28',target:5},{from:'2027-01-04',target:6}];
+  const s=m.decode(JSON.stringify({version:1,weekStart:1,habits:[{id,name:'Okuma',note:'',created:'2026-11-30',archived:false,targets,days:[]}]}));
+  const plan=m.targetPlan(h(s),day,1);
+  assert.equal(plan.target,5);
+  assert.deepEqual(h(m.editHabit(s,id,{name:'Okuma',note:'not',target:5,targetChanged:false},day)).targets,targets);
+  assert.deepEqual(h(m.editHabit(s,id,{name:'Okuma',note:'not',target:5},day)).targets,targets);
+  const updated=m.editHabit(s,id,{name:'Okuma',note:'',target:7,targetChanged:true,expectedTargetFrom:plan.from},day);
+  assert.deepEqual(h(updated).targets,[targets[0],{from:'2026-12-28',target:7},targets[2]]);
+  const cancelled=m.editHabit(s,id,{name:'Okuma',note:'',target:4,targetChanged:true,expectedTargetFrom:plan.from},day);
+  assert.deepEqual(h(cancelled).targets,[targets[0],targets[2]]);
+  assert.throws(()=>m.editHabit(s,id,{name:'Okuma',note:'',target:7,targetChanged:true,expectedTargetFrom:plan.from},'2026-12-28'),/başlangıç tarihi/);
+  assert.deepEqual(h(m.editHabit(s,id,{name:'Okuma',note:'new',target:5,targetChanged:false,expectedTargetFrom:plan.from},'2026-12-28')).targets,targets);
+});

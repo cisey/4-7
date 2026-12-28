@@ -1,11 +1,12 @@
 import {STORAGE_KEY,MAX_BACKUP,dateKey,weekOf,weekDates,addDays,fresh,decode,encode,addHabit,editHabit,toggleDay,
-        archiveHabit,changeWeekStart,weekProgress,successfulWeeks,targetAt} from './model.mjs';
+        archiveHabit,changeWeekStart,weekProgress,successfulWeeks,targetAt,targetPlan} from './model.mjs';
 
 const $ = id => document.getElementById(id);
 const format = (key, options) => new Intl.DateTimeFormat('tr-TR',{...options,timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
 const themeKey = 'cisey.4-7.theme';
 let state = fresh(), raw = null, invalid = false, storageAvailable = true, editId = null, returnFocus = null;
 let today = dateKey(), view = weekOf(today,1), busy = false;
+let editorPlan = null, pickerRevision = null;
 function showError(message) { $('error').textContent = message; $('error').hidden = !message; }
 function notice(message) { $('notice').textContent = message; $('notice').hidden = !message; }
 function editorError(message) { $('editor-error').textContent=message; $('editor-error').hidden=!message; }
@@ -116,8 +117,11 @@ function render() {
     const bottom=node('div','habit-footer');
     const success=successfulWeeks(h,state.weekStart,today);
     bottom.append(node('span','',success+' başarılı hafta'));
-    const upcoming=targetAt(h,addDays(currentWeek(),7)), now=targetAt(h,currentWeek());
-    if (upcoming!==now) bottom.append(node('span','', 'Gelecek hafta: '+upcoming+'/7'));
+    const plan=targetPlan(h,today,state.weekStart);
+    if (plan.pending) {
+      const label=plan.effective===addDays(currentWeek(),7)?'Gelecek hafta':format(plan.effective,{day:'numeric',month:'short',year:'numeric'});
+      bottom.append(node('span','',label+': '+targetAt(h,plan.effective)+'/7'));
+    }
     card.append(heading,stat,days,bottom); container.append(card);
   }
   const archived=state.habits.filter(h=>h.archived);
@@ -184,8 +188,14 @@ function openEditor(id=null,opener=$('add')) {
   const h=id && state.habits.find(h=>h.id===id);
   $('editor-title').textContent=h?'Alışkanlığı düzenle':'Alışkanlık ekle';
   $('habit-name').value=h?.name||''; $('habit-note').value=h?.note||'';
-  $('habit-target').value=String(h?targetAt(h,addDays(currentWeek(),7)):4);
-  $('target-info').hidden=!h; $('archive-button').hidden=!h;
+  editorPlan=h?targetPlan(h,today,state.weekStart):null;
+  $('habit-target').value=String(editorPlan?.target??4);
+  $('target-info').hidden=!h;
+  if (editorPlan) {
+    const effectiveTarget=targetAt(h,editorPlan.effective);
+    $('target-info').textContent='Hedefin geçerli olacağı hafta: '+format(editorPlan.effective,{day:'numeric',month:'long',year:'numeric'})+'. Sonraki kayıtlar korunur.';
+    if (editorPlan.pending && effectiveTarget!==editorPlan.target) $('target-info').textContent+=' Bu haftada daha sonraki hedef kaydı geçerli: '+effectiveTarget+'/7.';
+  } $('archive-button').hidden=!h;
   editorError(''); $('editor').showModal(); $('habit-name').focus();
 }
 $('add').addEventListener('click',()=>openEditor());
@@ -197,6 +207,10 @@ $('habit-form').addEventListener('submit',async e=>{
   const values={name:$('habit-name').value.trim(),note:$('habit-note').value.trim(),target:Number($('habit-target').value)};
   if(!values.name){editorError('Alışkanlığın adını yaz.');$('habit-name').focus();return;}
   const id=editId;
+  if (editorPlan) {
+    values.targetChanged=values.target!==editorPlan.target;
+    values.expectedTargetFrom=editorPlan.from;
+  }
   if(await commit(s=>id?editHabit(s,id,values,today):addHabit(s,values,today,makeId()))){
     if(!id){view=currentWeek();render();}
     $('editor').close();
@@ -212,7 +226,7 @@ $('next').addEventListener('click',()=>{view=addDays(view,7);render();});
 $('today').addEventListener('click',()=>{view=currentWeek();render();});
 $('week-start').addEventListener('change',async()=>{
   const next=Number($('week-start').value), tracked=state.habits.some(h=>h.days.length||h.targets.length>1);
-  if(tracked&&!confirm('Hafta başlangıcı değişirse geçmiş haftaların toplamı ve başarılı hafta sayısı yeniden hesaplanır. İşaretlediğin tarihler korunacak. Devam edilsin mi?')) {
+  if(tracked&&!confirm('Hafta başlangıcı değişirse geçmiş haftaların toplamı ve başarılı hafta sayısı yeniden hesaplanır. İşaretlediğin tarihler ve hedef kayıt tarihleri korunacak; hedefler yeni hafta başlangıcına göre devreye girecek. Devam edilsin mi?')) {
     $('week-start').value=String(state.weekStart);return;
   }
   if(await commit(s=>changeWeekStart(s,next,tracked))){view=currentWeek();render();}
@@ -229,13 +243,20 @@ $('export').addEventListener('click',()=>{
     download(current===null?encode(fresh()):current,'4-7-'+suffix+'-'+dateKey()+'.json');
   }catch(err){readState();showError(err.message);render();}
 });
-$('import').addEventListener('click',()=>$('backup-file').click());
+$('import').addEventListener('click',()=>{
+  // Capture the revision before the native picker opens, not after reading.
+  pickerRevision={raw};
+  $('backup-file').click();
+});
+$('backup-file').addEventListener('cancel',()=>{pickerRevision=null;});
 $('backup-file').addEventListener('change',async()=>{
+  const expected=pickerRevision?pickerRevision.raw:raw;
+  pickerRevision=null;
   const file=$('backup-file').files[0];$('backup-file').value='';
   if(!file)return;
   try{
     if(file.size>MAX_BACKUP)throw new Error('Yedek 2 MB sınırını aşıyor.');
-    const candidate=decode(await file.text()), expected=raw;
+    const candidate=decode(await file.text());
     if(!confirm('Yedekte '+candidate.habits.length+' alışkanlık var. Bu işlem mevcut kayıtların yerine yedeği koyacak. Önce mevcut yedeği indirmen önerilir. Devam edilsin mi?'))return;
     if(await commit(()=>candidate,{restore:true,expected})){view=currentWeek();render();notice('Yedek doğrulandı ve yüklendi.');}
   }catch(err){showError(err.message);}
