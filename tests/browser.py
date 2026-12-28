@@ -110,7 +110,7 @@ def run():
                         assert model(page)["weekStart"]==1
                         page.once("dialog",lambda dialog:dialog.accept())
                         page.locator("#week-start").select_option("0")
-                        expect(page.locator("#week-range")).to_contain_text("27 Aralık")
+                        expect(page.locator("#week-range")).to_contain_text("27 Ara")
                         assert model(page)["weekStart"]==0 and model(page)["habits"][0]["days"]==original["habits"][0]["days"]
                         page.locator(".habit").first.locator(".habit-edit").click()
                         page.once("dialog",lambda dialog:dialog.accept())

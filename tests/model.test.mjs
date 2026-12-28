@@ -88,3 +88,23 @@ test('no input mutation',()=>{
   const s=sample(), raw=m.encode(s);m.toggleDay(s,id,today,today);m.archiveHabit(s,id,true);
   assert.equal(m.encode(s),raw);
 });
+
+test('oldest supported creation can start in previous year on Sunday',()=>{
+  const s=m.addHabit({...m.fresh(),weekStart:0},{name:'Eski',note:'',target:1},'1900-01-01','old');
+  assert.equal(h(s).targets[0].from,'1899-12-31');
+  assert.equal(m.weekOf(h(s).targets[0].from,1),'1899-12-25');
+  assert.equal(m.countWeek(h(s),'1899-12-31'),0);
+  assert.deepEqual(m.decode(m.encode(s)),s);
+});
+test('backup limits count UTF-8 bytes, not JS code units',()=>{
+  const s=sample();
+  const raw=JSON.stringify(s)+' '.repeat(m.MAX_BACKUP-JSON.stringify(s).length);
+  assert.equal(raw.length,m.MAX_BACKUP);
+  assert.throws(()=>m.decode(raw.replace('Okuma','漢字仮名文')));
+  const tooBig=Array.from({length:500},(_,i)=>({...h(s),id:'habit'+i,name:'界'.repeat(80),note:'界'.repeat(120),days:Array.from({length:270},(_,j)=>m.addDays('2026-12-28',j))}));
+  const other={...s,habits:tooBig};
+  assert.ok(JSON.stringify(other).length<m.MAX_BACKUP);
+  assert.ok(new TextEncoder().encode(JSON.stringify(other)).byteLength>m.MAX_BACKUP);
+  assert.throws(()=>m.encode(other));
+  const valid={...s,habits:tooBig.slice(0,100)};assert.deepEqual(m.decode(m.encode(valid)),valid);
+});

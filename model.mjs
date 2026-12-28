@@ -7,7 +7,7 @@ export function dateKey(date = new Date()) {
   return [String(date.getFullYear()).padStart(4, '0'), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }
 export function isDateKey(key) {
-  if (typeof key !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(key) || key < '1900-01-01') return false;
+  if (typeof key !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(key) || key < '1899-12-25') return false;
   const date = new Date(key + 'T00:00:00Z');
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === key;
 }
@@ -36,14 +36,14 @@ export function validate(input) {
   const habits = input.habits.map(h => {
     demand(exact(h, ['id','name','note','created','archived','targets','days']) &&
       typeof h.id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(h.id) && !ids.has(h.id) &&
-      goodText(h.name, 80) && goodText(h.note, 120, true) && isDateKey(h.created) &&
+      goodText(h.name, 80) && goodText(h.note, 120, true) && isDateKey(h.created) && h.created >= '1900-01-01' &&
       typeof h.archived === 'boolean' && Array.isArray(h.targets) && h.targets.length >= 1 &&
       h.targets.length <= 6000 && Array.isArray(h.days) && h.days.length <= 36500);
     ids.add(h.id);
     let last = '';
     const targets = h.targets.map((t, i) => {
       demand(exact(t,['from','target']) && isDateKey(t.from) && integer(t.target,1,7) &&
-        t.from > last && (i !== 0 || t.from <= h.created));
+        t.from > last && (i !== 0 || (t.from <= h.created && t.from >= '1899-12-31' && t.from >= addDays(h.created,-6))));
       last = t.from;
       return {from:t.from,target:t.target};
     });
@@ -57,13 +57,13 @@ export function validate(input) {
   return {version:SCHEMA,weekStart:input.weekStart,habits};
 }
 export function decode(raw) {
-  if (typeof raw !== 'string' || raw.length > MAX_BACKUP) throw new Error('Yedek dosyası çok büyük veya okunamıyor.');
+  if (typeof raw !== 'string' || new TextEncoder().encode(raw).byteLength > MAX_BACKUP) throw new Error('Yedek dosyası çok büyük veya okunamıyor.');
   let input; try { input = JSON.parse(raw); } catch { throw new Error('JSON yedeği okunamadı. Mevcut veriler değiştirilmedi.'); }
   return validate(input);
 }
 export function encode(state) {
   const raw = JSON.stringify(validate(state));
-  if (raw.length > MAX_BACKUP) throw new Error('Veri sınırına ulaşıldı. Önce bir yedek alın.');
+  if (new TextEncoder().encode(raw).byteLength > MAX_BACKUP) throw new Error('Veri sınırına ulaşıldı. Önce bir yedek alın.');
   return raw;
 }
 export function targetAt(h, start) {
@@ -79,8 +79,15 @@ export function weekProgress(h, start, today = null) {
 }
 export function successfulWeeks(h, startDay, today) {
   // Weeks without completions cannot be successes (all goals are >= 1).
-  const weeks = new Set(h.days.filter(d => d <= today).map(d => weekOf(d,startDay)));
-  return Array.from(weeks).filter(w => weekProgress(h,w,today).achieved).length;
+  const counts = new Map();
+  for (const day of h.days) {
+    if (day > today) continue;
+    const week = weekOf(day,startDay);
+    counts.set(week,(counts.get(week)||0)+1);
+  }
+  let successes=0;
+  for (const [week,count] of counts) if (count>=targetAt(h,week)) successes++;
+  return successes;
 }
 export function addHabit(state, values, today, id) {
   const next = validate(state);
