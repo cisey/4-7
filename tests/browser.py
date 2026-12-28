@@ -322,6 +322,7 @@ def native_matrix(browser,base):
             for name in names:expect(p.get_by_role("button",name=name+" alışkanlığını düzenle",exact=True)).to_be_visible()
             for day in p.locator(".matrix-card .day").all():
                 bounds=day.bounding_box();assert bounds["width"]>=44 and bounds["height"]>=48,(width,bounds)
+                visual=day.locator(".symbol").bounding_box();assert visual["width"]>=35 and visual["height"]>=40,(width,visual)
             last=p.locator(".matrix-card").last.bounding_box()
             assert last["y"]+last["height"]<=610,(width,last)
             assert all(x.bounding_box()["height"]<=100 for x in p.locator(".matrix-card").all())
