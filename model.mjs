@@ -170,3 +170,79 @@ export function widgetProjection(state,today,offset,dark,valid=true) {
         marks:dates.map(d=>d>today?'-':done.has(d)?'1':'0').join('')};
     }):[]};
 }
+
+// Read-only calendar projections use the same dated target records as the
+// weekly view. A day without a mark is neutral, not a failed daily target.
+function historyDate(day) {
+  const d=new Date(day+'T00:00:00Z');
+  if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==day)throw new Error('Tarih geçersiz.');
+  return d;
+}
+function historyAdd(day,n){return new Date(historyDate(day).getTime()+n*DAY).toISOString().slice(0,10);}
+function historyWeek(day,start){return historyAdd(day,-((historyDate(day).getUTCDay()-start+7)%7));}
+export function periodOf(day,mode) {
+  historyDate(day);
+  if(mode==='month')return day.slice(0,7)+'-01';
+  if(mode==='year')return day.slice(0,4)+'-01-01';
+  throw new Error('Görünüm geçersiz.');
+}
+export function stepPeriod(start,mode,n) {
+  const d=historyDate(periodOf(start,mode));
+  if(mode==='month')d.setUTCMonth(d.getUTCMonth()+n);
+  else d.setUTCFullYear(d.getUTCFullYear()+n);
+  return d.toISOString().slice(0,10);
+}
+export function earliestHistoryPeriod(state,today,mode) {
+  const dates=[today];
+  for(const h of state.habits){
+    if(h.created<=today)dates.push(h.created);
+    if(h.days[0] && h.days[0]<=today)dates.push(h.days[0]);
+  }
+  return periodOf(dates.sort()[0],mode);
+}
+export function monthHistory(h,month,today,weekStart) {
+  const start=periodOf(month,'month'),end=historyAdd(stepPeriod(start,'month',1),-1);
+  const first=historyWeek(start,weekStart),last=historyAdd(historyWeek(end,weekStart),6),done=new Set(h.days);
+  const cells=[];let marked=0;
+  for(let day=first;day<=last;day=historyAdd(day,1)){
+    if(day<start||day>end){cells.push({day:null,status:'blank'});continue;}
+    let status=day>today?'future':done.has(day)?'done':day<h.created||h.archived?'untracked':'open';
+    if(status==='done')marked++;
+    cells.push({day,status});
+  }
+  const weeks=[];
+  for(let week=first;week<=last;week=historyAdd(week,7))weeks.push(historyWeekProgress(h,week,today,done));
+  const visible=h.archived?marked>0:h.created<=end&&h.created<=today||marked>0;
+  return {start,end,marked,cells,weeks,visible};
+}
+function historyWeekProgress(h,week,today,done) {
+  const last=historyAdd(week,6),target=targetAt(h,week);
+  const count=Array.from({length:7},(_,i)=>historyAdd(week,i)).filter(d=>d<=today&&done.has(d)).length;
+  let status;
+  if(week>today)status='future';
+  else if((last<h.created||h.archived)&&count===0)status='untracked';
+  else if(count>=target)status='goal';
+  else if(h.archived)status='recorded';
+  else if(last>=today)status='current';
+  else status='partial';
+  return {week,last,count,target,status};
+}
+export function annualHistory(h,year,today,weekStart) {
+  const start=periodOf(year,'year'),end=historyAdd(stepPeriod(start,'year',1),-1);
+  let first=historyWeek(start,weekStart);
+  // A spanning week belongs to its start year, never counted twice.
+  if(first<start)first=historyAdd(first,7);
+  const done=new Set(h.days),weeks=[];let successful=0,closedSuccessful=0,closedTracked=0,current=null;
+  for(let week=first;week<=end;week=historyAdd(week,7)){
+    const w=historyWeekProgress(h,week,today,done);
+    if(w.status==='goal')successful++;
+    if(!h.archived && w.last<today && (w.status==='goal'||w.status==='partial')){
+      closedTracked++;if(w.status==='goal')closedSuccessful++;
+    }
+    if(w.week<=today&&w.last>=today&&w.status!=='untracked')current=w;
+    weeks.push(w);
+  }
+  const marked=h.days.filter(d=>d>=start&&d<=end&&d<=today).length;
+  const visible=h.archived?marked>0||weeks.some(w=>w.count>0):h.created<=end&&h.created<=today||marked>0;
+  return {start,end,successful,closedSuccessful,closedTracked,current,marked,weeks,visible};
+}

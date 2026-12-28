@@ -1,5 +1,5 @@
 import {STORAGE_KEY,MAX_BACKUP,dateKey,weekOf,weekDates,addDays,fresh,decode,encode,addHabit,editHabit,toggleDay,
-        archiveHabit,changeWeekStart,weekProgress,successfulWeeks,targetAt,targetPlan,widgetProjection} from './model.mjs';
+        archiveHabit,changeWeekStart,weekProgress,successfulWeeks,targetAt,targetPlan,widgetProjection,periodOf,stepPeriod,earliestHistoryPeriod,monthHistory,annualHistory} from './model.mjs';
 
 const $ = id => document.getElementById(id);
 const format = (key, options) => new Intl.DateTimeFormat('tr-TR',{...options,timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
@@ -9,6 +9,7 @@ let nativeImporting=false, nativeChunks=[], nativeLength=0;
 let lastWidgetSnapshot=null;
 let state = fresh(), raw = null, invalid = false, storageAvailable = true, editId = null, returnFocus = null;
 let today = dateKey(), view = weekOf(today,1), busy = false;
+let historyMode='week', historyAnchor=null;
 let editorPlan = null, pickerRevision = null;
 function showError(message) { $('error').textContent = message; $('error').hidden = !message; }
 function notice(message) { $('notice').textContent = message; $('notice').hidden = !message; }
@@ -64,6 +65,9 @@ function normalizeView() {
   view=weekOf(view,state.weekStart);
 }
 function render() {
+  if(native && historyMode!=='week'){renderHistory();publishWidget();return;}
+  updateHistorySelector();
+  $('add').hidden=false;$('week-range').hidden=false;
   normalizeView();
   const last=addDays(view,6), current=view===currentWeek();
   $('week-title').textContent=current?'Bu hafta':'Geçmiş hafta';
@@ -72,6 +76,11 @@ function render() {
     format(view,{day:'numeric',month:'short',year:'numeric'})+' – '+format(last,{day:'numeric',month:'short',year:'numeric'});
   $('previous').disabled=view<=earliestStart()||invalid;
   $('next').disabled=current||invalid;
+  $('previous').setAttribute('aria-label','Önceki hafta');$('next').setAttribute('aria-label','Sonraki hafta');
+  $('previous').title=$('previous').disabled?'Henüz önceki hafta yok.':'Önceki hafta';
+  $('next').title=$('next').disabled?'Gelecek haftalar henüz açılamaz.':'Sonraki hafta';
+  if(native && current && view<=earliestStart())$('week-title').textContent='Bu hafta · İlk hafta';
+  $('today').textContent=native?'Bugün':'Bu hafta';
   $('today').hidden=current;
   $('add').disabled=invalid||busy;
   $('week-start').value=String(state.weekStart); $('week-start').disabled=invalid||busy;
@@ -162,18 +171,121 @@ function focusWidgetHabit() {
   if (!native || typeof native.takeFocusHabit!=='function')return;
   const id=native.takeFocusHabit();
   if(!id || !state.habits.some(h=>h.id===id&&!h.archived))return;
-  view=currentWeek();render();
+  historyMode='week';view=currentWeek();render();
   const card=Array.from($('habits').children).find(el=>el.dataset.id===id);
   card?.scrollIntoView({block:'nearest',behavior:'auto'});
   card?.querySelector('[aria-current="date"]')?.focus({preventScroll:true});
 }
 
+function installHistorySelector() {
+  const selector=node('div','history-selector');selector.setAttribute('role','group');selector.setAttribute('aria-label','Takvim görünümü');
+  for(const [mode,label] of [['week','Haftalık'],['month','Aylık'],['year','Yıllık']]){
+    const b=node('button','',label);b.type='button';b.dataset.historyMode=mode;
+    b.addEventListener('click',()=>{
+      historyMode=mode;
+      if(mode==='week')view=currentWeek();else historyAnchor=periodOf(today,mode);
+      render();
+    });selector.append(b);
+  }
+  document.querySelector('.week-toolbar').before(selector);updateHistorySelector();
+}
+function updateHistorySelector(){
+  if(!native)return;
+  for(const b of document.querySelectorAll('[data-history-mode]'))
+    b.setAttribute('aria-pressed',String(b.dataset.historyMode===historyMode));
+}
+function navigatePeriod(direction){
+  if(invalid)return;
+  if(historyMode==='week'){
+    const next=addDays(view,direction*7);
+    if(next<earliestStart()||next>currentWeek())return;
+    view=next;
+  }else{
+    const next=stepPeriod(historyAnchor,historyMode,direction);
+    if(next<earliestHistoryPeriod(state,today,historyMode)||next>periodOf(today,historyMode))return;
+    historyAnchor=next;
+  }
+  render();
+}
+const WEEK_LABELS=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const MONTH_LABELS=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+function renderHistory(){
+  updateHistorySelector();
+  const month=historyMode==='month',current=periodOf(today,historyMode),earliest=earliestHistoryPeriod(state,today,historyMode);
+  if(!historyAnchor||historyAnchor>current)historyAnchor=current;
+  if(historyAnchor<earliest)historyAnchor=earliest;
+  $('week-title').textContent=month?format(historyAnchor,{month:'long',year:'numeric'}):historyAnchor.slice(0,4);
+  $('week-range').textContent=month?'İşaretlenen günler':'Haftalar başlangıç yılına göre';
+  $('week-range').hidden=false;
+  $('previous').disabled=invalid||historyAnchor<=earliest;$('next').disabled=invalid||historyAnchor>=current;
+  $('previous').title=month?'Önceki ay':'Önceki yıl';$('next').title=month?'Sonraki ay':'Sonraki yıl';
+  $('previous').setAttribute('aria-label',$('previous').title);$('next').setAttribute('aria-label',$('next').title);
+  $('today').textContent='Bugün';$('today').hidden=historyAnchor===current;
+  $('add').hidden=true;$('archive').hidden=true;
+  $('week-start').value=String(state.weekStart);$('week-start').disabled=invalid||busy;
+  $('export').disabled=!storageAvailable||(invalid&&raw===null);$('import').disabled=!storageAvailable||busy||nativeImporting;
+  const list=$('habits');list.replaceChildren();
+  const rows=invalid?[]:state.habits.map(h=>({h,p:month?monthHistory(h,historyAnchor,today,state.weekStart):annualHistory(h,historyAnchor,today,state.weekStart)})).filter(x=>x.p.visible);
+  $('summary').textContent=invalid?'Kayıtlar korunuyor.':rows.length?rows.length+' alışkanlık':'Bu dönemde kayıt yok';
+  if(!rows.length){list.append(node('div','empty',invalid?'Kayıtları kurtar':'Henüz gösterilecek geçmiş yok.'));return;}
+  for(const {h,p} of rows){
+    const card=node('article','habit history-card');card.dataset.id=h.id;
+    const title=node('div','history-card-heading');title.append(node('h3','',h.name+(h.archived?' · Arşivde':'')));
+    title.append(node('p','history-stat',month?p.marked+' gün':h.archived?p.successful+' başarılı hafta · '+p.marked+' gün':p.closedSuccessful+'/'+p.closedTracked+' tamamlanan hafta · '+p.marked+' gün'));
+    card.append(title);
+    if(month){
+      const grid=node('div','month-grid');grid.setAttribute('role','list');grid.setAttribute('aria-label',h.name+' ay görünümü');
+      for(let i=0;i<7;i++)grid.append(node('span','history-weekday',WEEK_LABELS[(state.weekStart+i)%7]));
+      grid.append(node('span','history-weekday','Hedef'));
+      for(const [index,cell] of p.cells.entries()){
+        const el=node('span','history-day '+cell.status,cell.day?String(Number(cell.day.slice(-2))):'');
+        if(cell.day){
+          el.setAttribute('role','listitem');
+          const status={done:'tamamlandı',open:'işaretlenmedi',future:'henüz gelmedi',untracked:'kayıt yok'}[cell.status];
+          const label=format(cell.day,{day:'numeric',month:'long',year:'numeric'})+' · '+status;
+          el.setAttribute('aria-label',label);el.title=label;
+          if(cell.status==='done')el.append(node('span','history-mark','✓'));
+          if(cell.day===today)el.classList.add('current-day');
+        }else el.setAttribute('aria-hidden','true');
+        grid.append(el);
+        if(index%7===6){
+          const w=p.weeks[Math.floor(index/7)],visible=!['future','untracked'].includes(w.status);
+          const score=node('span','month-week-score '+w.status,visible?w.count+'/'+w.target:'');
+          if(visible){const label=format(w.week,{day:'numeric',month:'short'})+' – '+format(w.last,{day:'numeric',month:'short'})+' · Haftalık hedef '+w.count+'/'+w.target;score.title=label;score.setAttribute('aria-label',label);}
+          grid.append(score);
+        }
+      }
+      card.append(grid);
+    }else{
+      const yearGrid=node('div','annual-grid');yearGrid.setAttribute('aria-label',h.name+' yıllık hedef haftaları');
+      for(let m=1;m<=12;m++){
+        const box=node('div','annual-month');
+        box.append(node('span','history-weekday',MONTH_LABELS[m-1]));
+        const weeks=node('div','annual-weeks');weeks.setAttribute('role','list');
+        for(const w of p.weeks.filter(x=>Number(x.week.slice(5,7))===m)){
+          const symbols={goal:'✓',partial:'·',current:'●',recorded:'◦',future:'',untracked:''};
+          const el=node('span','annual-week '+w.status,symbols[w.status]);
+          const terms={goal:'hedef tamamlandı',partial:'hedef tamamlanmadı',current:'devam ediyor',recorded:'arşivde kayıtlı',future:'henüz gelmedi',untracked:'kayıt yok'};
+          const label=format(w.week,{day:'numeric',month:'short'})+' – '+format(w.last,{day:'numeric',month:'short'})+' · '+terms[w.status]+(['goal','partial','current','recorded'].includes(w.status)?' '+w.count+'/'+w.target:'');
+          el.setAttribute('role','listitem');el.setAttribute('aria-label',label);el.title=label;weeks.append(el);
+        }
+        box.append(weeks);yearGrid.append(box);
+      }
+      card.append(yearGrid);
+      if(p.current&&!h.archived)card.append(node('p','history-current','Bu hafta: '+p.current.count+'/'+p.current.target));
+      card.append(node('p','history-legend','✓ Hedef tamam · ● Devam ediyor · · Tamamlanmadı'));
+    }
+    list.append(card);
+  }
+}
 function refreshDate() {
   const newDay=dateKey();
   if(newDay===today)return;
   const wasCurrent=view===currentWeek();
+  const wasHistoryCurrent=historyMode!=='week'&&historyAnchor===periodOf(today,historyMode);
   today=newDay;
   if(wasCurrent)view=currentWeek();
+  if(wasHistoryCurrent)historyAnchor=periodOf(today,historyMode);
   render();
 }
 async function locked(fn) {
@@ -256,9 +368,12 @@ $('archive-button').addEventListener('click',async()=>{
   if(!h||!confirm(h.name+' arşivlensin mi? Tarih kayıtları korunacak; istediğinde geri alabilirsin.'))return;
   if(await commit(s=>archiveHabit(s,h.id,true)))$('editor').close();
 });
-$('previous').addEventListener('click',()=>{view=addDays(view,-7);render();});
-$('next').addEventListener('click',()=>{view=addDays(view,7);render();});
-$('today').addEventListener('click',()=>{view=currentWeek();render();});
+$('previous').addEventListener('click',()=>navigatePeriod(-1));
+$('next').addEventListener('click',()=>navigatePeriod(1));
+$('today').addEventListener('click',()=>{
+  if(historyMode==='week')view=currentWeek();else historyAnchor=periodOf(today,historyMode);
+  render();
+});
 $('week-start').addEventListener('change',async()=>{
   const next=Number($('week-start').value), tracked=state.habits.some(h=>h.days.length||h.targets.length>1);
   if(tracked&&!confirm('Hafta başlangıcı değişirse geçmiş haftaların toplamı ve başarılı hafta sayısı yeniden hesaplanır. İşaretlediğin tarihler ve hedef kayıt tarihleri korunacak; hedefler yeni hafta başlangıcına göre devreye girecek. Devam edilsin mi?')) {
@@ -310,6 +425,7 @@ async function restoreBackup(text,expected) {
 }
 if(native) {
   document.documentElement.dataset.platform='android';
+  installHistorySelector();
   document.querySelector('.identity p').hidden=true;
   document.querySelector('footer').hidden=true;
   $('week-info').hidden=true;

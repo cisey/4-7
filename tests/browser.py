@@ -224,6 +224,54 @@ def native_contract(browser,base):
     ctx.close()
     print("PASS shared Android bridge contract: compact layout, export, cancel, import, invalid backup, back and stale-state protection")
 
+def native_history(browser,base):
+    for width in (320,390):
+        for theme in ("light","dark"):
+            ctx=browser.new_context(viewport={"width":width,"height":844},color_scheme=theme,timezone_id="Europe/Istanbul")
+            p=ctx.new_page();p.add_init_script("""window.FourSevenNative={themeChanged(){},openBackup(){},beginExport(){return true},exportChunk(){return true},finishExport(){return true}}""")
+            p.clock.install(time=datetime(2026,12,30,12,tzinfo=timezone.utc));p.goto(base)
+            add(p,"Initial")
+            expect(p.locator("#previous")).to_be_disabled();expect(p.locator("#next")).to_be_disabled()
+            expect(p.locator("#week-title")).to_contain_text("İlk hafta")
+            data={"version":1,"weekStart":1,"habits":[
+                {"id":"history","name":"Read","note":"","created":"2025-12-29","archived":False,
+                 "targets":[{"from":"2025-12-29","target":2},{"from":"2026-12-28","target":4}],
+                 "days":["2025-12-29","2025-12-30","2026-11-16","2026-11-17","2026-12-28","2026-12-29","2026-12-30"]},
+                {"id":"archive","name":"Old","note":"","created":"2026-12-01","archived":True,
+                 "targets":[{"from":"2026-11-30","target":1}],"days":["2026-12-02"]}]}
+            p.locator("#settings summary").click();p.locator("#import").click()
+            p.evaluate("(text)=>window.fourSevenImportChunk(text)",json.dumps(data))
+            p.once("dialog",lambda d:d.accept());p.evaluate("()=>window.fourSevenImportFinished()")
+            expect(p.locator("#notice")).to_have_text("Yedek doğrulandı ve yüklendi.")
+            p.locator("#settings summary").click()
+            p.get_by_role("button",name="Aylık",exact=True).click()
+            expect(p.locator("#week-title")).to_contain_text("Aralık 2026")
+            first=p.locator(".history-card").first
+            expect(first.locator(".history-stat")).to_have_text("3 gün")
+            expect(first.locator(".month-week-score").last).to_have_text("3/4")
+            assert first.locator(".history-day.done").count()==3
+            assert first.locator("button").count()==0
+            expect(p.locator(".history-card").nth(1).locator("h3")).to_contain_text("Arşivde")
+            layout(p,width,theme)
+            p.get_by_role("button",name="Önceki ay",exact=True).click();expect(p.locator("#week-title")).to_contain_text("Kasım 2026")
+            expect(p.locator(".history-card").first.locator(".history-stat")).to_have_text("2 gün")
+            p.get_by_role("button",name="Bugün",exact=True).click();expect(p.locator("#week-title")).to_contain_text("Aralık 2026")
+            if width==320:p.screenshot(path=str(SCREENSHOTS/f"history-month-{theme}.png"),full_page=True)
+            p.get_by_role("button",name="Yıllık",exact=True).click()
+            expect(p.locator("#week-title")).to_have_text("2026")
+            expect(p.locator(".history-card").first.locator(".history-current")).to_have_text("Bu hafta: 3/4")
+            expect(p.locator(".history-card").first.locator(".history-stat")).to_contain_text("tamamlanan hafta")
+            layout(p,width,theme)
+            p.get_by_role("button",name="Önceki yıl",exact=True).click();expect(p.locator("#week-title")).to_have_text("2025")
+            expect(p.locator(".history-card").first.locator(".history-stat")).to_have_text("1/1 tamamlanan hafta · 2 gün")
+            p.get_by_role("button",name="Bugün",exact=True).click();expect(p.locator("#week-title")).to_have_text("2026")
+            if width==320:p.screenshot(path=str(SCREENSHOTS/f"history-year-{theme}.png"),full_page=True)
+            p.get_by_role("button",name="Haftalık",exact=True).click()
+            expect(p.locator(".habit").first.locator(".count")).to_have_text("3/4")
+            assert model(p)==data
+            ctx.close()
+    print("PASS Android history UI 320/390 both themes, first-week arrows, month/year navigation, archived history and no data mutation")
+
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
     with http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT.parent))) as server:
@@ -333,6 +381,7 @@ def run():
             assert all(url.startswith(base) for url in requests), [url for url in requests if not url.startswith(base)]
             regression(browser,base)
             native_contract(browser,base)
+            native_history(browser,base)
             browser.close()
             print("PASS all browser targets; zero external application requests")
         server.shutdown()
