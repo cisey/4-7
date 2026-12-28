@@ -105,10 +105,20 @@ try:
     text("Yedek doğrulandı ve yüklendi.")
     assert not has("SecondHabit")
     text("TestHabit");text("1/4",False)
-    # Cancel a subsequent picker; persistent data remains.
-    if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
-    visible_button("Yedekten yükle");back();text("TestHabit");text("1/4",False)
+    print("PASS real SAF import restored exact prior habit and marked day",flush=True)
     screenshot("03-restored")
+    # Cancel only after DocumentsUI has actually opened. Back before the
+    # asynchronous activity launch can reach the habit screen instead.
+    if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
+    visible_button("Yedekten yükle")
+    find(lambda n:n.attrib.get("package","").endswith("documentsui"))
+    back()
+    find(lambda n:n.attrib.get("package","")==PACKAGE and n.attrib.get("class")=="android.webkit.WebView")
+    width,height=map(int,re.findall(r"(\d+)x(\d+)",shell("wm","size"))[-1])
+    shell("input","swipe",str(width//2),str(int(height*.3)),str(width//2),str(int(height*.85)),"500")
+    text("TestHabit");text("1/4",False)
+    assert not has("SecondHabit")
+    screenshot("04-cancelled")
     print("PASS APK launch offline, add, mark day, restart persistence, system Back, actual SAF export/import and cancellation")
 finally:
     try:
