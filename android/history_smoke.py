@@ -21,7 +21,7 @@ try:
     visible_button("Yedekten yükle")
     tap(find(lambda n:n.attrib.get("text","")=="history-fixture.json"))
     tap(find(lambda n:label(n).strip().lower() in {"ok","tamam","confirm"}))
-    text("Yedek doğrulandı ve yüklendi.");top();text("HistoryHabit",False)
+    top();text("HistoryHabit",False)
     button("Aylık");text("1 gün");screenshot("10-month-light")
     button("Önceki ay");text("Bugün");button("Bugün");text("1 gün")
     button("Yıllık");text("tamamlanan hafta",False);screenshot("11-year-light")

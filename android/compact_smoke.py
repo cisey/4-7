@@ -26,8 +26,11 @@ def restore(name,labels):
     app()
     if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
     visible_button("Yedekten yükle");tap(find(lambda n:n.attrib.get("text","")==path.name))
-    tap(find(lambda n:label(n).strip().lower() in {"ok","tamam","confirm"}));text("Yedek doğrulandı ve yüklendi.")
-    top()
+    tap(find(lambda n:label(n).strip().lower() in {"ok","tamam","confirm"}))
+    # The restore notice can be above the viewport when settings are scrolled.
+    # Verify the actual restored habit rows, not an offscreen notification.
+    time.sleep(.5);top()
+    for n in labels:row_visible(n)
 def row_visible(name):
     return find(lambda n:name+" alışkanlığını düzenle" in label(n),timeout=15)
 def widget_visible(name):
@@ -66,7 +69,7 @@ try:
     shell("wm","size",override.group(1) if override else "reset");time.sleep(1)
     # Short labels use the narrower name column; all three remain visible.
     restore("matrix-short",["1","2","3"]);host()
-    for n in ["1","2","3"]:widget_visible(n)
+    for n in ["1","2","3"]:find(lambda node:node.attrib.get("text","")==n,timeout=15)
     screenshot("widget-short-320")
     # Deliberately too-short host discloses limited rows instead of clipping.
     host(112);find(lambda n:"+2" in label(n) or "2 alışkanlık daha" in n.attrib.get("content-desc",""))

@@ -6,7 +6,7 @@
 
 > 🌐 **[4/7'yi aç ve kullan](https://cisey.github.io/4-7/)**
 >
-> İlk PWA pilotu yayında. Kaynak kodu MIT lisanslı; fiziksel Android cihazında kurulum ve kabul testi ayrıca bekliyor. APK değildir.
+> GitHub Pages üzerinde ilk PWA pilotu yayında; bu bağlantı APK değildir. Android APK geliştirmesi ayrı pilot dallarında ilerler. 0.5.0-pilot fiziksel telefonda denenmiş, geri bildirim üzerine 0.6.0-pilot adayında tasarım sıkılaştırılmıştır. Bu aday ana dala veya mağazaya yayınlanmamıştır.
 
 ## Temel yöntem
 
@@ -24,9 +24,9 @@ Haftada dört gün, 52 hafta boyunca tutturulursa yaklaşık 208 tekrar eder. Bu
 - Kişisel alışkanlık verileri varsayılan olarak cihazda kalır.
 - [Ortak tasarım standardı v1.0](https://github.com/cisey/cisey/blob/main/DESIGN_SYSTEM.md): açık/koyu tema, sistem yazı tipi, yuvarlatılmış kartlar, erişilebilir durumlar ve dokunmatik kullanıma uygun kontroller.
 - Kısıtlayıcı günlük seri yerine haftalık hedef ve geçmiş; başaramadığı haftada suçlayıcı bir dil yok.
-- İlk sürüm hedefi küçük tutulur; widget ve platform seçimi ayrı değerlendirilir.
+- İlk sürüm hedefi küçük tutulur; Android kabuğu ve salt okunur widget ayrı pilot olarak geliştirilir.
 
-## İlk pilotun özellikleri
+## Yayındaki PWA pilotunun özellikleri
 
 | Özellik | Yaklaşım |
 | --- | --- |
@@ -53,6 +53,17 @@ Bu bağımsız proje, yazıda anlatılan yöntemi Android odaklı bir deneyime d
 
 Kayıtlar cihazındaki tarayıcıda kalır. Ayarlar ve yedek bölümünden JSON dosyanı saklayabilirsin.
 
+## Android pilotu (0.6 aday)
+Android 7+ (API 24), güncel WebView gerekli. APK ücretsiz, çevrimdışı, hesap/reklam/ağ ve ek izin yok; uygulama kayıtları yerelde kalır. Web ile otomatik eşitleme yok.
+
+- Haftalık kompakt matris: gün/tarih başlıkları bir kere, alışkanlık başına isim ve gerçekleşen/hedef üstte, yedi doğrudan işaretleme alanı altta. 320/390 CSS pikselde 44×48 hedef; uzun adlar erişilebilir, ayrıntıda not, kalan ve başarılı haftalar, hedef, duraklatma ve arşiv bulunur.
+- Haftalık/aylık/yıllık gezinme; kayıt öncesi ve gelecekteki dönemler tarafsız, Bugün güncel döneme döndürür.
+- Ana ekran widget'ı: bir widget'ta 1–3 aktif alışkanlık, bağımsız seçim, ayrık yuvarlak gün kutuları, kısa adlara ayrılan dar sütun, uygun yükseklik. Salt okunur; ilgili satır uygulamayı açar. Eski görüntü geçersizleşir, çok küçük yükseklikte +N ile ek satır belirtilir.
+- JSON yedek biçimi 2, biçim 1 kayıpsız okunur; eski v1 PWA, v2 dosyasını açamaz. Son başarılı kayıt tarihi ve gerçek APK sürümü Ayarlar ve yedek'te görünür.
+- Pilot APK imzası her CI derlemesinde geçicidir. Farklı imzalı pilot yüklemeden önce önceki kurulum kaldırılmalıdır; normal kayıtların korunması isteniyorsa önce JSON yedek alın. Kalıcı imza ve mağaza yayını ayrıca kararlaştırılır.
+
+[Android derleme ve kullanım ayrıntıları](android/README.md) · [Değişiklik günlüğü](docs/CHANGELOG.md) · [0.6 pilot PR](https://github.com/cisey/4-7/pull/9)
+
 ## Yerel geliştirme
 
 Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http://localhost:8080/` adresini aç. HTTPS veya localhost gerekir; ilk başarılı yükleme çevrimdışı kurulumu hazırlar. Tarayıcı üzerinden ana ekrana eklenebilir; gerçek Android cihaz kurulumu ayrıca sınanmalıdır.
@@ -64,7 +75,7 @@ Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http:
 
 ## Doğrulama
 
-İlk pilot için [otomatik testler](https://github.com/cisey/4-7/actions/runs/52311610845) başarılı: 14 model testi iki saat diliminde; 320, 390 ve 1366 px, açık/koyu tema, yedek ve çevrimdışı yeniden açma. Gerçek Android cihaz kurulumu ayrı bir kabul adımıdır.
+İlk pilot için [otomatik testler](https://github.com/cisey/4-7/actions/runs/52311610845) başarılı: 14 model testi iki saat diliminde; 320, 390 ve 1366 px, açık/koyu tema, yedek ve çevrimdışı yeniden açma. Android 0.5 adayında [CI](https://github.com/cisey/4-7/actions/runs/52387405247) gerçek API35 emülatöründe başarılı oldu; kullanıcı fiziksel telefonda denedi ve daha kompakt tasarım istedi. 0.6 adayının 30 model testi iki saat dilimi ve 320/390 tarayıcı ekranları [CI](https://github.com/cisey/4-7/actions/runs/52392223265) yeşil; gerçek emülatör ve fiziksel 0.6 kabul durumu PR #9 kontrollerinde takip edilir. Fiziksel cihaz kabulü olmadan birleşim/yayın yok.
 
 ## Lisans
 
@@ -74,7 +85,8 @@ Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http:
 
 - [Yol haritası ve teknik kararlar](docs/ROADMAP.md)
 - [Kısa araştırma ve kaynaklar](docs/RESEARCH.md)
+- [Değişiklik günlüğü](docs/CHANGELOG.md)
 
 ---
 
-**English summary:** 4/7 is a small, offline-first habit tracker. [Open the live app](https://cisey.github.io/4-7/). Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. The MIT-licensed first PWA pilot is live on GitHub Pages; physical Android installation and device acceptance are still pending.
+**English summary:** 4/7 is a small, offline-first habit tracker. [Open the live app](https://cisey.github.io/4-7/). Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. The MIT-licensed PWA is live on GitHub Pages. Android 0.5 was tested on a physical phone; the separate 0.6 candidate awaits acceptance. No Android store release or main merge is authorized.

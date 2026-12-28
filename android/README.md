@@ -1,7 +1,7 @@
 # 4/7 Android pilot
 Android 7+ (API 24), hedef API 35. Küçük bağımsız Java kabuğu; web/PWA ile aynı HTML, CSS ve model dosyalarını APK içine alır. Sunucu, ücretli servis, reklam, hesap, ağ veya depolama izni yok. WebView güncel olmalıdır (özellikle JavaScript modülleri, dialog ve yerel depolama); Android sürümü tek başına uyumluluk garantisi değildir.
 
-- Ana ekran ve tarih/hafta hesabı mevcut web uygulamasıyla aynı, Android'de gereksiz başlık/açıklama gizlenir. Hedefler ve günler cihazda saklanır. Web sürümüyle otomatik eşitleme yok; taşımak için JSON yedek kullanılır.
+- Tarih/hafta hesabı mevcut web uygulamasıyla ortak; Android ana ekranı kendi kompakt düzenini kullanır. Hedefler ve günler cihazda saklanır. Web sürümüyle otomatik eşitleme yok; taşımak için JSON yedek kullanılır.
 - Yedekleme ve yükleme Android sistem dosya seçicisi üzerinden, yalnız kullanıcının seçtiği belgeye yapılır. 2 MB UTF-8 sınırı korunur. İçe aktarma aynı şema doğrulamasına ve değiştirme onayına tabidir. Dosya seçici açılırken mevcut sürüm yakalanır.
 - Geri tuşu açık formu veya ayarları kapatır, geçmiş haftadan bu haftaya döner; aksi halde uygulamadan çıkar.
 - Yerel HTTPS varlıkları yalnız sabit izin listesiyle WebView'e sağlanır; ağ erişimi, dosya/content URL erişimi ve dış gezinme kapalı. Android WebViewAssetLoader yaklaşımı, bağımlılıksız sabit varlık eşleme ile uygulanmıştır. [Android Developers: yerel içerik](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content), [belge seçici](https://developer.android.com/training/data-storage/shared/documents-files), [edge-to-edge](https://developer.android.com/develop/ui/views/layout/edge-to-edge).
