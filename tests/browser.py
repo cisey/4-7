@@ -164,7 +164,7 @@ def regression(browser,base):
     restore(a,data);a.locator(".habit-edit").click()
     a.locator("#habit-target").select_option("7");a.get_by_role("button",name="Kaydet",exact=True).click()
     expect(a.locator("#editor-error")).to_contain_text("Cihaz tarihi")
-    assert model(a)==data
+    assert model(a)==dict(data,version=2,habits=[dict(h,pauses=[]) for h in data["habits"]])
     ctx.close()
     print("PASS regressions: elapsed target regroup, rollback, grouped imported targets, prior backup and two-tab import scenarios")
 
@@ -191,7 +191,18 @@ def native_contract(browser,base):
     assert p.evaluate("()=>window.widgetInvalidations")>=1
     p.evaluate("(id)=>{window.widgetFocus=id;window.fourSevenFocusFromWidget()}",projection["habits"][0]["id"])
     expect(p.locator(".day[aria-current=date]")).to_be_focused()
+    p.locator(".habit-edit").click()
+    p.once("dialog",lambda d:d.accept())
+    p.locator("#pause-button").click()
+    expect(p.locator("#pause-button")).to_have_text("Bu haftayı sürdür")
+    assert p.evaluate("()=>window.widgetProjection.habits[0].paused")
+    p.locator("#cancel").click();expect(p.locator(".status")).to_contain_text("Duraklatıldı")
+    p.locator(".habit-edit").click();p.once("dialog",lambda d:d.accept());p.locator("#pause-button").click()
+    p.locator("#cancel").click();expect(p.locator(".status")).to_contain_text("gün kaldı")
     p.locator("#settings summary").click();p.locator("#export").click()
+    expect(p.locator("#last-backup")).to_have_text("Son yedek: Henüz alınmadı")
+    p.evaluate("()=>window.fourSevenExportSaved()")
+    stamp=p.locator("#last-backup").inner_text();assert stamp!="Son yedek: Henüz alınmadı"
     original=model(p)
     assert p.evaluate("()=>JSON.parse(window.exportChunks.join(''))")==original
     p.locator("#import").click()
@@ -221,6 +232,7 @@ def native_contract(browser,base):
     p.evaluate("()=>window.fourSevenImportFinished()")
     expect(p.locator("#error")).to_contain_text("Başka bir sekmede kayıt değişti")
     assert model(p)==updated
+    expect(p.locator("#last-backup")).to_have_text(stamp)
     ctx.close()
     print("PASS shared Android bridge contract: compact layout, export, cancel, import, invalid backup, back and stale-state protection")
 
@@ -268,7 +280,7 @@ def native_history(browser,base):
             if width==320:p.screenshot(path=str(SCREENSHOTS/f"history-year-{theme}.png"),full_page=True)
             p.get_by_role("button",name="Haftalık",exact=True).click()
             expect(p.locator(".habit").first.locator(".count")).to_have_text("3/4")
-            assert model(p)==data
+            assert model(p)==dict(data,version=2,habits=[dict(h,pauses=[]) for h in data["habits"]])
             ctx.close()
     print("PASS Android history UI 320/390 both themes, first-week arrows, month/year navigation, archived history and no data mutation")
 

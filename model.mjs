@@ -1,6 +1,6 @@
 // Local calendar math uses ISO date keys and UTC arithmetic, never UTC timestamps for "today".
 const DAY = 86400000;
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 export const STORAGE_KEY = 'cisey.4-7.state.v1';
 export const MAX_BACKUP = 2_000_000;
 export function dateKey(date = new Date()) {
@@ -30,11 +30,11 @@ const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const exact = (x, keys) => record(x) && Object.keys(x).length === keys.length && keys.every(k => Object.hasOwn(x, k));
 function demand(ok) { if (!ok) throw new Error('Yedek biçimi veya içindeki kayıtlar geçersiz. Mevcut veriler değiştirilmedi.'); }
 export function validate(input) {
-  demand(exact(input, ['version','weekStart','habits']) && input.version === SCHEMA &&
+  demand(exact(input, ['version','weekStart','habits']) && [1,SCHEMA].includes(input.version) &&
     [0,1].includes(input.weekStart) && Array.isArray(input.habits) && input.habits.length <= 500);
   const ids = new Set();
   const habits = input.habits.map(h => {
-    demand(exact(h, ['id','name','note','created','archived','targets','days']) &&
+    demand(exact(h, ['id','name','note','created','archived','targets','days',...(input.version===SCHEMA?['pauses']:[])]) &&
       typeof h.id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(h.id) && !ids.has(h.id) &&
       goodText(h.name, 80) && goodText(h.note, 120, true) && isDateKey(h.created) && h.created >= '1900-01-01' &&
       typeof h.archived === 'boolean' && Array.isArray(h.targets) && h.targets.length >= 1 &&
@@ -52,7 +52,11 @@ export function validate(input) {
       demand(isDateKey(d) && d >= targets[0].from && d > last);
       last = d; return d;
     });
-    return {id:h.id,name:h.name,note:h.note,created:h.created,archived:h.archived,targets,days};
+    const pauses=input.version===1?[]:h.pauses;
+    demand(Array.isArray(pauses)&&pauses.length<=6000);
+    last='';
+    for(const day of pauses){demand(isDateKey(day)&&day>=addDays(h.created,-6)&&day>last);last=day;}
+    return {id:h.id,name:h.name,note:h.note,created:h.created,archived:h.archived,targets,days,pauses:[...pauses]};
   });
   return {version:SCHEMA,weekStart:input.weekStart,habits};
 }
@@ -73,8 +77,10 @@ export function countWeek(h, start, today = null) {
   const valid = new Set(h.days);
   return weekDates(start).filter(d => valid.has(d) && (today === null || d <= today)).length;
 }
+export function pausedAt(h,start) { return (h.pauses??[]).some(d=>d>=start&&d<=addDays(start,6)); }
 export function weekProgress(h, start, today = null) {
   const target = targetAt(h, start), count = countWeek(h, start, today);
+  if(pausedAt(h,start))return {count,target,remaining:0,achieved:false,paused:true};
   return {count,target,remaining:Math.max(0,target-count),achieved:count>=target};
 }
 export function successfulWeeks(h, startDay, today) {
@@ -86,14 +92,14 @@ export function successfulWeeks(h, startDay, today) {
     counts.set(week,(counts.get(week)||0)+1);
   }
   let successes=0;
-  for (const [week,count] of counts) if (count>=targetAt(h,week)) successes++;
+  for (const [week,count] of counts) if (!pausedAt(h,week)&&count>=targetAt(h,week)) successes++;
   return successes;
 }
 export function addHabit(state, values, today, id) {
   const next = validate(state);
   const name = values.name.trim(), note = values.note.trim();
   demand(!next.habits.some(h => h.id === id) && integer(values.target,1,7) && isDateKey(today));
-  next.habits.push({id,name,note,created:today,archived:false,targets:[{from:weekOf(today,next.weekStart),target:values.target}],days:[]});
+  next.habits.push({id,name,note,created:today,archived:false,targets:[{from:weekOf(today,next.weekStart),target:values.target}],days:[],pauses:[]});
   return validate(next);
 }
 // Target records keep their original dates when the calendar grouping changes.
@@ -146,6 +152,18 @@ export function toggleDay(state, id, day, today) {
   h.days = Array.from(days).sort();
   return validate(next);
 }
+// Store a calendar anchor at the middle of the paused week; regrouping
+// preserves dates and associates the pause with the majority of its original days.
+export function setWeekPaused(state,id,today,paused,expectedStart) {
+  const next=validate(state),h=next.habits.find(h=>h.id===id);
+  demand(h&&!h.archived&&typeof paused==='boolean'&&isDateKey(today)&&today>=h.created&&today>=(h.days.at(-1)??today));
+  const start=weekOf(today,next.weekStart);
+  demand(expectedStart===undefined||expectedStart===start);
+  if(paused===pausedAt(h,start))return next;
+  if(paused)h.pauses.push(addDays(start,3));
+  else h.pauses=h.pauses.filter(d=>d<start||d>addDays(start,6));
+  h.pauses.sort();return validate(next);
+}
 export function archiveHabit(state,id,archived) {
   const next = validate(state), h = next.habits.find(h => h.id === id);
   demand(h && typeof archived === 'boolean'); h.archived = archived;
@@ -154,7 +172,7 @@ export function archiveHabit(state,id,archived) {
 export function changeWeekStart(state,start,allowRegroup=false) {
   // Changing the week start after tracking deliberately recalculates buckets,
   // but only after explicit confirmation. Calendar dates are never changed.
-  demand([0,1].includes(start) && (allowRegroup || state.habits.every(h => h.days.length === 0 && h.targets.length === 1)));
+  demand([0,1].includes(start) && (allowRegroup || state.habits.every(h => h.days.length === 0 && h.targets.length === 1 && !(h.pauses??[]).length)));
   return validate({...state,weekStart:start});
 }
 
@@ -166,7 +184,7 @@ export function widgetProjection(state,today,offset,dark,valid=true) {
     habits:valid?state.habits.filter(h=>!h.archived && h.targets[0].from<=last).map(h=>{
       const p=weekProgress(h,start,today);
       const done=new Set(h.days);
-      return {id:h.id,name:h.name,count:p.count,target:p.target,
+      return {id:h.id,name:h.name,count:p.count,target:p.target,paused:!!p.paused,
         marks:dates.map(d=>d>today?'-':done.has(d)?'1':'0').join('')};
     }):[]};
 }
@@ -212,7 +230,7 @@ export function monthHistory(h,month,today,weekStart) {
   }
   const weeks=[];
   for(let week=first;week<=last;week=historyAdd(week,7))weeks.push(historyWeekProgress(h,week,today,done));
-  const visible=h.archived?marked>0:h.created<=end&&h.created<=today||marked>0;
+  const visible=h.archived?marked>0||weeks.some(w=>w.status==='paused'):h.created<=end&&h.created<=today||marked>0;
   return {start,end,marked,cells,weeks,visible};
 }
 function historyWeekProgress(h,week,today,done) {
@@ -220,6 +238,7 @@ function historyWeekProgress(h,week,today,done) {
   const count=Array.from({length:7},(_,i)=>historyAdd(week,i)).filter(d=>d<=today&&done.has(d)).length;
   let status;
   if(week>today)status='future';
+  else if(pausedAt(h,week))status='paused';
   else if((last<h.created||h.archived)&&count===0)status='untracked';
   else if(count>=target)status='goal';
   else if(h.archived)status='recorded';
@@ -243,6 +262,6 @@ export function annualHistory(h,year,today,weekStart) {
     weeks.push(w);
   }
   const marked=h.days.filter(d=>d>=start&&d<=end&&d<=today).length;
-  const visible=h.archived?marked>0||weeks.some(w=>w.count>0):h.created<=end&&h.created<=today||marked>0;
+  const visible=h.archived?marked>0||weeks.some(w=>w.count>0||w.status==='paused'):h.created<=end&&h.created<=today||marked>0;
   return {start,end,successful,closedSuccessful,closedTracked,current,marked,weeks,visible};
 }

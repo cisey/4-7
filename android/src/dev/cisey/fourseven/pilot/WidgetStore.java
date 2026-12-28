@@ -18,10 +18,10 @@ final class WidgetStore {
     private static final String PROJECTION="widget_projection", CONFIG="widget_config";
     static final int MAX=200_000;
     static final class Habit {
-        final String id,name,marks;final int count,target;
+        final String id,name,marks;final int count,target;final boolean paused;
         Habit(JSONObject value)throws Exception {
             id=value.getString("id");name=value.getString("name");marks=value.getString("marks");
-            count=value.getInt("count");target=value.getInt("target");
+            count=value.getInt("count");target=value.getInt("target");paused=value.optBoolean("paused",false);
             if(!id.matches("[A-Za-z0-9_-]{1,80}")||name.isEmpty()||name.length()>80||
                 !marks.matches("[01-]{7}")||count<0||count>7||target<1||target>7||
                 marks.chars().filter(ch->ch=='1').count()!=count)throw new IllegalArgumentException();

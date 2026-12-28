@@ -75,6 +75,17 @@ def run():
         button("+ Alışkanlık");text("Alışkanlık ekle");back()
         if has("Alışkanlık ekle"):back()
         text("TestHabit")
+        button("TestHabit alışkanlığını düzenle")
+        back() # hide text keyboard so pause control is visible
+        visible_button("Bu haftayı duraklat")
+        tap(find(lambda n:label(n).strip().lower() in {"ok","tamam","confirm"}))
+        text("Bu haftayı sürdür")
+        button("Vazgeç");text("Ⅱ Duraklatıldı");text("1/4",False)
+        shell("am","force-stop",PACKAGE);launch();text("Ⅱ Duraklatıldı")
+        button("TestHabit alışkanlığını düzenle");back();visible_button("Bu haftayı sürdür")
+        tap(find(lambda n:label(n).strip().lower() in {"ok","tamam","confirm"}))
+        text("Bu haftayı duraklat");button("Vazgeç");text("1/4",False)
+        print("PASS actual pause/resume, mark preserved, restart persistence",flush=True)
         visible_button("Ayarlar ve yedek")
         visible_button("Yedeği kaydet")
         # System file picker should list the suggested filename and save button.
@@ -85,8 +96,14 @@ def run():
         assert backups,listing
         filename=backups[-1]
         data=json.loads(shell("cat","/sdcard/Download/"+filename))
-        assert data["version"]==1 and data["habits"][0]["name"]=="TestHabit" and len(data["habits"][0]["days"])==1,data
-        print("PASS real SAF export",flush=True)
+        assert data["version"]==2 and data["habits"][0]["name"]=="TestHabit" and len(data["habits"][0]["days"])==1,data
+        assert data["habits"][0]["pauses"]==[]
+        for _ in range(5):
+            if has("Son yedek:"):break
+            scroll_down()
+        stamp=label(text("Son yedek:",False))
+        assert "Henüz alınmadı" not in stamp,stamp
+        print("PASS real SAF export and successful backup timestamp",flush=True)
         add("SecondHabit");text("SecondHabit")
         # Settings may be open or closed after rebuild; expand only if needed.
         if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
