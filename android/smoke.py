@@ -50,7 +50,7 @@ def add(name):
     shell("input","text",name)
     back()
     button("Kaydet")
-    text(name)
+    visible_text(name)
     assert not has("Alışkanlık ekle"),"Editor did not close after saving name"
 def has(value): return any(value in label(n) for n in dump().iter("node"))
 def scroll_down():

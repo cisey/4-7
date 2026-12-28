@@ -11,20 +11,30 @@ def app():shell("am","start","-W","-n",APP)
 def assert_widget(label_text):
     return find(lambda n:label_text in label(n))
 def row_count(name):
-    return sum(n.attrib.get("text")==name and re.search(r"\[\d+,\d+\]\[\d+,\d+\]",n.attrib.get("bounds","")) is not None for n in dump().iter("node"))
+    total=0
+    for n in dump().iter("node"):
+        b=list(map(int,re.findall(r"-?\d+",n.attrib.get("bounds",""))))
+        if n.attrib.get("text")==name and len(b)==4 and b[2]>b[0] and b[3]>b[1]:total+=1
+    return total
+def wait_counts(expected):
+    for _ in range(5):
+        actual={name:row_count(name) for name in expected}
+        if actual==expected:return
+        time.sleep(1)
+    raise AssertionError((expected,actual))
 def host_width(width,height):
     shell("wm","size",f"{width}x{height}");time.sleep(1);host()
 try:
     app();text("TestHabit")
     add("WidgetSecond");add("WidgetThird")
     host();assert_widget("TestHabit");assert_widget("1/4");assert_widget("WidgetSecond");assert_widget("WidgetThird")
-    assert row_count("TestHabit")==2 and row_count("WidgetThird")==2
+    wait_counts({"TestHabit":2,"WidgetThird":2,"WidgetSecond":2})
     screenshot("05-three-rows-320")
     # Configure host 2 to one explicit selection, host 1 stays automatic 3.
     button("Configure widget 2");text("Widget için alışkanlıklar")
     button("WidgetSecond");button("Seçimi kaydet")
     assert_widget("WidgetSecond");assert_widget("TestHabit")
-    assert row_count("TestHabit")==1 and row_count("WidgetThird")==1 and row_count("WidgetSecond")==2
+    wait_counts({"TestHabit":1,"WidgetThird":1,"WidgetSecond":2})
     screenshot("06-independent")
     # Actual host in a wider device viewport; restore original override precisely.
     size=shell("wm","size")
