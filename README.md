@@ -4,7 +4,7 @@
 
 4/7, küçük alışkanlıkları günlük kusursuzluk baskısından çıkarıp haftalık devamlılığa odaklayan, ücretsiz bir kişisel takip aracı fikridir.
 
-> **Proje durumu:** Fikir ve planlama aşaması. Henüz yayımlanmış uygulama, APK veya çevrimiçi hizmet yok.
+> **Proje durumu:** İlk PWA pilotunun GitHub Pages yayını onaylandı. Kaynak kodu MIT lisanslı; gerçek Android cihazında kurulum ve kabul testi ayrıca bekliyor. APK değildir.
 
 ## Temel yöntem
 
@@ -24,7 +24,7 @@ Haftada dört gün, 52 hafta boyunca tutturulursa yaklaşık 208 tekrar eder. Bu
 - Kısıtlayıcı günlük seri yerine haftalık hedef ve geçmiş; başaramadığı haftada suçlayıcı bir dil yok.
 - İlk sürüm hedefi küçük tutulur; widget ve platform seçimi ayrı değerlendirilir.
 
-## Tasarlanan ilk sürüm
+## İlk pilotun özellikleri
 
 | Özellik | Yaklaşım |
 | --- | --- |
@@ -43,10 +43,24 @@ Bu fikir Burak Tamaç'ın **[4/7 yöntemi ile atomik alışkanlıklara tutunmak]
 
 Bu bağımsız proje, yazıda anlatılan yöntemi Android odaklı bir deneyime dönüştürmeyi araştırmaktadır. Kaynak yazının metni, görselleri veya Scriptable kodu bu depoya kopyalanmamıştır. Bu proje kaynak yazarın resmî uygulaması değildir; üçüncü taraf materyallerin hakları kendi sahiplerine aittir.
 
+## Yerel pilotu çalıştırmak
+
+Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http://localhost:8080/` adresini aç. HTTPS veya localhost gerekir; ilk başarılı yükleme çevrimdışı kurulumu hazırlar. Tarayıcı üzerinden ana ekrana eklenebilir; gerçek Android cihaz kurulumu ayrıca sınanmalıdır.
+
+- Varsayılan 4/7, günler seçilebilir; ilk haftanın önceki günleri de işaretlenebilir. Gelecek tarihler kapalıdır.
+- Başka hafta seç, tarihlerini düzenle. Hedef düzenlemesi sonraki hafta işler. Hafta başlangıcı farklı seçilirse geçmiş başarıların yeniden hesaplanması için açık onay gerekir.
+- JSON yedek bu cihaza aittir, yüklemeden önce mevcut kayıtları indir. Arşiv, tarihleri saklar ve geri alınabilir.
+- Hesap, sunucu, harici ağ isteği veya takip yok. Tarayıcı depolaması temizlenirse yedek gerekir.
+
+## Lisans
+
+Özgün uygulama kodu ve kendi varlıkları [MIT lisansı](LICENSE) kapsamındadır (© 2026 Cihan Kahveci). Bu lisans üçüncü tarafın yazısını, kodunu veya materyallerini kapsamaz; bunlar depoya kopyalanmamıştır.
+
 ## Belgeler
 
 - [Yol haritası ve teknik kararlar](docs/ROADMAP.md)
+- [Kısa araştırma ve kaynaklar](docs/RESEARCH.md)
 
 ---
 
-**English summary:** 4/7 is a concept for a small, offline-first habit tracker. Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. No app has been released yet.
+**English summary:** 4/7 is a concept for a small, offline-first habit tracker. Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. The MIT-licensed first PWA pilot is approved for GitHub Pages; physical Android installation and device acceptance are still pending.

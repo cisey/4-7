@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f5f1">
+<meta name="description" content="Her hafta sana uyan dört günde küçük alışkanlıklarını gerçekleştir.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>4/7 · Alışkanlıklar</title>
+</head>
+<body>
+<main class="page">
+  <header class="top">
+    <div class="identity"><span class="logo" aria-hidden="true">4/7</span><div><h1>Alışkanlıklar</h1><p>Her gün değil, haftanın çoğunda.</p></div></div>
+    <button class="theme" id="theme" type="button" aria-label="Koyu temaya geç" aria-pressed="false">Koyu</button>
+  </header>
+
+  <div class="week-toolbar">
+    <button type="button" id="previous" aria-label="Önceki hafta">‹</button>
+    <div class="week-date"><h2 id="week-title">Bu hafta</h2><p id="week-range"></p></div>
+    <button type="button" id="next" aria-label="Sonraki hafta">›</button>
+  </div>
+  <div class="list-heading">
+    <p id="summary" role="status" aria-live="polite"></p>
+    <button class="secondary" id="today" type="button" hidden>Bu hafta</button>
+    <button id="add" class="primary" type="button">+ Alışkanlık</button>
+  </div>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <p id="error" class="error" role="alert" hidden></p>
+  <section id="habits" aria-label="Haftalık alışkanlıklar" class="habits"></section>
+  <details id="archive" class="panel" hidden>
+    <summary>Arşivlenen alışkanlıklar <span id="archive-count"></span></summary>
+    <div id="archived-habits" class="archived"></div>
+  </details>
+
+  <details id="settings" class="panel">
+    <summary>Ayarlar ve yedek</summary>
+    <div class="settings-content">
+      <label for="week-start">Haftanın ilk günü</label>
+      <select id="week-start"><option value="1">Pazartesi</option><option value="0">Pazar</option></select>
+      <p id="week-info" class="muted small">Daha sonra değiştirirsen haftalık geçmiş yeniden hesaplanır; önce onay istenir.</p>
+      <div class="actions">
+        <button id="export" type="button">Yedeği indir</button>
+        <button id="import" type="button">Yedekten yükle</button>
+      </div>
+      <input id="backup-file" type="file" accept=".json,application/json" hidden>
+      <p class="muted small">Verilerin yalnızca bu tarayıcıda. Tarayıcı verilerini silmek kayıtları kaldırır. Telefon değiştirirken JSON yedeğini sakla.</p>
+    </div>
+  </details>
+  <footer><span>4/7 · Pilot</span><a href="https://btamac.substack.com/p/47-yontemi-ile-atomik-alskanlklara" target="_blank" rel="noopener noreferrer">Yöntemin kaynağı ↗</a></footer>
+</main>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form id="habit-form">
+    <h2 id="editor-title">Alışkanlık ekle</h2>
+    <label for="habit-name">Alışkanlık</label>
+    <input id="habit-name" name="name" type="text" maxlength="80" required autocomplete="off" placeholder="Ör. Arapça çalış">
+    <label for="habit-note">Kısa not <span class="muted">(isteğe bağlı)</span></label>
+    <input id="habit-note" name="note" type="text" maxlength="120" autocomplete="off" placeholder="Ör. 15 dakika">
+    <label for="habit-target">Haftada kaç gün?</label>
+    <select id="habit-target" name="target">
+      <option value="1">1 gün</option><option value="2">2 gün</option><option value="3">3 gün</option><option value="4" selected>4 gün</option><option value="5">5 gün</option><option value="6">6 gün</option><option value="7">7 gün</option>
+    </select>
+    <p id="target-info" class="small muted" hidden>Hedef değişikliği bir sonraki haftadan itibaren geçerli.</p>
+    <p id="editor-error" class="error" role="alert" hidden></p>
+    <div class="actions dialog-actions">
+      <button class="danger" id="archive-button" type="button" hidden>Arşivle</button>
+      <button id="cancel" type="button">Vazgeç</button>
+      <button class="primary" type="submit">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+<noscript><p>4/7'yi kullanmak için tarayıcıda JavaScript açık olmalı.</p></noscript>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
