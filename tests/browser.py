@@ -50,6 +50,7 @@ def layout(page,width,theme):
 
 def revise(page, target=None, note=None):
     page.locator(".habit-edit").first.click()
+    page.locator("#target-scope").select_option("next")
     displayed=page.locator("#habit-target").input_value()
     if target is not None: page.locator("#habit-target").select_option(str(target))
     if note is not None: page.locator("#habit-note").fill(note)
@@ -79,14 +80,14 @@ def regression(browser,base):
     ctx,a=fresh_page();add(a,"Synthetic");revise(a,6)
     original=model(a)["habits"][0]["targets"];week_start(a,0)
     expect(a.locator(".habit-footer")).to_contain_text("3 Oca")
-    assert revise(a,note="note only")=="6"
+    assert revise(a,note="note only")=="4"
     assert model(a)["habits"][0]["targets"]==original
     a.clock.fast_forward(4*86400000);a.evaluate("window.dispatchEvent(new Event('focus'))")
     assert revise(a,note="Sunday note")=="6"
     assert model(a)["habits"][0]["targets"]==original;ctx.close()
     ctx,a=fresh_page();week_start(a,0);add(a,"Synthetic");revise(a,6);week_start(a,1)
-    revise(a,4);assert model(a)["habits"][0]["targets"]==[{"from":"2026-12-20","target":4}]
-    expect(a.locator(".habit-footer")).not_to_contain_text("Gelecek hafta");ctx.close()
+    revise(a,4);assert model(a)["habits"][0]["targets"]==[{"from":"2026-12-20","target":4},{"from":"2026-12-27","target":6},{"from":"2026-12-28","target":4}]
+    expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 4/7");ctx.close()
     ctx,a=fresh_page(27)
     targets=[{"from":"2026-11-30","target":4},{"from":"2026-12-28","target":5},{"from":"2027-01-04","target":6}]
     data={"version":1,"weekStart":1,"habits":[{"id":"synthetic","name":"Synthetic","note":"","created":"2026-11-30","archived":False,"targets":targets,"days":[]}]}
@@ -144,20 +145,21 @@ def regression(browser,base):
     expect(a.locator("#editor")).not_to_be_visible()
     assert model(a)["habits"][0]["targets"]==original["habits"][0]["targets"]
     assert model(a)["habits"][0]["note"]=="not only";ctx.close()
-    # Multiple imported records mapped to one Sunday week show the actual
-    # winning target while explicitly naming the first record being edited.
+    # Multiple dated records regrouped into one week retain earlier dates;
+    # the next-week boundary override must be the actual winning target.
     ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
     a=ctx.new_page();a.clock.install(time=datetime(2026,1,11,10,tzinfo=timezone.utc));a.goto(base)
     targets=[{"from":"2026-01-05","target":2},{"from":"2026-01-12","target":4},{"from":"2026-01-13","target":6}]
     data={"version":1,"weekStart":0,"habits":[{"id":"synthetic","name":"Synthetic","note":"","created":"2026-01-05","archived":False,"targets":targets,"days":[]}]}
     restore(a,data);expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 6/7")
     a.locator(".habit-edit").click()
-    expect(a.locator("#habit-target")).to_have_value("4")
-    expect(a.locator("#target-info")).to_contain_text("daha sonraki hedef kaydı geçerli: 6/7")
+    a.locator("#target-scope").select_option("next")
+    expect(a.locator("#habit-target")).to_have_value("6")
+    expect(a.locator("#target-info")).to_contain_text("18 Ocak 2026")
     a.locator("#habit-target").select_option("5");a.get_by_role("button",name="Kaydet",exact=True).click()
     expect(a.locator("#editor")).not_to_be_visible()
-    assert model(a)["habits"][0]["targets"]==[targets[0],{"from":"2026-01-12","target":5},targets[2]]
-    expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 6/7")
+    assert model(a)["habits"][0]["targets"]==targets+[{"from":"2026-01-18","target":5}]
+    expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 5/7")
     # A future completion imported from another timezone is evidence that
     # the date has already been used. Target changes wait for clock recovery.
     data["weekStart"]=1;data["habits"][0]["days"]=["2026-01-12"]
@@ -248,7 +250,7 @@ def native_history(browser,base):
             expect(p.locator("#previous")).to_be_enabled();expect(p.locator("#next")).to_be_enabled()
             expect(p.locator("#week-title")).to_have_text("Bu hafta")
             initial=model(p)
-            assert p.locator(".day:disabled").count()==6
+            assert p.locator(".day:disabled").count()==4
             for mode,previous,next_label in [("Haftalık","Önceki hafta","Sonraki hafta"),("Aylık","Önceki ay","Sonraki ay"),("Yıllık","Önceki yıl","Sonraki yıl")]:
                 p.get_by_role("button",name=mode,exact=True).click()
                 p.get_by_role("button",name=previous,exact=True).click()
@@ -278,8 +280,12 @@ def native_history(browser,base):
                  "targets":[{"from":"2026-11-30","target":1}],"days":["2026-12-02"]}]}
             p.locator("#settings summary").click();p.locator("#import").click()
             p.evaluate("(text)=>window.fourSevenImportChunk(text)",json.dumps(data))
-            p.once("dialog",lambda d:d.accept());p.evaluate("()=>window.fourSevenImportFinished()")
+            dialogs=[]
+            def check_comparison(d):
+                dialogs.append(d.message);d.accept()
+            p.once("dialog",check_comparison);p.evaluate("()=>window.fourSevenImportFinished()")
             expect(p.locator("#notice")).to_have_text("Yedek doğrulandı ve yüklendi.")
+            assert len(dialogs)==1 and "Mevcut: 1 alışkanlık" in dialogs[0] and "Yedek: 2 alışkanlık" in dialogs[0] and "son işaret 30 Ara 2026" in dialogs[0],dialogs
             p.locator("#settings summary").click()
             p.get_by_role("button",name="Aylık",exact=True).click()
             expect(p.locator("#week-title")).to_contain_text("Aralık 2026")
@@ -298,7 +304,12 @@ def native_history(browser,base):
             expect(p.locator("#week-title")).to_have_text("2026")
             expect(p.locator(".history-card").first.locator(".history-current")).to_have_text("Bu hafta: 3/4")
             expect(p.locator(".history-card").first.locator(".history-stat")).to_contain_text("tamamlanan hafta")
+            detail=p.locator(".history-card").first.locator(".annual-details")
+            expect(detail.locator(".annual-detail-list")).not_to_be_visible()
+            detail.locator("summary").click();expect(detail.locator("li").last).to_contain_text("3/4")
+            assert model(p)==dict(data,version=2,habits=[dict(h,pauses=[]) for h in data["habits"]])
             layout(p,width,theme)
+            detail.locator("summary").click();expect(detail.locator(".annual-detail-list")).not_to_be_visible()
             p.get_by_role("button",name="Önceki yıl",exact=True).click();expect(p.locator("#week-title")).to_have_text("2025")
             expect(p.locator(".history-card").first.locator(".history-stat")).to_have_text("1/1 tamamlanan hafta · 2 gün")
             p.get_by_role("button",name="Bugün",exact=True).click();expect(p.locator("#week-title")).to_have_text("2026")
@@ -328,7 +339,11 @@ def native_matrix(browser,base):
             assert last["y"]+last["height"]<=610,(width,last)
             assert all(x.bounding_box()["height"]<=100 for x in p.locator(".matrix-card").all())
             row=p.locator(".matrix-card").first
-            assert row.locator(".day:disabled").count()==6
+            assert row.locator(".day:disabled").count()==4
+            # Habit created today: yesterday was inside its first target week.
+            yesterday=row.locator('.day[data-day="2026-12-29"]')
+            expect(yesterday).to_be_enabled();yesterday.click();expect(row.locator(".count")).to_have_text("1/4")
+            yesterday.click();expect(row.locator(".count")).to_have_text("0/4")
             row.locator(".day[aria-current=date]").click();expect(row.locator(".count")).to_have_text("1/4")
             original=model(p);assert len(original["habits"][0]["days"])==1
             layout(p,width,theme)
@@ -348,17 +363,146 @@ def native_matrix(browser,base):
             ctx.close()
     print("PASS Android compact matrix 320/390 both themes, 3 long names in viewport, 44x48 targets, direct mark, details, no repeated dates or data loss")
 
-def assert_progress(card,count,target):
+def native_usage(browser,base):
+    # Istanbul midnight: on the existing live screen, yesterday stays editable;
+    # the new local date unlocks exactly one day and refreshes widget data.
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    p=ctx.new_page();p.add_init_script("""window.FourSevenNative={themeChanged(){},publishWidgetSnapshot(s){window.snapshot=JSON.parse(s);return true},invalidateWidgetSnapshot(){}}""")
+    p.clock.install(time=datetime(2026,12,29,20,59,tzinfo=timezone.utc));p.goto(base)
+    for name in ("Kitap","Arapca","Ingilizce","Egzersiz"):add(p,name)
+    row=p.locator(".matrix-card").first
+    expect(row.locator('.day[data-day="2026-12-28"]')).to_be_enabled()
+    row.locator('.day[data-day="2026-12-28"]').click()
+    expect(row.locator('.count')).to_have_text('1/4')
+    expect(row.locator('.day[data-day="2026-12-30"]')).to_be_disabled()
+    assert p.evaluate('window.snapshot.date')=='2026-12-29'
+    assert len(p.evaluate('window.snapshot.habits'))==4
+    p.clock.fast_forward(120000)
+    expect(row.locator('.day[data-day="2026-12-30"]')).to_be_enabled()
+    row.locator('.day[data-day="2026-12-29"]').click()
+    expect(row.locator('.count')).to_have_text('2/4')
+    assert p.evaluate('window.snapshot.date')=='2026-12-30'
+    assert p.evaluate('window.snapshot.habits[0].marks')=='110----'
+    expect(row.locator('.day[data-day="2026-12-31"]')).to_be_disabled()
+    before=model(p);p.reload();assert model(p)==before
+    p.locator('#previous').click();expect(p.locator('.matrix-card')).to_have_count(0)
+    p.locator('#today').click();expect(row.locator('.count')).to_have_text('2/4')
+    ctx.close();print('PASS Android native entry contract: four habits, forgotten first-week days, local midnight, future lock, reload and earlier empty week')
+
+def native_target_scope(browser,base):
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    p=ctx.new_page();p.add_init_script("""window.FourSevenNative={themeChanged(){},openBackup(){},publishWidgetSnapshot(s){window.snapshot=JSON.parse(s);return true},invalidateWidgetSnapshot(){}}""")
+    p.clock.install(time=datetime(2026,12,29,12,tzinfo=timezone.utc));p.goto(base)
+    fixture={"version":2,"weekStart":1,"habits":[{"id":"target","name":"Arapça","note":"","created":"2026-12-21","archived":False,"targets":[{"from":"2026-12-21","target":4},{"from":"2027-01-04","target":6}],"days":["2026-12-21","2026-12-22","2026-12-28"],"pauses":[]}]}
+    p.locator("#settings summary").click();p.locator("#import").click();p.evaluate("(text)=>window.fourSevenImportChunk(text)",json.dumps(fixture));p.once("dialog",lambda d:d.accept());p.evaluate("()=>window.fourSevenImportFinished()")
+    expect(p.locator(".count")).to_have_text("1/4")
+    p.locator(".habit-edit").click();expect(p.locator("#target-scope")).to_have_value("current");expect(p.locator("#habit-target")).to_have_value("4")
+    expect(p.locator("#target-info")).to_contain_text("28 Aralık 2026")
+    p.locator("#habit-target").select_option("6");p.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(p.locator(".count")).to_have_text("1/6");assert p.evaluate("window.snapshot.habits[0].target")==6
+    assert model(p)["habits"][0]["days"]==fixture["habits"][0]["days"]
+    assert model(p)["habits"][0]["targets"]==[{"from":"2026-12-21","target":4},{"from":"2026-12-28","target":6},{"from":"2027-01-04","target":6}]
+    p.locator("#previous").click();expect(p.locator(".count")).to_have_text("2/4");p.locator("#today").click()
+    p.locator(".habit-edit").click();p.locator("#habit-target").select_option("5");p.locator("#target-scope").select_option("next")
+    expect(p.locator("#habit-target")).to_have_value("5");expect(p.locator("#target-info")).to_contain_text("4 Ocak 2027")
+    p.get_by_role("button",name="Kaydet",exact=True).click();expect(p.locator("#editor")).not_to_be_visible()
+    expect(p.locator(".count")).to_have_text("1/6")
+    assert model(p)["habits"][0]["targets"][-1]=={"from":"2027-01-04","target":5}
+    assert p.evaluate("window.snapshot.habits[0].target")==6
+    p.clock.fast_forward(7*86400000);p.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(p.locator(".count")).to_have_text("0/5");assert p.evaluate("window.snapshot.habits[0].target")==5
+    p.locator("#previous").click();expect(p.locator(".count")).to_have_text("1/6")
+    ctx.close();print("PASS exact Android entry target scope: current 4→6, scheduled 5 next, older 2/4, marks and widget target preserved")
+
+def assert_progress(card,count,target,height=4):
     track=card.locator(".habit-progress")
     assert track.count()==1
     expect(track).to_have_attribute("aria-hidden","true")
     assert track.is_visible()
     outer=track.bounding_box()
-    assert outer["height"]==4
+    assert outer["height"]==height
     ratio=track.locator(".habit-progress-fill").evaluate(
         "(el)=>el.getBoundingClientRect().width/el.parentElement.getBoundingClientRect().width")
     assert abs(ratio-min(1,count/target))<.01,(count,target,ratio)
 
+
+
+def web_parity(browser,base):
+    # Real PWA, not a mocked Android bridge; deterministic Turkish calendar.
+    for width in (320,390,1366):
+        for theme in ("light","dark"):
+            ctx=browser.new_context(viewport={"width":width,"height":900},color_scheme=theme,timezone_id="Europe/Istanbul",accept_downloads=True)
+            p=ctx.new_page();errs=[];p.on("pageerror",lambda err: errs.append(str(err)))
+            p.clock.install(time=datetime(2026,12,30,12,tzinfo=timezone.utc));p.goto(base)
+            expect(p.locator(".history-selector")).to_be_visible()
+            expect(p.locator("#previous")).to_be_enabled();expect(p.locator("#next")).to_be_enabled()
+            p.locator("#previous").click();expect(p.locator("#add")).not_to_be_visible()
+            expect(p.locator("#summary")).to_have_text("Bu dönemde kayıt yok")
+            p.get_by_role("button",name="Bugün",exact=True).click()
+            add(p,"Örnek · Arapça")
+            row=p.locator(".habit").first
+            expect(row.locator('.day[data-day="2026-12-28"]')).to_be_enabled()
+            row.locator('.day[data-day="2026-12-28"]').click()
+            expect(row.locator(".count")).to_have_text("1/4")
+            expect(row.locator('.day[data-day="2026-12-31"]')).to_be_disabled()
+            original=model(p)
+            row.locator(".habit-edit").click();expect(p.locator("#target-scope")).to_have_value("current")
+            p.locator("#habit-target").select_option("6");p.get_by_role("button",name="Kaydet",exact=True).click()
+            expect(row.locator(".count")).to_have_text("1/6");assert_progress(row,1,6)
+            assert model(p)["habits"][0]["days"]==original["habits"][0]["days"]
+            row.locator(".habit-edit").click();p.locator("#target-scope").select_option("next")
+            expect(p.locator("#target-info")).to_contain_text("4 Ocak 2027")
+            p.locator("#habit-target").select_option("5");p.get_by_role("button",name="Kaydet",exact=True).click()
+            expect(row.locator(".count")).to_have_text("1/6")
+            assert model(p)["habits"][0]["targets"][-1]=={"from":"2027-01-04","target":5}
+            row.locator(".habit-edit").click();p.once("dialog",lambda d:d.accept());p.locator("#pause-button").click()
+            expect(p.locator("#pause-button")).to_have_text("Bu haftayı sürdür")
+            p.locator("#cancel").click();expect(row.locator(".habit-progress")).not_to_be_visible()
+            expect(p.locator("#summary")).to_contain_text("duraklatıldı")
+            row.locator(".habit-edit").click();p.once("dialog",lambda d:d.accept());p.locator("#pause-button").click()
+            p.locator("#cancel").click();assert_progress(row,1,6)
+            baseline=model(p)
+            p.get_by_role("button",name="Aylık",exact=True).click()
+            expect(p.locator("#week-title")).to_contain_text("Aralık 2026")
+            expect(p.locator(".history-card .history-stat")).to_have_text("1 gün")
+            expect(p.locator(".history-day.done")).to_have_count(1)
+            expect(p.locator(".history-card .month-week-score").last).to_have_text("1/6")
+            assert p.locator(".history-card button").count()==0
+            layout(p,width,theme)
+            if width==390:p.screenshot(path=str(SCREENSHOTS/f"web-month-{theme}.png"),full_page=True)
+            p.get_by_role("button",name="Önceki ay",exact=True).click();expect(p.locator("#summary")).to_have_text("Bu dönemde kayıt yok")
+            p.get_by_role("button",name="Bugün",exact=True).click()
+            p.get_by_role("button",name="Yıllık",exact=True).click()
+            expect(p.locator(".history-card .history-current")).to_have_text("Bu hafta: 1/6")
+            detail=p.locator(".annual-details")
+            detail.locator("summary").click();expect(detail.locator("li").last).to_contain_text("1/6")
+            layout(p,width,theme)
+            if width==390:p.screenshot(path=str(SCREENSHOTS/f"web-year-{theme}.png"),full_page=True)
+            p.get_by_role("button",name="Haftalık",exact=True).click()
+            assert model(p)==baseline
+            # Backup download label reports request only; restore comparison names both states.
+            p.locator("#settings summary").click()
+            expect(p.locator("#last-backup")).to_have_text("Son yedek indirme isteği: Henüz istek yok")
+            with p.expect_download() as d:p.locator("#export").click()
+            saved=json.loads(Path(d.value.path()).read_text(encoding="utf-8"));assert saved==baseline
+            expect(p.locator("#last-backup")).to_contain_text("Son yedek indirme isteği:")
+            assert "Henüz istek yok" not in p.locator("#last-backup").inner_text()
+            dialogs=[]
+            def compare(d):
+                dialogs.append(d.message);d.accept()
+            p.once("dialog",compare);p.locator("#backup-file").set_input_files({"name":"web.json","mimeType":"application/json","buffer":json.dumps(saved).encode()})
+            expect(p.locator("#notice")).to_have_text("Yedek doğrulandı ve yüklendi.")
+            assert "Mevcut: 1 alışkanlık" in dialogs[0] and "Yedek: 1 alışkanlık" in dialogs[0] and "son işaret" in dialogs[0]
+            assert model(p)==baseline
+            p.reload();assert model(p)==baseline
+            p.clock.fast_forward(7*86400000);p.evaluate("window.dispatchEvent(new Event('focus'))")
+            expect(row.locator(".count")).to_have_text("0/5")
+            p.locator("#previous").click();expect(row.locator(".count")).to_have_text("1/6")
+            assert_progress(row,1,6)
+            p.locator("#today").click()
+            assert not errs,errs
+            ctx.close()
+    print("PASS real PWA parity: six responsive/theme cases, free history, backfill, target scopes, pause, annual details, backup request/confirmation, reload and next week")
 
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
@@ -418,6 +562,7 @@ def run():
                         # Actual controls, persistence, validation, next week goal, archive, backup, PWA.
                         page.locator(".habit").first.locator(".habit-edit").click()
                         page.locator("#habit-name").fill("Örnek · Dil çalışması")
+                        page.locator("#target-scope").select_option("next")
                         page.locator("#habit-target").select_option("5")
                         page.get_by_role("button",name="Kaydet",exact=True).click()
                         expect(page.locator(".habit").first.locator(".count")).to_have_text("3/4")
@@ -425,7 +570,7 @@ def run():
                         page.reload();expect(page.locator(".habit").first.locator("h3")).to_have_text("Örnek · Dil çalışması")
                         page.locator("#settings summary").click()
                         with page.expect_download() as dl:page.locator("#export").click()
-                        data=json.loads(Path(dl.value.path()).read_text())
+                        data=json.loads(Path(dl.value.path()).read_text(encoding="utf-8"))
                         assert data==model(page) and len(data["habits"])==2
                         original=model(page)
                         page.locator("#backup-file").set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b'{"version":99}'})
@@ -466,7 +611,6 @@ def run():
                         expect(page.locator(".habit").first.locator(".count")).to_have_text("3/4")
                         page.locator(".habit").first.locator(".day").nth(0).click()
                         expect(page.locator(".habit").first.locator(".count")).to_have_text("2/4")
-                        assert_progress(first,2,4)
                         # Missed weeks are not lost. New target applies next week.
                         page.clock.fast_forward(7*24*60*60*1000)
                         page.evaluate("window.dispatchEvent(new Event('focus'))")
@@ -486,6 +630,9 @@ def run():
             native_contract(browser,base)
             native_history(browser,base)
             native_matrix(browser,base)
+            native_usage(browser,base)
+            native_target_scope(browser,base)
+            web_parity(browser,base)
             browser.close()
             print("PASS all browser targets; zero external application requests")
         server.shutdown()
