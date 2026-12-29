@@ -32,14 +32,27 @@ try:
     screenshot("05-three-rows-320")
     # Configure host 2 to one explicit selection, host 1 stays automatic 3.
     button("Configure widget 2");text("Widget için alışkanlıklar")
-    button("WidgetSecond");button("Seçimi kaydet")
+    button("Mercan tema");button("WidgetSecond");button("Seçimi kaydet")
     assert_widget("WidgetSecond");assert_widget("TestHabit")
     wait_counts({"TestHabit":1,"WidgetThird":1,"WidgetSecond":2})
-    screenshot("06-independent")
+    screenshot("06-independent-coral")
+    # Reopen widget 2 configuration: saved theme is checked, widget 1 remains default.
+    button("Configure widget 2");text("Widget için alışkanlıklar")
+    coral=find(lambda n:label(n)=="Mercan tema")
+    assert coral.attrib.get("checked")=="true",coral.attrib
+    button("Seçimi kaydet")
+    button("Configure widget 1");text("Widget için alışkanlıklar")
+    coral=find(lambda n:label(n)=="Mercan tema")
+    assert coral.attrib.get("checked")=="false",coral.attrib
+    button("Mercan tema");button("İlk 3 aktif alışkanlık")
+    wait_counts({"TestHabit":1,"WidgetThird":1,"WidgetSecond":2})
+    assert_widget("Pt");assert_widget("Pe");assert_widget("Ct")
+    screenshot("06-coral-three-rows-320")
+    print("PASS per-widget coral theme persistence and isolation",flush=True)
     # Actual host in a wider device viewport; restore original override precisely.
     size=shell("wm","size")
     override=re.search(r"Override size: (\d+x\d+)",size)
-    host_width(390,780);assert_widget("WidgetThird");screenshot("07-three-rows-390")
+    host_width(390,780);assert_widget("WidgetThird");screenshot("07-coral-three-rows-390")
     shell("wm","size",override.group(1) if override else "reset");time.sleep(1);host()
     print("PASS actual 320/390 AppWidgetHost three rows and independent single selection",flush=True)
     # Tap selected widget row, no marking; row-specific focus.

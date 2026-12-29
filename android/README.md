@@ -32,3 +32,7 @@ Android hafta, ay ve yıl okları ilk kayıt veya bugün ile sınırlı değildi
 
 ## Kompakt haftalık matris (0.6)
 Android haftalık ekranında gün/tarih başlıkları bir kez gösterilir. Alışkanlık adı ve gerçekleşen/hedef sayısı üst satırda, yedi en az 44×48 CSS piksel dokunma alanı alt satırda; işaretler doğrudan gün hücresinden değiştirilir. Ad veya ok ile düzenleme açılır; not, seçili/önceki/gelecek hedef, kalan gün, başarılı hafta, duraklatma ve arşiv ayrıntıda korunur. Uzun adlar tam erişilebilir etikete sahiptir. Widget kısa adlar için daha dar isim sütunu, yuvarlak ayrık hücreler, açık gelecek günler ve Android 12+ ana ekran alanına göre satır yüksekliği kullanır. Yetersiz yükseklikte görünmeyen seçimi +N ile bildirir; normal 3 satırlı alan korunur. Widget salt okunurdur, satır ilgili alışkanlığı açar.
+
+## 0.7 Mercan widget teması (aday)
+
+Widget yapılandırmasında isteğe bağlı **Mercan tema** seçeneği: antrasit zemin, yuvarlak gün kutuları, hedefe ulaşınca kırık beyaz; ilerleme için mercan. Tema her widget için ayrı saklanır, mevcut açık/koyu görünüm ve alışkanlık verileri değişmez. Widget yine yalnız görüntüler; gün işaretleme uygulamada yapılır. 0.7 adayının telefon kabulü ve yayını beklenir.

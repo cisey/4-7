@@ -20,6 +20,7 @@ public final class WidgetConfigActivity extends Activity {
     private final List<String> ids=new ArrayList<>();
     private final List<CheckBox> checks=new ArrayList<>();
     private Button save;
+    private CheckBox coral;
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
         setResult(RESULT_CANCELED);
@@ -32,6 +33,10 @@ public final class WidgetConfigActivity extends Activity {
         scroll.addView(list);setContentView(scroll);
         TextView title=new TextView(this);title.setText("Widget için alışkanlıklar");title.setTextSize(22);list.addView(title);
         TextView note=new TextView(this);note.setText("En fazla 3 alışkanlık seç.");list.addView(note);
+        coral=new CheckBox(this);coral.setText("Mercan tema");
+        coral.setChecked(WidgetStore.coral(this,widgetId));
+        coral.setMinHeight((int)(44*getResources().getDisplayMetrics().density+.5f));
+        list.addView(coral);
         Button auto=new Button(this);auto.setAllCaps(false);auto.setText("İlk 3 aktif alışkanlık");auto.setOnClickListener(v->finishSelection(new ArrayList<>()));list.addView(auto);
         WidgetStore.Snapshot s=WidgetStore.read(this);
         List<String> selected=WidgetStore.selected(this,widgetId);
@@ -59,7 +64,7 @@ public final class WidgetConfigActivity extends Activity {
         if(save!=null)save.setEnabled(n>0);
     }
     private void finishSelection(List<String> selection){
-        WidgetStore.select(this,widgetId,selection);
+        WidgetStore.select(this,widgetId,selection,coral.isChecked());
         HabitWidget.update(this,AppWidgetManager.getInstance(this),widgetId);
         setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,widgetId));finish();
     }

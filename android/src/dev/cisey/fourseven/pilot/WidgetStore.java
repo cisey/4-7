@@ -76,8 +76,9 @@ final class WidgetStore {
         for(String id:raw.split(","))if(result.size()<3&&id.matches("[A-Za-z0-9_-]{1,80}")&&!result.contains(id))result.add(id);
         return result;
     }
-    static void select(Context c,int widgetId,List<String> ids){
-        config(c).edit().putString("id_"+widgetId,android.text.TextUtils.join(",",ids)).apply();
+    static boolean coral(Context c,int widgetId){return config(c).getBoolean("coral_"+widgetId,false);}
+    static void select(Context c,int widgetId,List<String> ids,boolean coral){
+        config(c).edit().putString("id_"+widgetId,android.text.TextUtils.join(",",ids)).putBoolean("coral_"+widgetId,coral).apply();
     }
-    static void remove(Context c,int widgetId){config(c).edit().remove("id_"+widgetId).apply();}
+    static void remove(Context c,int widgetId){config(c).edit().remove("id_"+widgetId).remove("coral_"+widgetId).apply();}
 }
