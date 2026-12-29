@@ -348,6 +348,18 @@ def native_matrix(browser,base):
             ctx.close()
     print("PASS Android compact matrix 320/390 both themes, 3 long names in viewport, 44x48 targets, direct mark, details, no repeated dates or data loss")
 
+def assert_progress(card,count,target):
+    track=card.locator(".habit-progress")
+    assert track.count()==1
+    expect(track).to_have_attribute("aria-hidden","true")
+    assert track.is_visible()
+    outer=track.bounding_box()
+    assert outer["height"]==4
+    ratio=track.locator(".habit-progress-fill").evaluate(
+        "(el)=>el.getBoundingClientRect().width/el.parentElement.getBoundingClientRect().width")
+    assert abs(ratio-min(1,count/target))<.01,(count,target,ratio)
+
+
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
     with http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT.parent))) as server:
@@ -374,18 +386,23 @@ def run():
                     first=page.locator(".habit").first
                     assert first.locator(".day").count()==7
                     assert first.locator(".count").inner_text()=="0/4"
+                    assert_progress(first,0,4)
                     for i in range(3):first.locator(".day").nth(i).click()
                     expect(first.locator(".count")).to_have_text("3/4")
+                    assert_progress(first,3,4)
                     for i in range(3):page.locator(".habit").nth(1).locator(".day").nth(i).click()
                     expect(page.locator(".habit").nth(1).locator(".status")).to_have_text("✓ Hedef tamamlandı")
                     expect(page.locator("#summary")).to_have_text("1 / 2 hedef tamamlandı")
+                    assert_progress(page.locator(".habit").nth(1),3,3)
                     layout(page,width,theme)
                     assert first.locator(".day").nth(3).is_disabled()
                     page.locator(".habit").first.locator(".day").nth(2).click()
                     expect(first.locator(".count")).to_have_text("2/4")
+                    assert_progress(first,2,4)
                     page.locator(".habit").first.locator(".day").nth(2).focus()
                     page.keyboard.press("Space")
                     expect(first.locator(".count")).to_have_text("3/4")
+                    assert_progress(first,3,4)
                     if (width,theme) in [(390,"light"),(390,"dark"),(1366,"light")]:
                         page.screenshot(path=str(SCREENSHOTS/f"{width}-{theme}.png"),full_page=True)
                     if width==390 and theme=="light":
@@ -440,6 +457,7 @@ def run():
                         expect(page.locator(".habit").first.locator(".count")).to_have_text("3/4")
                         page.locator(".habit").first.locator(".day").nth(0).click()
                         expect(page.locator(".habit").first.locator(".count")).to_have_text("2/4")
+                        assert_progress(first,2,4)
                         # Missed weeks are not lost. New target applies next week.
                         page.clock.fast_forward(7*24*60*60*1000)
                         page.evaluate("window.dispatchEvent(new Event('focus'))")

@@ -2,6 +2,11 @@
 
 Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm listesi değildir. PWA ve Android pilotu ayrı dağıtım yollarıdır.
 
+## PWA haftalık ilerleme göstergesi
+
+- Onaylanan örnek tasarım: alışkanlık kartında sayacın altında 4 px doluluk çubuğu; hedefe ulaşınca çubuk %100, fazla işaretler sayısal sayaçta görünmeye devam eder. Duraklatılan haftanın çubuğu gizlenir.
+- Açık/koyu tema renkleri mevcut tasarım standardından; veri şeması, haftalık hedef hesabı, gün hücreleri, yedek ve çevrimdışı davranış değişmedi. Android uygulama/widget görünümü ayrı pilot dalındadır.
+
 ## Android 0.6.0-pilot — 29 Aralık 2026 ([ön sürüm](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot))
 - Haftalık kompakt matris: ortak gün ve tarih başlıkları; isim/hedef ve yedi 44×48 dokunma alanı; uzun erişilebilir adlar. Kalan, başarılı hafta, not, hedef, duraklatma ve arşiv ayrıntıda.
 - Widget: kısa adlar için dar sütun, ayrık yuvarlak gün hücreleri, daha hafif gelecek günler, ana ekran yüksekliğine uyum; yetersiz alan +N. Doğrudan işaretleme yapılmaz.
