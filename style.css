@@ -71,7 +71,8 @@ input:not([type=file]),select{padding:8px 12px;width:100%}
 .notice{color:var(--warn)}
 .error{color:var(--bad);border-color:var(--bad)}
 footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:8px 0}
-footer a{display:flex;align-items:center;min-height:44px}
+.footer-links{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;max-width:100%;min-width:0}
+footer a{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;overflow-wrap:anywhere}
 dialog{border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);padding:16px;width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
 dialog::backdrop{background:#0008}
 dialog form{display:grid;gap:8px}
