@@ -1,5 +1,5 @@
 import {STORAGE_KEY,MAX_BACKUP,dateKey,weekOf,weekDates,addDays,fresh,decode,encode,addHabit,editHabit,toggleDay,
-        archiveHabit,setWeekPaused,pausedAt,changeWeekStart,weekProgress,successfulWeeks,targetAt,targetPlan,widgetProjection,periodOf,stepPeriod,earliestHistoryPeriod,monthHistory,annualHistory} from './model.mjs';
+        archiveHabit,setWeekPaused,pausedAt,changeWeekStart,weekProgress,successfulWeeks,targetAt,targetPlan,widgetProjection,applyWidgetMarks,periodOf,stepPeriod,earliestHistoryPeriod,monthHistory,annualHistory} from './model.mjs';
 
 const $ = id => document.getElementById(id);
 const format = (key, options) => new Intl.DateTimeFormat('tr-TR',{...options,timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
@@ -212,6 +212,38 @@ function render() {
   }
   publishWidget();
 }
+// The native widget journal is a crash-safe handoff, not another history store.
+// Lock the current snapshot against widget taps, replay absolute marks into the
+// authoritative browser state, then acknowledge only after localStorage saves.
+function beginNativeSync() {
+  if(!native||typeof native.beginWidgetSync!=='function')return null;
+  lastWidgetSnapshot=null;
+  const rawBatch=native.beginWidgetSync();
+  if(!rawBatch)throw new Error('Widget kayıtları okunamadı. Değişiklik yapılmadı.');
+  const batch=JSON.parse(rawBatch);
+  if(typeof batch.revision!=='string'||!Array.isArray(batch.changes))throw new Error('Widget kayıtları doğrulanamadı.');
+  return batch;
+}
+function acknowledgeNative(batch) {
+  if(batch?.changes.length&&!native.acknowledgeWidgetMarks(batch.revision))
+    throw new Error('Widget işaretleri kaydedildi; eşitleme henüz onaylanmadı. Uygulamayı tekrar aç.');
+}
+function syncWidgetMarks() {
+  const batch=beginNativeSync();
+  if(!batch?.changes.length)return false;
+  const current=readRaw();
+  const next=applyWidgetMarks(current===null?fresh():decode(current),batch.changes),encoded=encode(next);
+  // Absolute desired values make recovery safe if the app stops between save
+  // and acknowledgment, or if a normally equivalent replay follows a restart.
+  localStorage.setItem(STORAGE_KEY,encoded);
+  state=next;raw=encoded;invalid=false;storageAvailable=true;
+  acknowledgeNative(batch);return true;
+}
+function refreshNativeMarks() {
+  if(!native||busy)return;
+  try{syncWidgetMarks();refreshDate();render();publishWidget(true);}
+  catch(err){readState();render();showError(err instanceof Error?err.message:'Widget kayıtları eşitlenemedi.');}
+}
 function publishWidget(force=false) {
   if (!native || typeof native.publishWidgetSnapshot!=='function')return;
   try {
@@ -372,10 +404,16 @@ async function commit(update,{restore=false,expected=raw}={}) {
       // Another open tab may have updated this key since the view was drawn.
       // Never silently overwrite that tab. Navigator Locks serializes on browsers
       // supporting it; others have an optimistic stale-state check.
+      // New widget marks may arrive while the app is backgrounded or the picker is open.
+      // Reconcile first; the existing optimistic revision check makes the user retry
+      // rather than overwrite marks with a stale form. A damaged store may be repaired
+      // with a confirmed valid backup only if pending marks can be safely applied.
+      let recoveryBatch=null;
+      if(restore&&invalid)recoveryBatch=beginNativeSync();else syncWidgetMarks();
       const current=readRaw();
       if(current!==expected)throw new Error('Başka bir sekmede kayıt değişti. Ekranı yeniledim; işlemi tekrar dene.');
       const base=restore ? null : current===null ? fresh() : decode(current);
-      const next=update(base), encoded=encode(next);
+      const candidate=update(base), next=recoveryBatch?.changes.length?applyWidgetMarks(candidate,recoveryBatch.changes):candidate, encoded=encode(next);
       // Projection is not a second habit store. Invalidate it before an
       // authoritative write so process death cannot leave a falsely fresh view.
       if(native && typeof native.invalidateWidgetSnapshot==='function'){
@@ -383,6 +421,7 @@ async function commit(update,{restore=false,expected=raw}={}) {
       }
       localStorage.setItem(STORAGE_KEY,encoded);
       state=next; raw=encoded; invalid=false; storageAvailable=true;
+      acknowledgeNative(recoveryBatch);
       showError(''); notice(''); ok=true;
     });
   } catch(err) {
@@ -514,13 +553,16 @@ function download(text, name) {
 }
 $('export').addEventListener('click',()=>{
   try{
+    // Export an authoritative copy including every widget mark saved before this request.
+    if(!invalid){syncWidgetMarks();render();}
     const current=readRaw(), suffix=invalid?'kurtarma':'yedek';
     if(current!==raw)throw new Error('Başka bir sekmede kayıt değişti. Yedeği tekrar indir.');
     download(current===null?encode(fresh()):current,'4-7-'+suffix+'-'+dateKey()+'.json');
   }catch(err){readState();showError(err.message);render();}
 });
 $('import').addEventListener('click',()=>{
-  // Capture the revision before the native picker opens, not after reading.
+  // Capture the revision after reconciling widget marks and before the picker opens.
+  if(!invalid)try{syncWidgetMarks();render();}catch(err){showError(err.message);return;}
   pickerRevision={raw};
   if(native){nativeImporting=true;nativeChunks=[];nativeLength=0;render();native.openBackup();}
   else $('backup-file').click();
@@ -576,7 +618,7 @@ if(native) {
     window.fourSevenImportCancelled('');
     try{await restoreBackup(text,expected);}catch(err){showError(err.message);}
   };
-  window.fourSevenRefreshDate=()=>{refreshDate();publishWidget(true);focusWidgetHabit();};
+  window.fourSevenRefreshDate=()=>{refreshNativeMarks();focusWidgetHabit();};
   window.fourSevenFocusFromWidget=focusWidgetHabit;
   window.fourSevenBack=()=>{
     if($('editor').open){$('editor').close();return true;}
@@ -589,11 +631,14 @@ window.addEventListener('storage',e=>{
   if(e.key===STORAGE_KEY||e.key===null){readState();render();if($('editor').open){editorError('Başka bir sekmede kayıt değişti. Formu kapatıp tekrar aç.');$('editor').close();}}
   if(e.key===themeKey)initializeTheme();
 });
-window.addEventListener('focus',refreshDate);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDate();});
+window.addEventListener('focus',native?refreshNativeMarks:refreshDate);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(native)refreshNativeMarks();else refreshDate();}});
 setInterval(refreshDate,60000);
 
-initializeTheme(); readState(); view=currentWeek(); render();focusWidgetHabit();
+initializeTheme(); readState();
+let widgetStartupError='';
+try{syncWidgetMarks();}catch(err){widgetStartupError=err instanceof Error?err.message:'Widget kayıtları eşitlenemedi.';}
+view=currentWeek(); render();focusWidgetHabit();if(widgetStartupError)showError(widgetStartupError);
 if(!native && 'serviceWorker' in navigator && location.protocol!=='file:'){
   navigator.serviceWorker.register('./sw.js').catch(()=>notice('Çevrimdışı kurulum tamamlanamadı. Bağlantı varken sayfayı yeniden aç.'));
 }

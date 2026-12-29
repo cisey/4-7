@@ -2,6 +2,11 @@
 
 Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm listesi değildir. PWA ve Android pilotu ayrı dağıtım yollarıdır.
 
+## Android 0.7.4-pilot (aday)
+- Gerçek cihaz geri bildirimi: widget günü doğrudan işaretleme/geri alma; tüm widget sayaçları anında güncellenir, gün kutusu uygulamayı başlatmaz. Gelecek/takip öncesi günler işlemsiz; ad/satır uygulamayı açar.
+- Atomik geçici işaret günlüğü: mutlak işaret değeri asıl kayıtlar yazıldıktan sonra onaylanır; kesinti veya tekrar eşitleme işareti iki kez çeviremez. Geçmiş ve JSON yedek şeması korunur.
+- 0.7.3 kutu ölçüsü değişmedi. Fiziksel telefon onayı bekleniyor.
+
 ## Android 0.7.3-pilot (aday)
 - Gerçek telefon geri bildirimi: widget gün kutuları dikey uzamaz; genişliğe göre 20–28 dp, eski API 24 dp. Satırın gerçek dokunma alanı ve hedef sayacı korunur. 320/390, 3/4/5 satır ve temalar için gerçek AppWidgetHost geometrisi testi eklendi. Fiziksel telefon kabulü bekleniyor.
 

@@ -30,6 +30,39 @@ try:
     host();assert_widget("TestHabit");assert_widget("1/4");assert_widget("WidgetSecond");assert_widget("WidgetThird")
     wait_counts({"TestHabit":2,"WidgetThird":2,"WidgetSecond":2})
     screenshot("05-three-rows-320")
+    # Physical-coordinate taps on the actual AppWidgetHost, not direct intent invocation.
+    # Both hosts display TestHabit in auto mode; a day mark must update both and
+    # never launch MainActivity. The next app open reconciles the persisted journal.
+    def host_foreground():
+        resumes=[line for line in shell("dumpsys","activity","activities").splitlines()
+                 if "mResumedActivity" in line or "topResumedActivity" in line]
+        assert any("dev.cisey.fourseven.widgettest" in line for line in resumes),resumes
+    def day_status(name,desc):
+        return [v for v in dump().iter("node") if v.attrib.get("content-desc","").startswith(name+",")
+            and ", bugün" in v.attrib.get("content-desc","") and v.attrib.get("content-desc","").endswith(desc)]
+    today_done=day_status("TestHabit","tamamlandı")
+    original=len(today_done)>0
+    initial="tamamlandı" if original else "işaretlenmedi"
+    expected="işaretlenmedi" if original else "tamamlandı"
+    tile=day_status("TestHabit",initial)[0];assert tile.attrib.get("clickable")=="true",tile.attrib
+    tap(tile)
+    for _ in range(12):
+        if len(day_status("TestHabit",expected))==2:break
+        time.sleep(.5)
+    assert len(day_status("TestHabit",expected))==2
+    host_foreground();text("0/4" if original else "2/4",False)
+    screenshot("05-widget-direct-two-hosts")
+    # Kill only the background process (not force-stop, which cancels pending intents).
+    # The persisted journal is replayed whenever the app opens, even after restart.
+    shell("am","kill","dev.cisey.fourseven.pilot")
+    app();text("0/4" if original else "2/4",False);host()
+    tap(day_status("TestHabit",expected)[0])
+    for _ in range(12):
+        if len(day_status("TestHabit",initial))==2:break
+        time.sleep(.5)
+    assert len(day_status("TestHabit",initial))==2
+    host_foreground();app();text("1/4",False);host()
+    print("PASS real tile taps update both widgets without activity launch and reconcile app state",flush=True)
     # Configure host 2 to one explicit selection, host 1 stays automatic 3.
     button("Configure widget 2");heading=text("Widget için alışkanlıklar")
     b=list(map(int,re.findall(r"\d+",heading.attrib["bounds"])))

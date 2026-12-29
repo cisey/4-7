@@ -26,6 +26,8 @@ public final class HabitWidget extends AppWidgetProvider {
     private static final String[] CORAL_LABELS={"Pz","Pt","Sa","Ça","Pe","Cu","Ct"};
     private static final int[][] CELLS={{R.drawable.widget_cell_light_open,R.drawable.widget_cell_light_done,R.drawable.widget_cell_light_future,R.drawable.widget_cell_light_today},
       {R.drawable.widget_cell_dark_open,R.drawable.widget_cell_dark_done,R.drawable.widget_cell_dark_future,R.drawable.widget_cell_dark_today}};
+    private static final String ACTION_MARK="dev.cisey.fourseven.pilot.WIDGET_MARK";
+    private static final String ACTION_NOOP="dev.cisey.fourseven.pilot.WIDGET_NOOP";
     static void refreshAll(Context c){
         AppWidgetManager mgr=AppWidgetManager.getInstance(c);
         for(int id:mgr.getAppWidgetIds(new ComponentName(c,HabitWidget.class)))update(c,mgr,id);
@@ -36,6 +38,14 @@ public final class HabitWidget extends AppWidgetProvider {
         launch.setData(Uri.parse("fourseven://widget/"+widgetId+"/"+(habit==null?"all":"habit/"+habit)));
         if(habit!=null)launch.putExtra("widgetHabitId",habit);
         return PendingIntent.getActivity(c,widgetId,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
+    private static PendingIntent dayTap(Context c,int widgetId,WidgetStore.Habit h,int index,WidgetStore.Snapshot s){
+        boolean editable=h.editable.charAt(index)=='1';
+        Intent mark=new Intent(c,HabitWidget.class).setAction(editable?ACTION_MARK:ACTION_NOOP);
+        mark.setData(Uri.parse("fourseven://widget-day/"+widgetId+"/"+h.id+"/"+s.date+"/"+s.weekStart+"/"+s.offset+"/"+index))
+            .putExtra("widgetId",widgetId).putExtra("habitId",h.id).putExtra("dayIndex",index)
+            .putExtra("renderDate",s.date).putExtra("weekStart",s.weekStart).putExtra("offset",s.offset);
+        return PendingIntent.getBroadcast(c,0,mark,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
     static void update(Context c,AppWidgetManager mgr,int widgetId){
         WidgetStore.Snapshot s=WidgetStore.read(c);
@@ -101,7 +111,10 @@ public final class HabitWidget extends AppWidgetProvider {
                     row.setTextColor(DAY_IDS[i],state==1?onAccent:state==3?accent:state==2?Color.parseColor(coral?"#A8A6A1":dark?"#879D90":"#84958C"):muted);
                     if(Build.VERSION.SDK_INT>=31)row.setViewLayoutHeight(DAY_IDS[i],tileDp,TypedValue.COMPLEX_UNIT_DIP);
                     row.setInt(DAY_IDS[i],"setBackgroundResource",coral?coralCell(state,h.count>=h.target):CELLS[dark?1:0][state]);
-                    row.setContentDescription(DAY_IDS[i],h.name+", "+LABELS[(s.weekStart+i)%7]+(i==s.todayIndex?", bugün":"")+(mark=='1'?", tamamlandı":mark=='-'?", henüz gelmedi":", işaretlenmedi"));
+                    row.setContentDescription(DAY_IDS[i],h.name+", "+LABELS[(s.weekStart+i)%7]+(i==s.todayIndex?", bugün":"")+(mark=='1'?", tamamlandı":mark=='-'?", henüz gelmedi":h.editable.charAt(i)!='1'?", takip öncesi":", işaretlenmedi"));
+                    // A child PendingIntent consumes even a future/untracked tap;
+                    // the row and title remain separate app-opening shortcuts.
+                    row.setOnClickPendingIntent(DAY_IDS[i],dayTap(c,widgetId,h,i,s));
                 }
                 row.setOnClickPendingIntent(R.id.widget_row,open(c,widgetId,h.id));
                 v.addView(R.id.widget_rows,row);
@@ -137,8 +150,15 @@ public final class HabitWidget extends AppWidgetProvider {
     @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager mgr,int id,android.os.Bundle opts){update(c,mgr,id);}
     @Override public void onDeleted(Context c,int[] ids){for(int id:ids)WidgetStore.remove(c,id);}
     @Override public void onReceive(Context c,Intent intent){
-        super.onReceive(c,intent);
         String a=intent.getAction();
+        if(ACTION_NOOP.equals(a))return;
+        if(ACTION_MARK.equals(a)){
+            WidgetStore.toggle(c,AppWidgetManager.getInstance(c),intent.getIntExtra("widgetId",-1),
+                intent.getStringExtra("habitId"),intent.getIntExtra("dayIndex",-1),
+                intent.getStringExtra("renderDate"),intent.getIntExtra("weekStart",-1),intent.getIntExtra("offset",9999));
+            refreshAll(c);return;
+        }
+        super.onReceive(c,intent);
         if(Intent.ACTION_DATE_CHANGED.equals(a)||Intent.ACTION_TIME_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a)||Intent.ACTION_LOCALE_CHANGED.equals(a)){
             WidgetStore.invalidate(c);refreshAll(c);
         }

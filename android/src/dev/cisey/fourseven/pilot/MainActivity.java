@@ -146,6 +146,12 @@ public final class MainActivity extends Activity {
             if(ok)runOnUiThread(()->HabitWidget.refreshAll(MainActivity.this));
             return ok;
         }
+        @JavascriptInterface public String beginWidgetSync(){
+            return WidgetStore.beginSync(MainActivity.this);
+        }
+        @JavascriptInterface public boolean acknowledgeWidgetMarks(String revision){
+            return WidgetStore.acknowledge(MainActivity.this,revision);
+        }
         @JavascriptInterface public void invalidateWidgetSnapshot(){
             WidgetStore.invalidate(MainActivity.this);
             runOnUiThread(()->HabitWidget.refreshAll(MainActivity.this));

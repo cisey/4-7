@@ -20,7 +20,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Choose display-only habits independently for each widget; height limits rendering, not selection. */
+/** Choose widget habits independently for each widget; height limits rendering, not selection. */
 public final class WidgetConfigActivity extends Activity {
     private int widgetId;
     private final List<String> ids=new ArrayList<>();

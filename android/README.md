@@ -50,6 +50,8 @@ Widget otomatik olarak tüm aktif alışkanlıkları izler; elle seçim üç ile
 **0.7.1 pilot:** Alışkanlığı düzenlerken **Bu haftadan itibaren** (varsayılan) veya **Gelecek haftadan itibaren** seçilebilir. İlk seçenekte mevcut haftanın hedefi hemen güncellenir (widget dahil); geçmiş haftaların tarihleri, hedefleri, işaretleri ve açıkça planlanmış sonraki hedefler değişmez. İkinci seçenek bugünkü hedefi korur. JSON şeması değişmedi. Android versionCode 8; önceki geçici CI anahtarı kayıtlı olmadığından yeni pilot farklı imza taşır, mevcut veri için doğrulanmış JSON yedeği gerekir. Fiziksel telefon kabulü beklenir.
 
 
+**0.7.4 pilot adayı:** günü widget'ta doğrudan işaretle/geri al; bugünün ve takip kapsamındaki geçmiş günün kutusu uygulamayı açmadan sayaçları ve tüm widget'ları günceller. Gelecek/takip öncesi kutuları işlem yapmaz. İsim/satır boşluğu uygulamayı açar. Bekleyen işaretler atomik yerel günlükte saklanır, uygulama açılışında/yedekten önce asıl kayıtlara idempotent olarak eşitlenir. Geçmiş, yedek biçimi ve 0.7.3 kutu ölçüsü korunur. VersionCode 11; fiziksel cihaz kabulü beklenir.
+
 **0.7.3 pilot adayı:** gün kutuları launcher genişliği ve mevcut satır yüksekliğine göre 20–28 dp aralığında; eski API'de 24 dp. Satırın dokunma alanı, 7 gün, isim, hedef ve ilerleme korunur. VersionCode 10; fiziksel telefon kabulü beklenir.
 
 **0.7.2 pilot:** onaylanan ince hedef çubuğu haftalık kartta sayacın altında ve widget'ta adın altında görünür. Duraklatılmış hafta çubuğu göstermez; hedef aşılırsa doluluk %100, sayı değişmeden devam eder. Yedi günlük hücreler, satır yüksekliği, seçimler ve temalar korunur. Widget salt okunurdur. VersionCode 9; yeni geçici CI imzası nedeniyle önce doğrulanmış JSON yedeği al. Gerçek telefon kabulü beklenir.

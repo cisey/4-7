@@ -158,15 +158,64 @@ try:
                 elif not dark and has("Açık temaya geç"):button("Açık temaya geç")
                 for height,rows in ((156,3),(206,4),(256,5)):
                     tile_case(width,height,rows,"dark" if dark else "light")
+                # Same real tile action also works in the standard light/dark themes.
+                def ordinary_today(status):
+                    return find(lambda v:v.attrib.get("content-desc","").startswith(names[0]+",")
+                        and ", bugün" in v.attrib.get("content-desc","") and v.attrib.get("content-desc","").endswith(status))
+                for old,new,counter in (("işaretlenmedi","tamamlandı","2/4"),("tamamlandı","işaretlenmedi","1/4")):
+                    tile=ordinary_today(old);tap(tile);ordinary_today(new);text(counter,False)
+                    resumed=[line for line in shell("dumpsys","activity","activities").splitlines()
+                             if "mResumedActivity" in line or "topResumedActivity" in line]
+                    assert any("dev.cisey.fourseven.widgettest" in line for line in resumed),resumed
+                app();top();assert "işaretlenmedi" in label(habit_cell(names[0],today))
+                print(f"PASS actual {width}px {'dark' if dark else 'light'} direct widget toggle/undo",flush=True)
             host(256);button("Configure widget 1");text("Widget için alışkanlıklar")
             button("Mercan tema");button("Tüm aktif alışkanlıklar")
             for height,rows in ((156,3),(206,4),(256,5)):
                 tile_case(width,height,rows,"coral")
-            # A tile tap is still a row tap; no day is marked by the widget.
-            tile=find(lambda v:names[0]+"," in v.attrib.get("content-desc","")
-                and ("tamamlandı" in v.attrib.get("content-desc","") or "işaretlenmedi" in v.attrib.get("content-desc","")))
-            tap(tile);text(names[0],False);text("1/4",False)
-            print(f"PASS actual {width}px tile tap opens app without toggling",flush=True)
+            # Direct check/uncheck on the actual foreground widget host. The main
+            # app stays behind it; future tiles consume taps without opening it.
+            weekday=["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"]
+            def tile_node(name,day,status=None):
+                prefix=name+", "+weekday[day.weekday()]
+                return find(lambda v:v.attrib.get("content-desc","").startswith(prefix) and
+                    (status is None or v.attrib.get("content-desc","").endswith(status)),timeout=12)
+            def foreground_host():
+                resumed=[line for line in shell("dumpsys","activity","activities").splitlines()
+                         if "mResumedActivity" in line or "topResumedActivity" in line]
+                assert any("dev.cisey.fourseven.widgettest" in line for line in resumed),resumed
+            def change(name,day,old,new,counter):
+                node=tile_node(name,day,old);assert node.attrib.get("clickable")=="true",node.attrib
+                tap(node);tile_node(name,day,new);text(counter,False);foreground_host()
+            # Today and yesterday on the first habit, another independent row,
+            # and a future date that must neither toggle nor open the app.
+            change(names[0],today,"işaretlenmedi","tamamlandı","2/4")
+            screenshot(f"widget-direct-{width}-today")
+            change(names[0],yesterday,"tamamlandı","işaretlenmedi","1/4")
+            change(names[1],today,"işaretlenmedi","tamamlandı","1/6")
+            if tomorrow<=start+timedelta(days=6):
+                tap(tile_node(names[0],tomorrow,"henüz gelmedi"));time.sleep(.5)
+                tile_node(names[0],tomorrow,"henüz gelmedi");text("1/4",False);foreground_host()
+            screenshot(f"widget-direct-{width}-past-other-future")
+            # Reconcile on resume, verify both changed marks, then restart the
+            # app and confirm the authoritative state still contains them.
+            app();top()
+            assert "tamamlandı" in label(habit_cell(names[0],today))
+            assert "işaretlenmedi" in label(habit_cell(names[0],yesterday))
+            assert "tamamlandı" in label(habit_cell(names[1],today))
+            shell("am","force-stop","dev.cisey.fourseven.pilot");app();top()
+            assert "tamamlandı" in label(habit_cell(names[0],today))
+            assert "tamamlandı" in label(habit_cell(names[1],today))
+            # Restore test fixture via real widget clicks for the next width.
+            host(256)
+            change(names[0],today,"tamamlandı","işaretlenmedi","0/4")
+            change(names[0],yesterday,"işaretlenmedi","tamamlandı","1/4")
+            change(names[1],today,"tamamlandı","işaretlenmedi","0/6")
+            app();top()
+            assert "tamamlandı" in label(habit_cell(names[0],yesterday))
+            assert "işaretlenmedi" in label(habit_cell(names[0],today))
+            assert "işaretlenmedi" in label(habit_cell(names[1],today))
+            print(f"PASS actual {width}px today/past/other-row direct mark, future no-op, foreground host and persisted app marks",flush=True)
             host(256);button("Configure widget 1");text("Widget için alışkanlıklar")
             button("Mercan tema");button("Tüm aktif alışkanlıklar")
     finally:
