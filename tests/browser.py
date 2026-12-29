@@ -453,6 +453,7 @@ def web_parity(browser,base):
             row.locator(".habit-edit").click();p.locator("#target-scope").select_option("next")
             expect(p.locator("#target-info")).to_contain_text("4 Ocak 2027")
             p.locator("#habit-target").select_option("5");p.get_by_role("button",name="Kaydet",exact=True).click()
+            expect(p.locator("#editor")).not_to_be_visible()
             expect(row.locator(".count")).to_have_text("1/6")
             assert model(p)["habits"][0]["targets"][-1]=={"from":"2027-01-04","target":5}
             row.locator(".habit-edit").click();p.once("dialog",lambda d:d.accept());p.locator("#pause-button").click()
