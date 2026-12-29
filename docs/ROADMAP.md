@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-Durum: **PWA yayında; Android 0.6.0-pilot aday dalı** (28 Aralık 2026). İlk GitHub Pages PWA ve MIT lisansı kullanıcı tarafından onaylandı. Android 0.5 fiziksel telefonda denenip kompakt tasarım geri bildirimi alındı. 0.6 PR #9 ayrı; gerçek cihaz kabulü ve ana dala/mağazaya yayın ayrıca onaylanacak.
+Durum: **PWA yayında; Android 0.6.0-pilot ana dalda ve [GitHub ön sürümünde](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot)** (29 Aralık 2026). Fiziksel kullanıcı testi ve yayın onayı alındı. Mağaza yayını ve kalıcı imza ayrıca değerlendirilir.
 
 ## 1. Kullanım tasarımı ve kapsam
 
@@ -46,14 +46,14 @@ Native Android ayrı pilot olarak seçildi; Android 7+ Java/WebView kabuğu arac
 
 ## 5. Daha sonra, ihtiyaç olursa
 
-- Fiziksel 0.6 telefon/başlatıcı kabulü, kalıcı Android imzası ve gerekirse ayrı mağaza yayın kararı.
+- Kalıcı Android imzası ve gerekirse ayrı mağaza yayın kararı. 0.6 pilotundan gerçek kullanım geri bildirimi gelmedikçe yeni özellik eklenmez.
 - Doğrudan widget işaretleme ancak tek güvenli veri kaynağı korunursa ayrıca değerlendirilecek; isteğe bağlı yerel hatırlatma ve haftalık değerlendirme de ayrı istek gerektirir.
 - Veriyi yalnız kullanıcı başlatınca dışa aktarma.
 - Kişisel Asistan ile entegrasyon ancak ayrı değerlendirme ve izinle. Bu proje kendi başına çalışabilmeli.
 
 ## Yayın ve lisans
 
-İlk pilot kodu bağımsızdır ve [MIT lisansına](../LICENSE) tabidir (© 2026 Cihan Kahveci). Kullanıcı ilk GitHub Pages pilot yayınına onay verdi. Fiziksel Android 0.5 kurulumu kullanıcı tarafından denenmiş, 0.6 kabulü bekliyor; kararlı sürüm olarak değerlendirilmez. Kaynak yazının Scriptable uygulaması kopyalanmadı; dış materyaller bu lisansın kapsamına girmez. Tüm çalışma ücretsiz servis sınırlarında kalacak.
+İlk pilot kodu bağımsızdır ve [MIT lisansına](../LICENSE) tabidir (© 2026 Cihan Kahveci). Kullanıcı ilk GitHub Pages pilot yayınına onay verdi. Fiziksel Android 0.6 kullanıcı kabulü alındı; [PR #10](https://github.com/cisey/4-7/pull/10) birleştirildi ve APK GitHub'da ön sürüm olarak yayınlandı; kararlı mağaza sürümü değildir. Kaynak yazının Scriptable uygulaması kopyalanmadı; dış materyaller bu lisansın kapsamına girmez. Tüm çalışma ücretsiz servis sınırlarında kalacak.
 
 ## Pilot kararları
 
@@ -62,7 +62,7 @@ Native Android ayrı pilot olarak seçildi; Android 7+ Java/WebView kabuğu arac
 - Başarılı hafta toplamı var; günlük/haftalık seri baskısı ve en iyi seri göstergesi ilk pilotta yok. Geçmişe önceki/sonraki hafta gezinmesiyle ulaşılır.
 - Arşivleme geri alınabilir, silme eklenmez. JSON yükleme sürüm ve kayıt doğrulamasından sonra, açıkça mevcut verinin yerini alacak biçimde onay ister. Bozuk yerel veri üzerine yazılmaz. Tarayıcı depolaması engellenirse işlem başarısız olarak bildirilir.
 - Tarayıcılar arası veya cihazlar arası otomatik eşitleme yok; açık sekmelerde sürüm kontrolü, desteklenen tarayıcılarda Web Locks ile yazmalar sıralanır.
-- Yerel APK ve widget Android aday dalında var; yayımdaki PWA değişmedi. İngilizce arayüz, bildirim, zamanlayıcı, veri eşitleme ve doğrudan widget işaretleme yok. Kullanıcı testiyle ayrı değerlendirilecek.
+- Yerel APK ve widget Android pilot sürümünde mevcut; PWA ayrı kullanım yoludur. İngilizce arayüz, bildirim, zamanlayıcı, veri eşitleme ve doğrudan widget işaretleme yok. Kullanıcı testiyle ayrı değerlendirilecek.
 
 ### Veri koruma düzeltmesi (pilot PR)
 
@@ -76,6 +76,6 @@ Native Android ayrı pilot olarak seçildi; Android 7+ Java/WebView kabuğu arac
 
 - 0.1–0.4: Android yerel kabuk, SAF yedek, widget, ay/yıl geçmişi, haftalık duraklatma ve son başarılı yedek tarihi.
 - 0.5: Haftalık/aylık/yıllık önceki/sonraki okları; sürüm bilgisi, bağımsız 1–3 widget alışkanlığı; [API35 emülatör CI](https://github.com/cisey/4-7/actions/runs/52387405247) başarılı. Fiziksel kullanıcı testiyle ekran yoğunluğu geri bildirimi alındı.
-- 0.6 [PR #9](https://github.com/cisey/4-7/pull/9): kompakt haftalık matris, ayrıntıya alınan açıklamalar, ayrık yuvarlak widget hücreleri, kısa adlar ve ana ekran boyutuna uyarlanır düzen. [Model/tarayıcı CI](https://github.com/cisey/4-7/actions/runs/52392223265) yeşil. Gerçek emülatör sonucu ve fiziksel 0.6 kabulü PR'da takip edilir; yayın yok.
+- 0.6 [PR #9](https://github.com/cisey/4-7/pull/9): kompakt haftalık matris, ayrıntıya alınan açıklamalar, ayrık yuvarlak widget hücreleri, kısa adlar ve ana ekran boyutuna uyarlanır düzen. [Model/tarayıcı CI](https://github.com/cisey/4-7/actions/runs/52394146813) ve [API35 Android CI](https://github.com/cisey/4-7/actions/runs/52394146740) başarılı. Fiziksel telefonda üç alışkanlık, haftalık/aylık görünüm, iki tema, widget ve tarih okları olumlu. [APK yayınlandı](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot).
 
 [Ayrıntılı değişiklik günlüğü](CHANGELOG.md)

@@ -1,4 +1,6 @@
 # 4/7 Android pilot
+
+**[0.6.0-pilot APK ve SHA-256](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot)** (29 Aralık 2026). Fiziksel telefon geri bildirimi olumlu; yayımlanan dosya test edilen CI APK'sı ile birebir aynı (80.165 bayt). Bu sürüm geçici pilot imzası taşır; yeni bir imzaya geçmeden önce JSON yedeği alın.
 Android 7+ (API 24), hedef API 35. Küçük bağımsız Java kabuğu; web/PWA ile aynı HTML, CSS ve model dosyalarını APK içine alır. Sunucu, ücretli servis, reklam, hesap, ağ veya depolama izni yok. WebView güncel olmalıdır (özellikle JavaScript modülleri, dialog ve yerel depolama); Android sürümü tek başına uyumluluk garantisi değildir.
 
 - Tarih/hafta hesabı mevcut web uygulamasıyla ortak; Android ana ekranı kendi kompakt düzenini kullanır. Hedefler ve günler cihazda saklanır. Web sürümüyle otomatik eşitleme yok; taşımak için JSON yedek kullanılır.

@@ -1,12 +1,12 @@
 # Değişiklik günlüğü
 
-Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm listesi değildir. Yayımdaki PWA ve birleşmemiş Android pilotları ayrıdır.
+Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm listesi değildir. PWA ve Android pilotu ayrı dağıtım yollarıdır.
 
-## Android 0.6.0-pilot — aday (PR #9)
+## Android 0.6.0-pilot — 29 Aralık 2026 ([ön sürüm](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot))
 - Haftalık kompakt matris: ortak gün ve tarih başlıkları; isim/hedef ve yedi 44×48 dokunma alanı; uzun erişilebilir adlar. Kalan, başarılı hafta, not, hedef, duraklatma ve arşiv ayrıntıda.
 - Widget: kısa adlar için dar sütun, ayrık yuvarlak gün hücreleri, daha hafif gelecek günler, ana ekran yüksekliğine uyum; yetersiz alan +N. Doğrudan işaretleme yapılmaz.
 - Widget'tan açıldığında form odağı korunur; açık formdan odak çalınmaz. VersionCode 6, versionName 0.6.0-pilot.
-- 30 model testi iki saat diliminde, 320/390 kompakt matris ve mevcut PWA/Android tarayıcı regresyonları [başarılı](https://github.com/cisey/4-7/actions/runs/52392223265). Gerçek Android emülatör ve fiziksel 0.6 kabulü [PR #9](https://github.com/cisey/4-7/pull/9) kontrollerinde takip edilir; ana dal/mağaza yayını yok.
+- 30 model testi iki saat diliminde, 320/390 kompakt matris ve mevcut PWA/Android tarayıcı regresyonları [başarılı](https://github.com/cisey/4-7/actions/runs/52394146813); [API35 emülatör testi](https://github.com/cisey/4-7/actions/runs/52394146740) başarılı. Telefonda kompakt görünüm, iki tema, widget ve tarih okları olumlu. PR #9 ve #10 birleştirildi; APK 80.165 bayt ve SHA-256 `b6d5292d4b2087c717deefa8bfb8907f7bec348750ebec55f38d622e9ec53d26`. Mağaza yayını yok.
 
 ## Android 0.5.0-pilot — fiziksel geri bildirim alındı (PR #8)
 - Geçmiş ve gelecek dönemlere serbest hafta/ay/yıl gezinmesi, Bugün, paket sürümü.
