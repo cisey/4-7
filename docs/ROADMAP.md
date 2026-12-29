@@ -1,10 +1,10 @@
 # Geliştirme yol haritası
 
-Durum: **İlk pilot** (28 Aralık 2026). PWA tercih edildi; ilk GitHub Pages pilotu ve MIT lisansı kullanıcı tarafından onaylandı. Fiziksel Android kabulü ayrı.
+Durum: **PWA yayında; Android 0.6.0-pilot aday dalı** (28 Aralık 2026). İlk GitHub Pages PWA ve MIT lisansı kullanıcı tarafından onaylandı. Android 0.5 fiziksel telefonda denenip kompakt tasarım geri bildirimi alındı. 0.6 PR #9 ayrı; gerçek cihaz kabulü ve ana dala/mağazaya yayın ayrıca onaylanacak.
 
 ## 1. Kullanım tasarımı ve kapsam
 
-- Ana ekran: her alışkanlık için bir satır veya kart; haftanın 7 günü, tamamlananların sayısı ve hedefe kaç gün kaldığı.
+- Android 0.6 ana ekran: tek gün/tarih başlığı, alışkanlık adı ve hedef ilerlemesi, alt satırda yedi 44×48 CSS px dokunma alanı; kalan, not, hedef ve başarılı haftalar ayrıntıda. PWA yayımdaki özgün görünümünü korur.
 - Hedef varsayılan 4; her alışkanlık için 1–7 arası ayarlanabilir. Aynı gün tekrar işaretlemek hedefi iki artırmaz.
 - Alışkanlığın adı, isteğe bağlı minimum süre veya açıklama. Süre takip cihazı değil, kullanıcı beyanı.
 - Yanlış işareti geri al; geçmişe bakabil; yeni haftayı otomatik belirle.
@@ -24,7 +24,7 @@ Uygulama, [cisey Tasarım Sistemi v1.0](https://github.com/cisey/cisey/blob/main
 | PWA | Küçük, ücretsiz yayın, telefon/PC erişimi, çevrimdışı çalışabilir | Android sistem ana ekran widget'ı sunmaz; anlık yerel erişim tarayıcıyla sınırlı |
 | Native Android | Ana ekran widget'ı ve yerel bildirim daha iyi bütünleşir | APK, imza, Android sürümleri ve gerçek cihaz testi gerekir |
 
-Widget kesin gerekliyse ikinci seçenek ayrı pilot olarak seçilir. İzin vermeden bildirim planlama, ağ erişimi, kullanıcı hesabı veya ücretli servis yok.
+Native Android ayrı pilot olarak seçildi; Android 7+ Java/WebView kabuğu aracı yerel verilerle çalışır. Widget 0.2’den itibaren salt okunur; 0.5’te en fazla üç alışkanlık, 0.6’da kompakt ve uyarlanır hücre düzeni. Doğrudan widget veri yazımı ertelendi. İzin vermeden bildirim planlama, ağ erişimi, kullanıcı hesabı veya ücretli servis yok.
 
 ## 3. Verilerin yerelde korunması
 
@@ -39,29 +39,30 @@ Widget kesin gerekliyse ikinci seçenek ayrı pilot olarak seçilir. İzin verme
 
 - 0/7, 3/7, 4/7 ve 7/7; hedef 1 ve 7 sınırları; aynı günü tekrar işaretleme ve geri alma.
 - Ay/yıl geçişi, artık gün, pazar/pazartesi başlangıcı, saat dilimi değişimi.
-- Uzun süre açılmayan uygulama ve kaçırılan haftalar; geçmiş, başarılı hafta ve en iyi seri doğru.
+- Uzun süre açılmayan uygulama ve kaçırılan haftalar; geçmiş ve başarılı hafta sayısı doğru; seri baskısı yok.
 - Yerel veri kalıcılığı, offline yenileme, güvenli yedekleme ve geri yükleme, eski sürümden geçiş.
 - 320/390 px mobil ve masaüstü, açık/koyu tema, 44 px dokunma hedefleri, klavye ve ekran okuyucu.
 - Android gerçek telefon kabulü. Widget'a geçilirse farklı Android sürümlerinde ekleme, yeniden başlatma ve güncelleme; gereksiz izin veya internet yok.
 
 ## 5. Daha sonra, ihtiyaç olursa
 
-- Android ana ekran widget'ı, isteğe bağlı yerel hatırlatma, haftalık kısa değerlendirme.
+- Fiziksel 0.6 telefon/başlatıcı kabulü, kalıcı Android imzası ve gerekirse ayrı mağaza yayın kararı.
+- Doğrudan widget işaretleme ancak tek güvenli veri kaynağı korunursa ayrıca değerlendirilecek; isteğe bağlı yerel hatırlatma ve haftalık değerlendirme de ayrı istek gerektirir.
 - Veriyi yalnız kullanıcı başlatınca dışa aktarma.
 - Kişisel Asistan ile entegrasyon ancak ayrı değerlendirme ve izinle. Bu proje kendi başına çalışabilmeli.
 
 ## Yayın ve lisans
 
-İlk pilot kodu bağımsızdır ve [MIT lisansına](../LICENSE) tabidir (© 2026 Cihan Kahveci). Kullanıcı ilk GitHub Pages pilot yayınına onay verdi. Fiziksel Android cihazı kurulumu ve kabulü henüz doğrulanmadı; kararlı sürüm olarak değerlendirilmez. Kaynak yazının Scriptable uygulaması kopyalanmadı; dış materyaller bu lisansın kapsamına girmez. Tüm çalışma ücretsiz servis sınırlarında kalacak.
+İlk pilot kodu bağımsızdır ve [MIT lisansına](../LICENSE) tabidir (© 2026 Cihan Kahveci). Kullanıcı ilk GitHub Pages pilot yayınına onay verdi. Fiziksel Android 0.5 kurulumu kullanıcı tarafından denenmiş, 0.6 kabulü bekliyor; kararlı sürüm olarak değerlendirilmez. Kaynak yazının Scriptable uygulaması kopyalanmadı; dış materyaller bu lisansın kapsamına girmez. Tüm çalışma ücretsiz servis sınırlarında kalacak.
 
 ## Pilot kararları
 
-- İlk haftada önceki günlerin işaretlenmesine izin verilir; gelecek tarihler kapalıdır. Hatırlatıcı veya otomatik tamamlanma yoktur.
+- Yayımdaki PWA ilk haftanın önceki günlerini işaretlemeye izin verir; Android adayında oluşturulmadan önceki günler değiştirilemez. Gelecek tarihler tümünde kapalıdır. Hatırlatıcı veya otomatik tamamlanma yoktur.
 - Hedef değişikliği gelecek hafta başlar; hafta başlangıcı değişikliğinde geçmiş haftalık hesapların etkisi açıkça belirtilip onay alınır.
 - Başarılı hafta toplamı var; günlük/haftalık seri baskısı ve en iyi seri göstergesi ilk pilotta yok. Geçmişe önceki/sonraki hafta gezinmesiyle ulaşılır.
 - Arşivleme geri alınabilir, silme eklenmez. JSON yükleme sürüm ve kayıt doğrulamasından sonra, açıkça mevcut verinin yerini alacak biçimde onay ister. Bozuk yerel veri üzerine yazılmaz. Tarayıcı depolaması engellenirse işlem başarısız olarak bildirilir.
 - Tarayıcılar arası veya cihazlar arası otomatik eşitleme yok; açık sekmelerde sürüm kontrolü, desteklenen tarayıcılarda Web Locks ile yazmalar sıralanır.
-- İngilizce arayüz, yerel APK, widget, bildirim ve zamanlayıcı bu pilotta yok. Kullanıcı testiyle ayrı değerlendirilecek.
+- Yerel APK ve widget Android aday dalında var; yayımdaki PWA değişmedi. İngilizce arayüz, bildirim, zamanlayıcı, veri eşitleme ve doğrudan widget işaretleme yok. Kullanıcı testiyle ayrı değerlendirilecek.
 
 ### Veri koruma düzeltmesi (pilot PR)
 
@@ -69,3 +70,12 @@ Widget kesin gerekliyse ikinci seçenek ayrı pilot olarak seçilir. İzin verme
 - Yedekten yükleme, dosya seçicisi açılmadan önceki yerel sürümü (doğrudan dosya seçiminde okumadan önceki sürümü) yakalar. Başka sekmenin araya giren yazımı varsa işlem güvenle reddedilir; kullanıcı tekrar deneyebilir.
 
 - Geçmiş hedefler takvim grubu değişse de geçmişte kalır; sıradaki düzenleme geçmiş kaydı silemez. Cihaz tarihi alışkanlığın oluşturulmasından veya son işaretlemeden geriye alınmışsa hedef değişikliği güvenle reddedilir; ad/not güncellenebilir.
+
+
+## Güncel Android pilot aşamaları
+
+- 0.1–0.4: Android yerel kabuk, SAF yedek, widget, ay/yıl geçmişi, haftalık duraklatma ve son başarılı yedek tarihi.
+- 0.5: Haftalık/aylık/yıllık önceki/sonraki okları; sürüm bilgisi, bağımsız 1–3 widget alışkanlığı; [API35 emülatör CI](https://github.com/cisey/4-7/actions/runs/52387405247) başarılı. Fiziksel kullanıcı testiyle ekran yoğunluğu geri bildirimi alındı.
+- 0.6 [PR #9](https://github.com/cisey/4-7/pull/9): kompakt haftalık matris, ayrıntıya alınan açıklamalar, ayrık yuvarlak widget hücreleri, kısa adlar ve ana ekran boyutuna uyarlanır düzen. [Model/tarayıcı CI](https://github.com/cisey/4-7/actions/runs/52392223265) yeşil. Gerçek emülatör sonucu ve fiziksel 0.6 kabulü PR'da takip edilir; yayın yok.
+
+[Ayrıntılı değişiklik günlüğü](CHANGELOG.md)

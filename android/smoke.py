@@ -74,18 +74,18 @@ def run():
         add("TestHabit");text("0/4",False);screenshot("02-habit")
         for mode,previous,next_label in [("Haftalık","Önceki hafta","Sonraki hafta"),("Aylık","Önceki ay","Sonraki ay"),("Yıllık","Önceki yıl","Sonraki yıl")]:
             button(mode);button(previous);text("Bu dönemde kayıt yok")
-            button("Bugün");text("TestHabit");button(next_label);text("Bu dönemde kayıt yok")
-            button(previous);text("TestHabit")
+            button("Bugün");text("TestHabit",False);button(next_label);text("Bu dönemde kayıt yok")
+            button(previous);text("TestHabit",False)
         button("Haftalık");text("0/4",False)
         print("PASS actual first-habit both arrows, past/future empty periods and return in all three views",flush=True)
         # Day buttons have precise aria-labels, choose an enabled date.
         day=find(lambda n:"TestHabit" in label(n) and "işaretlenmedi" in label(n) and n.attrib.get("enabled")=="true")
         tap(day);text("1/4",False);print("PASS habit creation and completion",flush=True)
-        shell("am","force-stop",PACKAGE);launch();text("TestHabit");text("1/4",False);print("PASS force-stop persistence",flush=True)
+        shell("am","force-stop",PACKAGE);launch();text("TestHabit",False);text("1/4",False);print("PASS force-stop persistence",flush=True)
         # System back dismisses the editor rather than exiting.
         button("+ Alışkanlık");text("Alışkanlık ekle");back()
         if has("Alışkanlık ekle"):back()
-        text("TestHabit")
+        text("TestHabit",False)
         button("TestHabit alışkanlığını düzenle")
         text("Alışkanlığı düzenle")
         if "mInputShown=true" in shell("dumpsys","input_method"):
@@ -117,11 +117,11 @@ def run():
         assert data["version"]==2 and data["habits"][0]["name"]=="TestHabit" and len(data["habits"][0]["days"])==1,data
         assert data["habits"][0]["pauses"]==[]
         stamp=label(visible_text("Son yedek:"))
-        visible_text("0.5.0-pilot")
+        visible_text("0.6.0-pilot")
         assert "Henüz alınmadı" not in stamp,stamp
         screenshot("00-backup-timestamp")
         print("PASS real SAF export and successful backup timestamp",flush=True)
-        add("SecondHabit");text("SecondHabit")
+        add("SecondHabit");text("SecondHabit",False)
         # Settings may be open or closed after rebuild; expand only if needed.
         if not has("Yedekten yükle"):visible_button("Ayarlar ve yedek")
         visible_button("Yedekten yükle")
@@ -139,7 +139,7 @@ def run():
         print("PASS real SAF document selected and confirmation accepted",flush=True)
         text("Yedek doğrulandı ve yüklendi.")
         assert not has("SecondHabit")
-        text("TestHabit");text("1/4",False)
+        text("TestHabit",False);text("1/4",False)
         print("PASS real SAF import restored exact prior habit and marked day",flush=True)
         screenshot("03-restored")
         # Cancel only after DocumentsUI has actually opened. Back before the
@@ -151,7 +151,7 @@ def run():
         find(lambda n:n.attrib.get("package","")==PACKAGE and n.attrib.get("class")=="android.webkit.WebView")
         width,height=map(int,re.findall(r"(\d+)x(\d+)",shell("wm","size"))[-1])
         shell("input","swipe",str(width//2),str(int(height*.3)),str(width//2),str(int(height*.85)),"500")
-        text("TestHabit");text("1/4",False)
+        text("TestHabit",False);text("1/4",False)
         assert not has("SecondHabit")
         screenshot("04-cancelled")
         # Restore and cancel must leave the last actual export timestamp intact.
