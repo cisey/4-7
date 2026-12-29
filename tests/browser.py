@@ -187,6 +187,7 @@ def native_contract(browser,base):
     expect(p.locator(".identity p")).not_to_be_visible()
     layout(p,390,"light")
     add(p,"Native example")
+    assert_progress(p.locator(".habit").first,0,4,3)
     projection=p.evaluate("()=>window.widgetProjection")
     assert len(projection["habits"])==1 and projection["habits"][0]["name"]=="Native example"
     assert "note" not in projection["habits"][0] and "days" not in projection["habits"][0]
@@ -200,9 +201,11 @@ def native_contract(browser,base):
     expect(p.locator("#pause-button")).to_have_text("Bu haftayı sürdür")
     assert p.evaluate("()=>window.widgetProjection.habits[0].paused")
     p.locator("#cancel").click();expect(p.locator(".status")).to_contain_text("Duraklatıldı")
+    expect(p.locator(".habit-progress")).not_to_be_visible()
     p.locator(".habit-edit").click();p.once("dialog",lambda d:d.accept());p.locator("#pause-button").click()
     expect(p.locator("#matrix-detail")).to_contain_text("gün kaldı")
     p.locator("#cancel").click();expect(p.locator(".status")).not_to_be_visible()
+    assert_progress(p.locator(".habit").first,0,4,3)
     p.locator("#settings summary").click();expect(p.get_by_text("0.6.0-pilot",exact=False)).to_be_visible();p.locator("#export").click()
     expect(p.locator("#last-backup")).to_have_text("Son yedek: Henüz alınmadı")
     p.evaluate("()=>window.fourSevenExportSaved()")
@@ -505,6 +508,31 @@ def web_parity(browser,base):
             ctx.close()
     print("PASS real PWA parity: six responsive/theme cases, free history, backfill, target scopes, pause, annual details, backup request/confirmation, reload and next week")
 
+def native_widget_journal(browser,base):
+    ctx=browser.new_context(viewport={"width":390,"height":780})
+    p=ctx.new_page();p.add_init_script("""window.journal=[];window.acks=0;window.failAck=false;
+      window.FourSevenNative={themeChanged(){},publishWidgetSnapshot(s){return window.journal.length===0},
+        invalidateWidgetSnapshot(){},beginWidgetSync(){return JSON.stringify({revision:'1',changes:window.journal})},
+        acknowledgeWidgetMarks(){if(window.failAck)return false;window.acks++;window.journal=[];return true}};
+    """)
+    p.clock.install(time=datetime(2026,12,29,10,tzinfo=timezone.utc))
+    p.goto(base);add(p,"Widget journal")
+    ident=model(p)["habits"][0]["id"]
+    change={"id":ident,"day":"2026-12-28","marked":True,"observed":"2026-12-29"}
+    p.evaluate("(c)=>{window.journal=[c];window.failAck=true;window.fourSevenRefreshDate()}",change)
+    assert model(p)["habits"][0]["days"]==["2026-12-28"] and p.evaluate("window.acks")==0
+    p.evaluate("()=>{window.failAck=false;window.fourSevenRefreshDate()}")
+    assert model(p)["habits"][0]["days"]==["2026-12-28"] and p.evaluate("window.acks")==1
+    # Reload after the acknowledgment, then retry a failed authoritative write.
+    p.reload();expect(p.locator(".habit").first.locator(".count")).to_have_text("1/4")
+    p.evaluate("""([key,c])=>{window.journal=[{...c,marked:false}];
+        const old=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(k,v){if(k===key)throw new Error('write denied');return old.call(this,k,v)};
+        window.fourSevenRefreshDate()}""",[KEY,change])
+    assert model(p)["habits"][0]["days"]==["2026-12-28"] and p.evaluate("window.journal.length")==1
+    print("PASS widget absolute replay, acknowledgement failure/retry, restart and storage failure preservation")
+    ctx.close()
+
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
     with http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT.parent))) as server:
@@ -633,6 +661,7 @@ def run():
             native_matrix(browser,base)
             native_usage(browser,base)
             native_target_scope(browser,base)
+            native_widget_journal(browser,base)
             web_parity(browser,base)
             browser.close()
             print("PASS all browser targets; zero external application requests")

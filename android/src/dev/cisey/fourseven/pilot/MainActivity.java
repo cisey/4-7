@@ -146,6 +146,12 @@ public final class MainActivity extends Activity {
             if(ok)runOnUiThread(()->HabitWidget.refreshAll(MainActivity.this));
             return ok;
         }
+        @JavascriptInterface public String beginWidgetSync(){
+            return WidgetStore.beginSync(MainActivity.this);
+        }
+        @JavascriptInterface public boolean acknowledgeWidgetMarks(String revision){
+            return WidgetStore.acknowledge(MainActivity.this,revision);
+        }
         @JavascriptInterface public void invalidateWidgetSnapshot(){
             WidgetStore.invalidate(MainActivity.this);
             runOnUiThread(()->HabitWidget.refreshAll(MainActivity.this));
@@ -200,6 +206,7 @@ public final class MainActivity extends Activity {
         if (request!=pending || result!=RESULT_OK || uri==null || !"content".equals(uri.getScheme())) {
             pending=0; clearExport();
             if(request==OPEN) callback("fourSevenImportCancelled","");
+            else if(result==RESULT_OK){android.util.Log.w("FourSeven","Export interrupted before write");toast("Yedek tamamlanmadı. Yedeği yeniden al ve dosyayı kontrol et.");}
             return;
         }
         if(request==OPEN) {
@@ -221,7 +228,7 @@ public final class MainActivity extends Activity {
             },"backup-read").start();
         } else {
             byte[] bytes=exportBytes;final boolean backup=exportBackup; clearExport();
-            if(bytes==null){pending=0;toast("Yedek yeniden alınmalı.");return;}
+            if(bytes==null){pending=0;android.util.Log.w("FourSeven","Export bytes unavailable");toast("Yedek tamamlanmadı. Yedeği yeniden al ve dosyayı kontrol et.");return;}
             new Thread(()->{
                 boolean ok=false;
                 try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
