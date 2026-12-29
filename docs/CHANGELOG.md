@@ -2,6 +2,11 @@
 
 Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm listesi değildir. PWA ve Android pilotu ayrı dağıtım yollarıdır.
 
+## Android 0.7.2-pilot (aday)
+
+- Onaylanan örnek tasarım: haftalık kartta 3 px, PWA kartında 4 px; ana ekran widget'ında alışkanlık adının altında 3 dp doluluk çubuğu. Sayısal hedef, yedi gün hücresi ve dokunma alanları korunur.
+- Hedefi aşan işaretlerde çubuk %100 ile sınırlı; duraklatılan haftanın çubuğu gizlenir. Temalar mevcut paletleri korur, yeni bağımlılık veya veri şeması değişikliği yok. VersionCode 9; gerçek telefon kabulü beklenir.
+
 ## Android 0.7.1-pilot (aday)
 
 - Kullanıcı telefonunda hedef değişikliği ilk bakışta sonraki haftaya kalıyordu. Düzenleme artık varsayılan olarak bu haftadan itibaren, isteğe bağlı olarak gelecek haftadan itibaren uygulanır.

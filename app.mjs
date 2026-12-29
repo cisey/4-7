@@ -186,7 +186,17 @@ function render() {
       const label=plan.effective===nextWeek?'Gelecek hafta':format(plan.effective,{day:'numeric',month:'short',year:'numeric'});
       bottom.append(node('span','',label+': '+targetAt(h,plan.effective)+'/7'));
     }
-    if(native)card.append(heading,days);else card.append(heading,stat,days,bottom); container.append(card);
+    // The count remains authoritative; the thin track is redundant visually.
+    const progress=node('div','habit-progress'), fill=node('span','habit-progress-fill');
+    progress.setAttribute('aria-hidden','true');
+    progress.hidden=!!prog.paused;
+    fill.style.width=Math.min(100,prog.count/prog.target*100)+'%';
+    progress.append(fill);
+    if(native){
+      heading.append(progress);
+      card.append(heading,days);
+    } else card.append(heading,stat,progress,days,bottom);
+    container.append(card);
   }
   const archived=state.habits.filter(h=>h.archived);
   $('archive').hidden=invalid||archived.length===0||!!native&&!current;
