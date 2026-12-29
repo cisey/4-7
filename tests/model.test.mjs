@@ -212,7 +212,7 @@ test('widget projection follows the single model, date boundary and archived sel
   s=m.toggleDay(s,'widgetA','2026-12-29','2026-12-29');
   let p=m.widgetProjection(s,'2026-12-28',-180,false);
   assert.deepEqual(p,{date:'2026-12-28',offset:-180,dark:false,valid:true,weekStart:1,todayIndex:0,
-    habits:[{id:'widgetA',name:'Read',count:1,target:4,paused:false,marks:'1------'},{id:'widgetB',name:'Walk',count:0,target:2,paused:false,marks:'0------'}]});
+    habits:[{id:'widgetA',name:'Read',count:1,target:4,paused:false,marks:'1------',editable:'1000000'},{id:'widgetB',name:'Walk',count:0,target:2,paused:false,marks:'0------',editable:'1000000'}]});
   assert.ok(!JSON.stringify(p).includes('private'));
   p=m.widgetProjection(s,'2026-12-29',-180,true);
   assert.equal(p.habits[0].count,2);assert.equal(p.habits[0].marks,'11-----');
@@ -388,4 +388,20 @@ test('explicit next scope overrides regrouped winning target at next boundary wi
   const edited=m.editHabit(state,id,{name:'Read',note:'',target:5,targetScope:'next',expectedTargetFrom:plan.from},'2026-01-11');
   assert.deepEqual(h(edited).targets,[...targets,{from:'2026-01-18',target:5}]);
   assert.equal(m.targetAt(h(edited),'2026-01-11'),2);assert.equal(m.targetAt(h(edited),'2026-01-18'),5);
+});
+
+
+test('absolute widget journal replay is idempotent and preserves unrelated history',()=>{
+  const base=sample(), day='2026-12-28', other='2026-12-29';
+  const pre=m.toggleDay(base,id,other,today);
+  const changes=[{id,day,marked:true,observed:today}];
+  const applied=m.applyWidgetMarks(pre,changes);
+  assert.deepEqual(h(applied).days,[day,other]);
+  assert.equal(m.encode(m.applyWidgetMarks(applied,changes)),m.encode(applied));
+  const removed=m.applyWidgetMarks(applied,[{id,day,marked:false,observed:today}]);
+  assert.deepEqual(h(removed).days,[other]);
+  assert.throws(()=>m.applyWidgetMarks(base,[{id,day:'2026-12-31',marked:true,observed:today}]));
+  assert.throws(()=>m.applyWidgetMarks(base,[{id:'missing',day,marked:true,observed:today}]));
+  assert.throws(()=>m.applyWidgetMarks(m.archiveHabit(base,id,true),changes));
+  assert.deepEqual(h(base).days,[]);
 });
