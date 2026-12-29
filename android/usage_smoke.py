@@ -122,6 +122,55 @@ try:
     for name in names:host_habit(name)
     screenshot("usage-explicit-reexpanded-five")
     print("PASS actual widget auto and explicit five habits, shrink +4, re-expand preserves selection",flush=True)
+    # The real phone reported upright rectangles even with unused row height.
+    # Test actual AppWidgetHost geometry in all three row counts and both normal
+    # themes plus coral. Keep the full row PendingIntent tap area unchanged.
+    app();top()
+    if has("Açık temaya geç"):button("Açık temaya geç")
+    host(256);button("Configure widget 1");text("Widget için alışkanlıklar")
+    checkbox=find(lambda v:label(v)=="Mercan tema")
+    if checkbox.attrib.get("checked")=="true":button("Mercan tema")
+    button("Tüm aktif alışkanlıklar")
+    old_size=shell("wm","size")
+    override=re.search(r"Override size: (\d+x\d+)",old_size)
+    def tile_case(width,height,rows,theme_name):
+        adb("logcat","-c")
+        host(height,verify_tiles=True)
+        for name in names[:rows]:host_habit(name)
+        if rows<len(names):
+            more(len(names)-rows)
+            assert not host_has(names[rows])
+        else:
+            assert not any("+2" in label(n) or "+1" in label(n) for n in dump().iter("node"))
+        for _ in range(12):
+            log=adb("logcat","-d","-s","FourSevenTiles:I")
+            if "PASS actual compact day tiles:" in log or "FAIL actual compact day tiles" in log:break
+            time.sleep(.5)
+        assert "PASS actual compact day tiles:" in log and "FAIL actual compact day tiles" not in log,log
+        screenshot(f"widget-tiles-{width}-{rows}-{theme_name}")
+        print(f"PASS actual {width}px {rows}-row {theme_name} compact tiles",flush=True)
+    try:
+        for width in (320,390):
+            shell("wm","size",f"{width}x780");time.sleep(1)
+            for dark in (False,True):
+                app();top()
+                if dark and has("Koyu temaya geç"):button("Koyu temaya geç")
+                elif not dark and has("Açık temaya geç"):button("Açık temaya geç")
+                for height,rows in ((156,3),(206,4),(256,5)):
+                    tile_case(width,height,rows,"dark" if dark else "light")
+            host(256);button("Configure widget 1");text("Widget için alışkanlıklar")
+            button("Mercan tema");button("Tüm aktif alışkanlıklar")
+            for height,rows in ((156,3),(206,4),(256,5)):
+                tile_case(width,height,rows,"coral")
+            # A tile tap is still a row tap; no day is marked by the widget.
+            tile=find(lambda v:names[0]+"," in v.attrib.get("content-desc","")
+                and ("tamamlandı" in v.attrib.get("content-desc","") or "işaretlenmedi" in v.attrib.get("content-desc","")))
+            tap(tile);text(names[0],False);text("1/4",False)
+            print(f"PASS actual {width}px tile tap opens app without toggling",flush=True)
+            host(256);button("Configure widget 1");text("Widget için alışkanlıklar")
+            button("Mercan tema");button("Tüm aktif alışkanlıklar")
+    finally:
+        shell("wm","size",override.group(1) if override else "reset");time.sleep(1)
 finally:
     try:
         screenshot("usage-last")

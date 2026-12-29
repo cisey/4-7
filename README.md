@@ -53,6 +53,10 @@ Bu bağımsız proje, yazıda anlatılan yöntemi Android odaklı bir deneyime d
 
 Kayıtlar cihazındaki tarayıcıda kalır. Ayarlar ve yedek bölümünden JSON dosyanı saklayabilirsin.
 
+## Android 0.7.3 pilot adayı
+
+Widget gün kutularının yüksekliği mevcut genişliğe göre sınırlanır; satır dokunma alanı ve tüm alışkanlık/ilerleme verileri korunur. Fiziksel telefon kabulü beklenir.
+
 ## Android pilotu (0.6.0-pilot)
 Android 7+ (API 24), güncel WebView gerekli. APK ücretsiz, çevrimdışı, hesap/reklam/ağ ve ek izin yok; uygulama kayıtları yerelde kalır. Web ile otomatik eşitleme yok.
 

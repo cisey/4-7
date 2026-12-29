@@ -2,6 +2,9 @@
 
 Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm listesi değildir. PWA ve Android pilotu ayrı dağıtım yollarıdır.
 
+## Android 0.7.3-pilot (aday)
+- Gerçek telefon geri bildirimi: widget gün kutuları dikey uzamaz; genişliğe göre 20–28 dp, eski API 24 dp. Satırın gerçek dokunma alanı ve hedef sayacı korunur. 320/390, 3/4/5 satır ve temalar için gerçek AppWidgetHost geometrisi testi eklendi. Fiziksel telefon kabulü bekleniyor.
+
 ## Android 0.7.2-pilot (aday)
 
 - Onaylanan örnek tasarım: haftalık kartta 3 px, PWA kartında 4 px; ana ekran widget'ında alışkanlık adının altında 3 dp doluluk çubuğu. Sayısal hedef, yedi gün hücresi ve dokunma alanları korunur.

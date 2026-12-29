@@ -56,6 +56,14 @@ public final class HabitWidget extends AppWidgetProvider {
         int hidden=Math.max(0,habits.size()-maxRows);
         if(hidden>0)habits=new ArrayList<>(habits.subList(0,maxRows));
         int rowDp=Math.max(30,Math.min(44,(available-46)/Math.max(1,habits.size())));
+        // The widget's seven weekday tiles should look close to square, not
+        // stretch vertically when a launcher gives the row extra height.
+        // Estimate the measured weight slot after root and cell margins; the
+        // full existing row retains its tap target and the same height.
+        int width=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,0);
+        int slotWidth=(int)Math.floor((Math.max(200,width>0?width:320)-16-7*4)
+                /(shortNames?9.7:11.1));
+        int tileDp=Math.max(20,Math.min(28,Math.min(rowDp-4,slotWidth)));
         RemoteViews v=new RemoteViews(c.getPackageName(),shortNames?R.layout.habit_widget_short:R.layout.habit_widget);
         v.setInt(R.id.widget_root,"setBackgroundResource",coral?R.drawable.widget_bg_coral:dark?R.drawable.widget_bg_dark:R.drawable.widget_bg_light);
         v.setTextColor(R.id.widget_title,text);v.setTextColor(R.id.widget_status,muted);v.setTextColor(R.id.widget_empty,muted);
@@ -91,7 +99,7 @@ public final class HabitWidget extends AppWidgetProvider {
                     row.setTextViewText(DAY_IDS[i],coral&&mark!='1'?CORAL_LABELS[(s.weekStart+i)%7]:mark=='1'?"✓":mark=='-'?"·":i==s.todayIndex?"●":"·");
                     if(coral)row.setTextViewTextSize(DAY_IDS[i],TypedValue.COMPLEX_UNIT_SP,mark=='1'?13:10);
                     row.setTextColor(DAY_IDS[i],state==1?onAccent:state==3?accent:state==2?Color.parseColor(coral?"#A8A6A1":dark?"#879D90":"#84958C"):muted);
-                    if(Build.VERSION.SDK_INT>=31)row.setViewLayoutHeight(DAY_IDS[i],Math.min(38,rowDp-4),TypedValue.COMPLEX_UNIT_DIP);
+                    if(Build.VERSION.SDK_INT>=31)row.setViewLayoutHeight(DAY_IDS[i],tileDp,TypedValue.COMPLEX_UNIT_DIP);
                     row.setInt(DAY_IDS[i],"setBackgroundResource",coral?coralCell(state,h.count>=h.target):CELLS[dark?1:0][state]);
                     row.setContentDescription(DAY_IDS[i],h.name+", "+LABELS[(s.weekStart+i)%7]+(i==s.todayIndex?", bugün":"")+(mark=='1'?", tamamlandı":mark=='-'?", henüz gelmedi":", işaretlenmedi"));
                 }
