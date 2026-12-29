@@ -52,6 +52,16 @@ try:
     assert_widget("Pt");assert_widget("Pe");assert_widget("Ct")
     screenshot("06-coral-three-rows-320")
     print("PASS per-widget coral theme persistence and isolation",flush=True)
+    # Verify the decorative ImageView bitmaps inflated by the actual host, not a mocked view.
+    shell("am","force-stop","dev.cisey.fourseven.widgettest")
+    shell("am","start","-W","-n",HOST,"--ez","verifyProgress","true")
+    for _ in range(10):
+        log=adb("logcat","-d","-s","FourSevenProgress:I")
+        if "PASS actual widget progress bitmaps:" in log or "FAIL actual widget progress" in log:break
+        time.sleep(.5)
+    assert "PASS actual widget progress bitmaps:" in log and "FAIL actual widget progress" not in log,log
+    print("PASS actual AppWidgetHost inflated empty and partial goal progress bitmaps",flush=True)
+
     # Actual host in a wider device viewport; restore original override precisely.
     size=shell("wm","size")
     override=re.search(r"Override size: (\d+x\d+)",size)

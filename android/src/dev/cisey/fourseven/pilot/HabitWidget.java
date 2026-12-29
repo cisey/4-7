@@ -7,6 +7,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -73,6 +76,13 @@ public final class HabitWidget extends AppWidgetProvider {
                 if(Build.VERSION.SDK_INT>=31)row.setViewLayoutHeight(R.id.widget_row,rowDp,TypedValue.COMPLEX_UNIT_DIP);
                 row.setTextViewText(R.id.widget_name,h.name);row.setTextColor(R.id.widget_name,text);
                 int rowAccent=coral&&h.count>=h.target?text:accent;
+                // The name and numeric target remain intact. A tiny decorative bitmap
+                // keeps RemoteViews compatibility across API 24+ without new dependencies.
+                row.setViewVisibility(R.id.widget_progress,h.paused?View.GONE:View.VISIBLE);
+                if(!h.paused) {
+                    int track=Color.parseColor(coral?"#4B4945":dark?"#43534C":"#D4DDD7");
+                    row.setImageViewBitmap(R.id.widget_progress,progressBitmap(h.count,h.target,track,rowAccent));
+                }
                 row.setTextViewText(R.id.widget_count,(h.paused?"Ⅱ ":"")+h.count+"/"+h.target);row.setTextColor(R.id.widget_count,rowAccent);
                 row.setContentDescription(R.id.widget_count,h.count+"/"+h.target+(h.paused?", duraklatıldı":""));
                 for(int i=0;i<7;i++){
@@ -92,6 +102,20 @@ public final class HabitWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.widget_status,open(c,widgetId,null));
         v.setOnClickPendingIntent(R.id.widget_root,open(c,widgetId,habits.size()==1&&hidden==0?habits.get(0).id:null));
         mgr.updateAppWidget(widgetId,v);
+    }
+    static Bitmap progressBitmap(int count,int target,int track,int accent){
+        // A 96 x 4 transparent bitmap is scaled to the existing name-column area.
+        // Clamp fill, keeping the exact numeric count even if the goal is exceeded.
+        final int width=96,height=4;
+        Bitmap bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bitmap);
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(track);canvas.drawRoundRect(0,0,width,height,2,2,paint);
+        if(target>0 && count>0) {
+            float fill=width*Math.min(1f,(float)count/target);
+            paint.setColor(accent);canvas.drawRoundRect(0,0,fill,height,Math.min(2,fill/2),2,paint);
+        }
+        return bitmap;
     }
     private static int coralCell(int state,boolean goal){
         switch(state){

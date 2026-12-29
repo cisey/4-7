@@ -187,6 +187,7 @@ def native_contract(browser,base):
     expect(p.locator(".identity p")).not_to_be_visible()
     layout(p,390,"light")
     add(p,"Native example")
+    assert_progress(p.locator(".habit").first,0,4,3)
     projection=p.evaluate("()=>window.widgetProjection")
     assert len(projection["habits"])==1 and projection["habits"][0]["name"]=="Native example"
     assert "note" not in projection["habits"][0] and "days" not in projection["habits"][0]
@@ -200,9 +201,11 @@ def native_contract(browser,base):
     expect(p.locator("#pause-button")).to_have_text("Bu haftayı sürdür")
     assert p.evaluate("()=>window.widgetProjection.habits[0].paused")
     p.locator("#cancel").click();expect(p.locator(".status")).to_contain_text("Duraklatıldı")
+    expect(p.locator(".habit-progress")).not_to_be_visible()
     p.locator(".habit-edit").click();p.once("dialog",lambda d:d.accept());p.locator("#pause-button").click()
     expect(p.locator("#matrix-detail")).to_contain_text("gün kaldı")
     p.locator("#cancel").click();expect(p.locator(".status")).not_to_be_visible()
+    assert_progress(p.locator(".habit").first,0,4,3)
     p.locator("#settings summary").click();expect(p.get_by_text("0.6.0-pilot",exact=False)).to_be_visible();p.locator("#export").click()
     expect(p.locator("#last-backup")).to_have_text("Son yedek: Henüz alınmadı")
     p.evaluate("()=>window.fourSevenExportSaved()")
@@ -414,6 +417,18 @@ def native_target_scope(browser,base):
     p.locator("#previous").click();expect(p.locator(".count")).to_have_text("1/6")
     ctx.close();print("PASS exact Android entry target scope: current 4→6, scheduled 5 next, older 2/4, marks and widget target preserved")
 
+def assert_progress(card,count,target,height=4):
+    track=card.locator(".habit-progress")
+    assert track.count()==1
+    expect(track).to_have_attribute("aria-hidden","true")
+    assert track.is_visible()
+    outer=track.bounding_box()
+    assert outer["height"]==height
+    ratio=track.locator(".habit-progress-fill").evaluate(
+        "(el)=>el.getBoundingClientRect().width/el.parentElement.getBoundingClientRect().width")
+    assert abs(ratio-min(1,count/target))<.01,(count,target,ratio)
+
+
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
     with http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT.parent))) as server:
@@ -440,18 +455,23 @@ def run():
                     first=page.locator(".habit").first
                     assert first.locator(".day").count()==7
                     assert first.locator(".count").inner_text()=="0/4"
+                    assert_progress(first,0,4)
                     for i in range(3):first.locator(".day").nth(i).click()
                     expect(first.locator(".count")).to_have_text("3/4")
+                    assert_progress(first,3,4)
                     for i in range(3):page.locator(".habit").nth(1).locator(".day").nth(i).click()
                     expect(page.locator(".habit").nth(1).locator(".status")).to_have_text("✓ Hedef tamamlandı")
                     expect(page.locator("#summary")).to_have_text("1 / 2 hedef tamamlandı")
+                    assert_progress(page.locator(".habit").nth(1),3,3)
                     layout(page,width,theme)
                     assert first.locator(".day").nth(3).is_disabled()
                     page.locator(".habit").first.locator(".day").nth(2).click()
                     expect(first.locator(".count")).to_have_text("2/4")
+                    assert_progress(first,2,4)
                     page.locator(".habit").first.locator(".day").nth(2).focus()
                     page.keyboard.press("Space")
                     expect(first.locator(".count")).to_have_text("3/4")
+                    assert_progress(first,3,4)
                     if (width,theme) in [(390,"light"),(390,"dark"),(1366,"light")]:
                         page.screenshot(path=str(SCREENSHOTS/f"{width}-{theme}.png"),full_page=True)
                     if width==390 and theme=="light":
