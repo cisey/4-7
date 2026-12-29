@@ -1,6 +1,6 @@
 """Real Android usage regressions from physical handset feedback; disposable fixture only."""
 from datetime import date,timedelta
-import json,pathlib,time
+import json,pathlib,time,re
 from smoke import adb,shell,button,find,label,tap,text,has,visible_button,visible_text,screenshot,dump
 from compact_helpers import app,host,top
 
@@ -20,10 +20,30 @@ def host_has(name):
 def more(n):
     return find(lambda e:"+"+str(n) in e.attrib.get("text","") and "al\u0131\u015fkanl\u0131k daha" in e.attrib.get("content-desc",""),timeout=12)
 
-def choose_select(current,choice):
-    # WebView <select> opens the real Android option picker. Match the selected
-    # option exactly, not editor detail phrases such as "4 gün kaldı".
-    visible_button(current)
+def choose_select(field,choice):
+    # WebView exposes the associated label or Spinner control rather than
+    # selected text on some Android versions. Use the real form control,
+    # then the native option popup; fallback is relative to visible label bounds.
+    by_id={"Hedef ne zaman değişsin?":"target-scope","Haftada kaç gün?":"habit-target"}
+    def bounds(n):return list(map(int,re.findall(r"-?\d+",n.attrib.get("bounds",""))))
+    def visible(n):
+        x=bounds(n);return len(x)==4 and x[2]>x[0] and x[3]>x[1]
+    nodes=[n for n in dump().iter("node") if visible(n)]
+    control=next((n for n in nodes if n.attrib.get("resource-id","").split('/')[-1]==by_id[field] and n.attrib.get("clickable")=="true"),None)
+    if control is None:
+        spinners=sorted((n for n in nodes if n.attrib.get("class")=="android.widget.Spinner" and n.attrib.get("enabled")=="true"),key=lambda n:bounds(n)[1])
+        if len(spinners)==2:control=spinners[0 if by_id[field]=="target-scope" else 1]
+        else:control=next((n for n in spinners if field in label(n)),None)
+    if control is not None:tap(control)
+    else:
+        density=int(re.findall(r"(\d+)",shell("wm","density"))[-1])/160
+        width,height=map(int,re.findall(r"(\d+)x(\d+)",shell("wm","size"))[-1])
+        anchor=next((n for n in nodes if label(n).strip()==field),None)
+        if anchor is not None:y=bounds(anchor)[3]+round(32*density)
+        else:
+            # Real API35 screenshot: both controls precede this visible hint.
+            hint=visible_text("Hedefin geçerli olacağı hafta:");y=bounds(hint)[1]-round((103 if by_id[field]=="target-scope" else 29)*density)
+        shell("input","tap",str(width//2),str(max(25,min(height-25,y))))
     tap(find(lambda n:label(n).strip()==choice and n.attrib.get("enabled")=="true"))
 
 def save_editor():
@@ -70,15 +90,15 @@ try:
     # Exact real-phone regression: current goal 4→6, then explicitly plan 5
     # from next week. Older tracked week remains 1/4 and marks unchanged.
     tap(find(lambda n:names[1]+" alışkanlığını düzenle" in label(n)))
-    visible_text("Bu haftadan itibaren")
-    choose_select("4 gün","6 gün")
+    text("Alışkanlığı düzenle")
+    choose_select("Haftada kaç gün?","6 gün")
     screenshot("usage-current-goal-editor")
     save_editor();text("0/6",False)
     top();button("Önceki hafta");assert "tamamlandı" in label(habit_cell(names[1],past));text("1/4",False)
     button("Bugün");text("0/6",False)
     tap(find(lambda n:names[1]+" alışkanlığını düzenle" in label(n)))
-    choose_select("Bu haftadan itibaren","Gelecek haftadan itibaren")
-    choose_select("6 gün","5 gün")
+    choose_select("Hedef ne zaman değişsin?","Gelecek haftadan itibaren")
+    choose_select("Haftada kaç gün?","5 gün")
     screenshot("usage-next-goal-editor")
     save_editor();text("0/6",False)
     top();tap(find(lambda n:names[1]+" alışkanlığını düzenle" in label(n)))
@@ -103,5 +123,8 @@ try:
     screenshot("usage-explicit-reexpanded-five")
     print("PASS actual widget auto and explicit five habits, shrink +4, re-expand preserves selection",flush=True)
 finally:
-    try:screenshot("usage-last")
+    try:
+        screenshot("usage-last")
+        import xml.etree.ElementTree as ET
+        pathlib.Path("android/smoke-artifacts/usage-last.xml").write_text(ET.tostring(dump(),encoding="unicode"))
     except Exception:pass
