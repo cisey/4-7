@@ -2,6 +2,12 @@
 
 Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm listesi değildir. PWA ve Android pilotu ayrı dağıtım yollarıdır.
 
+## PWA ve Android ortak işlevleri
+
+- Haftalık/aylık/yıllık görünüm ve Bugün; önceki/gelecek dönemler boş ve nötr, geçmiş işaretler ilk hedef haftasından düzenlenebilir. Aylık/yıllık salt okunur.
+- Hedefi bu haftadan veya gelecek haftadan değiştir; bu haftayı duraklat/sürdür. İşaretler, önceki hedef tarihleri, sonraki planlar ve arşiv korunur.
+- Yedek karşılaştırması, son indirme isteği, v1/v2 JSON uyumluluğu ve mevcut alt bağlantılar. Android widget/SAF gibi platforma özel özellikler dahil değildir; mevcut APK değişmedi.
+
 ## PWA alt bağlantılar
 
 - Web alt alanında Projeler, GitHub, APK sürümleri ve yöntem kaynağı; kompakt, mobilde satır saran ve 44 px dokunma alanlı. Mevcut sürüm notları ve dış bağlantılar korunur.
