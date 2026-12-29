@@ -379,6 +379,15 @@ def run():
                     expect(page.locator("html")).to_have_attribute("data-theme",theme)
                     expect(page.locator("#summary")).to_have_text("Henüz alışkanlık yok")
                     layout(page,width,theme)
+                    links=page.locator("footer .footer-links a")
+                    assert links.count()==4
+                    expected=["https://cisey.github.io/","https://github.com/cisey/4-7/","https://github.com/cisey/4-7/releases","https://btamac.substack.com/p/47-yontemi-ile-atomik-alskanlklara"]
+                    assert [a.get_attribute("href") for a in links.all()]==expected
+                    for a in links.all():
+                        box=a.bounding_box()
+                        assert box["width"]>=43.9 and box["height"]>=43.9,(width,theme,box)
+                        assert a.get_attribute("target")=="_blank"
+                        assert "noopener" in a.get_attribute("rel")
                     # For the mock evidence screens only, labels explicitly say example.
                     add(page,"Örnek · Arapça","15 dakika")
                     add(page,"Örnek · Kitap okuma","20 dakika","3")

@@ -4,7 +4,7 @@
 
 4/7, küçük alışkanlıkları günlük kusursuzluk baskısından çıkarıp haftalık devamlılığa odaklayan, ücretsiz, açık kaynaklı bir kişisel takip uygulamasıdır.
 
-> 🌐 **[4/7'yi aç ve kullan](https://cisey.github.io/4-7/)**
+> 🌐 **[4/7'yi aç ve kullan](https://cisey.github.io/4-7/)** · [Diğer projeler](https://cisey.github.io/) · [APK sürümleri ve yayın notları](https://github.com/cisey/4-7/releases)
 >
 > 📱 **[Android 0.6.0-pilot APK indir](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot)** — 29 Aralık 2026; fiziksel telefon geri bildirimi olumlu, kaynak ana dalda. Pilot ön sürümdür, mağaza sürümü değildir.
 
