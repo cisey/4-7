@@ -6,7 +6,30 @@
 
 > 🌐 **[4/7'yi aç ve kullan](https://cisey.github.io/4-7/)** · [Diğer projeler](https://cisey.github.io/) · [APK sürümleri ve yayın notları](https://github.com/cisey/4-7/releases)
 >
-> 📱 **[Android 0.6.0-pilot APK indir](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot)** — 29 Aralık 2026; fiziksel telefon geri bildirimi olumlu, kaynak ana dalda. Pilot ön sürümdür, mağaza sürümü değildir.
+> 📱 **[Güncel Android 0.7.2 pilot APK indir](https://github.com/cisey/4-7/releases/download/v0.7.2-pilot/4-7-android-0.7.2-pilot-149b398.apk)** · [Sürüm notları ve SHA-256](https://github.com/cisey/4-7/releases/tag/v0.7.2-pilot). API35 emülatöründe doğrulandı; fiziksel telefon kabulü bekleniyor. Bu bir ön sürümdür.
+>
+> [Önceki 0.6.0 pilot](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot) — fiziksel telefon geri bildirimi olumlu, kaynak ana dalda. **Yeni pilotu kurmadan önce JSON yedek al; farklı imza varsa eski APK'yı kaldırman gerekir.**
+
+## Ekran görüntüleri
+
+**Web uygulaması:** Haftalık (açık/koyu), aylık ve yıllık görünümler. [Canlı kullan](https://cisey.github.io/4-7/).
+
+<p>
+  <img src="docs/screenshots/web-haftalik-acik.png" width="200" alt="Web, haftalık açık tema">
+  <img src="docs/screenshots/web-haftalik-koyu.png" width="200" alt="Web, haftalık koyu tema">
+  <img src="docs/screenshots/web-aylik.png" width="200" alt="Web, aylık görünüm">
+  <img src="docs/screenshots/web-yillik.png" width="200" alt="Web, yıllık görünüm">
+</p>
+
+**Android 0.7.2 pilot:** Haftalık açık/koyu tema ve Mercan widget. Son görüntü gerçek Android AppWidgetHost test ekranıdır; fiziksel telefon ekranı değildir.
+
+<p>
+  <img src="docs/screenshots/android-072-haftalik-acik.png" width="200" alt="Android 0.7.2, haftalık açık tema">
+  <img src="docs/screenshots/android-072-haftalik-koyu.png" width="200" alt="Android 0.7.2, haftalık koyu tema">
+  <img src="docs/screenshots/android-072-widget-mercan.png" width="200" alt="Android 0.7.2, Mercan widget test ekranı">
+</p>
+
+Görseller otomatik Chromium/API35 testlerinde yapay alışkanlık verileriyle çekilmiştir. [Görsel kaynakları ve kanıtlar](docs/screenshots/README.md).
 
 ## Temel yöntem
 
@@ -57,7 +80,11 @@ Bu bağımsız proje, yazıda anlatılan yöntemi Android odaklı bir deneyime d
 
 Kayıtlar cihazındaki tarayıcıda kalır. Ayarlar ve yedek bölümünden JSON dosyanı saklayabilirsin.
 
-## Android pilotu (0.6.0-pilot)
+## Android 0.7.2 pilotu
+
+Güncel [ön sürüm](https://github.com/cisey/4-7/releases/tag/v0.7.2-pilot) (APK 88.863 bayt) Android 7+ içindir. İnce hedef doluluk çubuğu uygulama ve widget'ta; üçten fazla alışkanlık için boyuta göre satırlar, Mercan tema, geçmiş gün düzeltme ve bu hafta/gelecek hafta hedef seçimi. Android API35 emülatöründe [CI](https://github.com/cisey/4-7/actions/runs/52585594501) başarılı; fiziksel telefon kabulü bekleniyor. [PR #13](https://github.com/cisey/4-7/pull/13) açık ve ana dala birleştirilmemiştir. SHA-256 `5f529d3f2fac4c0224e6b2a3760570f9f0bc06089b51733e9c401c1b2a71e7ff`.
+
+## Android önceki pilot (0.6.0-pilot)
 Android 7+ (API 24), güncel WebView gerekli. APK ücretsiz, çevrimdışı, hesap/reklam/ağ ve ek izin yok; uygulama kayıtları yerelde kalır. Web ile otomatik eşitleme yok.
 
 - Haftalık kompakt matris: gün/tarih başlıkları bir kere, alışkanlık başına isim ve gerçekleşen/hedef üstte, yedi doğrudan işaretleme alanı altta. 320/390 CSS pikselde 44×48 hedef; uzun adlar erişilebilir, ayrıntıda not, kalan ve başarılı haftalar, hedef, duraklatma ve arşiv bulunur.
@@ -73,7 +100,7 @@ Android 7+ (API 24), güncel WebView gerekli. APK ücretsiz, çevrimdışı, hes
 Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http://localhost:8080/` adresini aç. HTTPS veya localhost gerekir; ilk başarılı yükleme çevrimdışı kurulumu hazırlar. Tarayıcı üzerinden ana ekrana eklenebilir; gerçek Android cihaz kurulumu ayrıca sınanmalıdır.
 
 - Varsayılan 4/7, günler seçilebilir; ilk haftanın önceki günleri de işaretlenebilir. Gelecek tarihler kapalıdır.
-- Başka hafta seç, tarihlerini düzenle. Hedef düzenlemesi sonraki hafta işler. Hafta başlangıcı farklı seçilirse geçmiş başarıların yeniden hesaplanması için açık onay gerekir.
+- Başka hafta seç, tarihlerini düzenle. Hedef düzenlemesinde bu hafta veya gelecek haftayı seç. Hafta başlangıcı farklı seçilirse geçmiş başarıların yeniden hesaplanması için açık onay gerekir.
 - JSON yedek bu cihaza aittir, yüklemeden önce mevcut kayıtları indir. Arşiv, tarihleri saklar ve geri alınabilir.
 - Hesap, sunucu, harici ağ isteği veya takip yok. Tarayıcı depolaması temizlenirse yedek gerekir.
 
@@ -93,4 +120,4 @@ Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http:
 
 ---
 
-**English summary:** 4/7 is a small, offline-first habit tracker. [Open the live app](https://cisey.github.io/4-7/). Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. The MIT-licensed PWA is live on GitHub Pages. Android 0.6 was accepted for a pilot release after physical phone feedback. [Download the tested APK](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot); it is a pre-release, not a store release.
+**English summary:** 4/7 is a small, offline-first habit tracker. [Open the live app](https://cisey.github.io/4-7/). Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. The MIT-licensed PWA is live on GitHub Pages. [Download the current Android 0.7.2 pilot](https://github.com/cisey/4-7/releases/tag/v0.7.2-pilot), verified in an Android API35 emulator; physical phone acceptance is still pending. The previous 0.6 pilot received positive physical phone feedback. Both are pre-releases, not store releases.

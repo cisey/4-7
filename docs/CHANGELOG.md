@@ -2,6 +2,12 @@
 
 Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm listesi değildir. PWA ve Android pilotu ayrı dağıtım yollarıdır.
 
+## Android 0.7.2-pilot — 29 Aralık 2026 ([ön sürüm](https://github.com/cisey/4-7/releases/tag/v0.7.2-pilot))
+
+- Haftalık ilerleme çubuğu uygulama ve widget satırında; boş/ilerleyen hedef, açık/koyu ve Mercan tema, 320/390 px, gerçek AppWidgetHost, geçmiş gün düzeltme, bu/gelecek hafta hedefi, beş alışkanlıkla yeniden boyutlandırma, offline/SAF [API35 CI](https://github.com/cisey/4-7/actions/runs/52585594501) başarılı.
+- APK 88.863 bayt, SHA-256 `5f529d3f2fac4c0224e6b2a3760570f9f0bc06089b51733e9c401c1b2a71e7ff`, kaynak `149b3981579c0b33756f41f312d2edb54157de07`. GitHub ön sürüm, fiziksel telefon kabulü bekleniyor; [PR #13](https://github.com/cisey/4-7/pull/13) birleştirilmedi.
+- README güncel ekran görüntüleri: Chromium web ve Android API35 emülatör test görüntüleri. Önceki 0.6 pilot bağlantısı korunur.
+
 ## PWA ve Android ortak işlevleri
 
 - Haftalık/aylık/yıllık görünüm ve Bugün; önceki/gelecek dönemler boş ve nötr, geçmiş işaretler ilk hedef haftasından düzenlenebilir. Aylık/yıllık salt okunur.
