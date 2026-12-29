@@ -181,6 +181,25 @@ export function toggleDay(state, id, day, today) {
   h.days = Array.from(days).sort();
   return validate(next);
 }
+// Apply absolute widget marks (not relative toggles), so replay after a process
+// interruption cannot double-toggle a persisted day. Validate the actual model.
+export function applyWidgetMarks(state,changes) {
+  const next=validate(state);
+  demand(Array.isArray(changes)&&changes.length<=3500);
+  const habits=new Map(next.habits.map(h=>[h.id,h])), touched=new Map();
+  for(const mark of changes){
+    demand(exact(mark,['id','day','marked','observed']) &&
+      typeof mark.id==='string' && typeof mark.marked==='boolean' &&
+      isDateKey(mark.day)&&isDateKey(mark.observed)&&mark.day<=mark.observed);
+    const h=habits.get(mark.id);
+    demand(h&&!h.archived&&mark.day>=h.targets[0].from);
+    let days=touched.get(h.id);
+    if(!days){days=new Set(h.days);touched.set(h.id,days);}
+    if(mark.marked)days.add(mark.day);else days.delete(mark.day);
+  }
+  for(const [id,days] of touched)habits.get(id).days=Array.from(days).sort();
+  return validate(next);
+}
 // Store a calendar anchor at the middle of the paused week; regrouping
 // preserves dates and associates the pause with the majority of its original days.
 export function setWeekPaused(state,id,today,paused,expectedStart) {
@@ -205,7 +224,7 @@ export function changeWeekStart(state,start,allowRegroup=false) {
   return validate({...state,weekStart:start});
 }
 
-// Read-only Android widget projection. Never contains notes or writable history.
+// Android widget projection. Never contains notes or historical records.
 // The app's authoritative local state and existing calendar model remain unchanged.
 export function widgetProjection(state,today,offset,dark,valid=true) {
   const start=weekOf(today,state.weekStart),dates=weekDates(start),last=dates.at(-1);
@@ -214,7 +233,8 @@ export function widgetProjection(state,today,offset,dark,valid=true) {
       const p=weekProgress(h,start,today);
       const done=new Set(h.days);
       return {id:h.id,name:h.name,count:p.count,target:p.target,paused:!!p.paused,
-        marks:dates.map(d=>d>today?'-':done.has(d)?'1':'0').join('')};
+        marks:dates.map(d=>d>today?'-':done.has(d)?'1':'0').join(''),
+        editable:dates.map(d=>d<=today&&d>=h.targets[0].from?'1':'0').join('')};
     }):[]};
 }
 

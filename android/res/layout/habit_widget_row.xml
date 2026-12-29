@@ -9,25 +9,25 @@
             android:layout_marginTop="2dp" android:layout_marginEnd="4dp" android:scaleType="fitXY"
             android:importantForAccessibility="no" android:visibility="gone"/>
     </LinearLayout>
-    <TextView android:id="@+id/widget_day0" android:layout_width="0dp" android:layout_height="26dp" android:layout_weight="1"
+    <TextView android:id="@+id/widget_day0" android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1"
         android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:gravity="center" android:textSize="13sp"
         android:textStyle="bold" android:includeFontPadding="false"/>
-    <TextView android:id="@+id/widget_day1" android:layout_width="0dp" android:layout_height="26dp" android:layout_weight="1"
+    <TextView android:id="@+id/widget_day1" android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1"
         android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:gravity="center" android:textSize="13sp"
         android:textStyle="bold" android:includeFontPadding="false"/>
-    <TextView android:id="@+id/widget_day2" android:layout_width="0dp" android:layout_height="26dp" android:layout_weight="1"
+    <TextView android:id="@+id/widget_day2" android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1"
         android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:gravity="center" android:textSize="13sp"
         android:textStyle="bold" android:includeFontPadding="false"/>
-    <TextView android:id="@+id/widget_day3" android:layout_width="0dp" android:layout_height="26dp" android:layout_weight="1"
+    <TextView android:id="@+id/widget_day3" android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1"
         android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:gravity="center" android:textSize="13sp"
         android:textStyle="bold" android:includeFontPadding="false"/>
-    <TextView android:id="@+id/widget_day4" android:layout_width="0dp" android:layout_height="26dp" android:layout_weight="1"
+    <TextView android:id="@+id/widget_day4" android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1"
         android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:gravity="center" android:textSize="13sp"
         android:textStyle="bold" android:includeFontPadding="false"/>
-    <TextView android:id="@+id/widget_day5" android:layout_width="0dp" android:layout_height="26dp" android:layout_weight="1"
+    <TextView android:id="@+id/widget_day5" android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1"
         android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:gravity="center" android:textSize="13sp"
         android:textStyle="bold" android:includeFontPadding="false"/>
-    <TextView android:id="@+id/widget_day6" android:layout_width="0dp" android:layout_height="26dp" android:layout_weight="1"
+    <TextView android:id="@+id/widget_day6" android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1"
         android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:gravity="center" android:textSize="13sp"
         android:textStyle="bold" android:includeFontPadding="false"/>
     <TextView android:id="@+id/widget_count" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.4"

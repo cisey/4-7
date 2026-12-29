@@ -429,6 +429,31 @@ def assert_progress(card,count,target,height=4):
     assert abs(ratio-min(1,count/target))<.01,(count,target,ratio)
 
 
+def native_widget_journal(browser,base):
+    ctx=browser.new_context(viewport={"width":390,"height":780})
+    p=ctx.new_page();p.add_init_script("""window.journal=[];window.acks=0;window.failAck=false;
+      window.FourSevenNative={themeChanged(){},publishWidgetSnapshot(s){return window.journal.length===0},
+        invalidateWidgetSnapshot(){},beginWidgetSync(){return JSON.stringify({revision:'1',changes:window.journal})},
+        acknowledgeWidgetMarks(){if(window.failAck)return false;window.acks++;window.journal=[];return true}};
+    """)
+    p.clock.install(time=datetime(2026,12,29,10,tzinfo=timezone.utc))
+    p.goto(base);add(p,"Widget journal")
+    ident=model(p)["habits"][0]["id"]
+    change={"id":ident,"day":"2026-12-28","marked":True,"observed":"2026-12-29"}
+    p.evaluate("(c)=>{window.journal=[c];window.failAck=true;window.fourSevenRefreshDate()}",change)
+    assert model(p)["habits"][0]["days"]==["2026-12-28"] and p.evaluate("window.acks")==0
+    p.evaluate("()=>{window.failAck=false;window.fourSevenRefreshDate()}")
+    assert model(p)["habits"][0]["days"]==["2026-12-28"] and p.evaluate("window.acks")==1
+    # Reload after the acknowledgment, then retry a failed authoritative write.
+    p.reload();expect(p.locator(".habit").first.locator(".count")).to_have_text("1/4")
+    p.evaluate("""([key,c])=>{window.journal=[{...c,marked:false}];
+        const old=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(k,v){if(k===key)throw new Error('write denied');return old.call(this,k,v)};
+        window.fourSevenRefreshDate()}""",[KEY,change])
+    assert model(p)["habits"][0]["days"]==["2026-12-28"] and p.evaluate("window.journal.length")==1
+    print("PASS widget absolute replay, acknowledgement failure/retry, restart and storage failure preservation")
+    ctx.close()
+
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
     with http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT.parent))) as server:
@@ -548,6 +573,7 @@ def run():
             native_matrix(browser,base)
             native_usage(browser,base)
             native_target_scope(browser,base)
+            native_widget_journal(browser,base)
             browser.close()
             print("PASS all browser targets; zero external application requests")
         server.shutdown()

@@ -68,6 +68,34 @@ public final class WidgetHostActivity extends Activity {
                     Log.i("FourSevenProgress","PASS actual widget progress bitmaps: "+rows+" rows");
                 } catch(Throwable e){Log.e("FourSevenProgress","FAIL actual widget progress",e);}
             },1500);
+        if(getIntent().getBooleanExtra("verifyTiles",false))
+            root.postDelayed(()-> {
+                try {
+                    int rows=verifyTiles(root,getResources().getDisplayMetrics().density);
+                    if(rows<3)throw new AssertionError("too few visible rows: "+rows);
+                    Log.i("FourSevenTiles","PASS actual compact day tiles: "+rows+" rows");
+                } catch(Throwable e){Log.e("FourSevenTiles","FAIL actual compact day tiles",e);}
+            },1500);
+    }
+    private static int verifyTiles(View view,float density) {
+        if(resourceName(view).equals("widget_row")) {
+            int rowHeight=view.getHeight();
+            if(!view.isClickable())throw new AssertionError("row no longer clickable");
+            for(int i=0;i<7;i++) {
+                View tile=named(view,"widget_day"+i);
+                if(tile==null||tile.getWidth()<=0||tile.getHeight()<=0)
+                    throw new AssertionError("missing or clipped day tile");
+                int w=tile.getWidth(),h=tile.getHeight();
+                if(h>Math.round(28*density)+1||h>w+Math.round(2*density)+1
+                    ||rowHeight<h+Math.round(4*density)-1)
+                    throw new AssertionError("tall tile "+w+"x"+h+" row "+rowHeight);
+            }
+            return 1;
+        }
+        int rows=0;
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)
+            rows+=verifyTiles(((ViewGroup)view).getChildAt(i),density);
+        return rows;
     }
     private static String resourceName(View view){
         if(view.getId()==View.NO_ID)return "";
