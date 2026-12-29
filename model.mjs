@@ -104,13 +104,27 @@ export function addHabit(state, values, today, id) {
 }
 // Target records keep their original dates when the calendar grouping changes.
 // A dated record first applies to the selected week boundary on or after its date.
-export function targetPlan(h, today, weekStart) {
+export function targetPlan(h, today, weekStart, scope='scheduled') {
   const start = weekOf(today,weekStart), current = targetAt(h,start);
+  demand(['current','next','scheduled'].includes(scope));
+  if(scope==='current') {
+    // After changing the week start, the initial dated target may sit inside
+    // this week rather than on its boundary. Keep the initial anchor intact.
+    const from=start<h.targets[0].from?h.targets[0].from:start;
+    return {current,from,effective:start,target:current,pending:false};
+  }
   // Re-grouping a week cannot turn an already reached calendar date
   // back into an editable future target.
   const cutoff=[today,h.created,h.days.at(-1)??today].sort().at(-1);
-  const pending = h.targets.slice(1).find(t=>t.from>cutoff);
-  const from = pending?.from ?? addDays(weekOf(cutoff,weekStart),7);
+  const nextBoundary=addDays(weekOf(cutoff,weekStart),7);
+  // Explicit next-week UI always means the immediate next boundary. A
+  // scheduled record on a differently grouped date remains intact; an exact
+  // boundary override makes the selected goal the one actually displayed.
+  if(scope==='next')return {current,from:nextBoundary,effective:nextBoundary,target:targetAt(h,nextBoundary),pending:h.targets.some(t=>t.from===nextBoundary)};
+  // Legacy plan is used to describe already scheduled dated records in the
+  // summary and preserves their meaning for existing backup/model calls.
+  const pending=h.targets.slice(1).find(t=>t.from>cutoff);
+  const from=pending?.from??nextBoundary;
   const boundary = weekOf(from,weekStart);
   const effective = boundary===from ? boundary : addDays(boundary,7);
   return {current,from,effective,target:pending?.target ?? targetAt(h,from),pending:!!pending};
@@ -119,7 +133,8 @@ export function editHabit(state, id, values, today) {
   const next = validate(state), h = next.habits.find(h => h.id === id);
   demand(h && integer(values.target,1,7));
   h.name = values.name.trim(); h.note = values.note.trim();
-  const plan = targetPlan(h,today,next.weekStart);
+  const scope=values.targetScope??'scheduled';
+  const plan = targetPlan(h,today,next.weekStart,scope);
   // Name/note-only saves must never remove or rewrite scheduled dates.
   if (values.targetChanged===false) return validate(next);
   if (values.targetChanged!==true && values.target===plan.target) return validate(next);
@@ -130,6 +145,20 @@ export function editHabit(state, id, values, today) {
   if (values.expectedTargetFrom!==undefined && values.expectedTargetFrom!==plan.from)
     throw new Error('Hedefin başlangıç tarihi değişti. Formu kapatıp tekrar aç.');
   if (values.target===plan.target) return validate(next);
+  if(scope==='current') {
+    // Change only the target at the selected current week boundary. Any
+    // earlier dated records and all later dated targets stay untouched.
+    if(plan.from>today || plan.from<h.targets[0].from)
+      throw new Error('Cihaz tarihi alışkanlığın başlangıç tarihinden önce. Hedef değiştirilmedi.');
+    if(plan.from===h.targets[0].from) h.targets[0].target=values.target;
+    else {
+      const previous=h.targets.filter(t=>t.from<plan.from).at(-1).target;
+      h.targets=h.targets.filter(t=>t.from!==plan.from);
+      if(values.target!==previous)h.targets.push({from:plan.from,target:values.target});
+      h.targets.sort((a,b)=>a.from.localeCompare(b.from));
+    }
+    return validate(next);
+  }
   // A clock rollback must never permit replacing the original target or
   // inserting a record before the habit was created. Reached dates remain
   // immutable; a cancellation compares to the prior dated target, not a
@@ -213,7 +242,7 @@ export function stepPeriod(start,mode,n) {
 export function earliestHistoryPeriod(state,today,mode) {
   const dates=[today];
   for(const h of state.habits){
-    if(h.created<=today)dates.push(h.created);
+    if(h.created<=today)dates.push(h.targets[0].from);
     if(h.days[0] && h.days[0]<=today)dates.push(h.days[0]);
   }
   return periodOf(dates.sort()[0],mode);
@@ -224,13 +253,13 @@ export function monthHistory(h,month,today,weekStart) {
   const cells=[];let marked=0;
   for(let day=first;day<=last;day=historyAdd(day,1)){
     if(day<start||day>end){cells.push({day:null,status:'blank'});continue;}
-    let status=day>today?'future':done.has(day)?'done':day<h.created||h.archived?'untracked':'open';
+    let status=day>today?'future':done.has(day)?'done':day<h.targets[0].from||h.archived?'untracked':'open';
     if(status==='done')marked++;
     cells.push({day,status});
   }
   const weeks=[];
   for(let week=first;week<=last;week=historyAdd(week,7))weeks.push(historyWeekProgress(h,week,today,done));
-  const visible=start<=today&&(h.archived?marked>0||weeks.some(w=>w.status==='paused'):h.created<=end&&h.created<=today||marked>0);
+  const visible=start<=today&&(h.archived?marked>0||weeks.some(w=>w.status==='paused'):h.targets[0].from<=end&&h.created<=today||marked>0);
   return {start,end,marked,cells,weeks,visible};
 }
 function historyWeekProgress(h,week,today,done) {
@@ -239,7 +268,7 @@ function historyWeekProgress(h,week,today,done) {
   let status;
   if(week>today)status='future';
   else if(pausedAt(h,week))status='paused';
-  else if((last<h.created||h.archived)&&count===0)status='untracked';
+  else if((last<h.targets[0].from||h.archived)&&count===0)status='untracked';
   else if(count>=target)status='goal';
   else if(h.archived)status='recorded';
   else if(last>=today)status='current';
@@ -262,6 +291,6 @@ export function annualHistory(h,year,today,weekStart) {
     weeks.push(w);
   }
   const marked=h.days.filter(d=>d>=start&&d<=end&&d<=today).length;
-  const visible=start<=today&&(h.archived?marked>0||weeks.some(w=>w.count>0||w.status==='paused'):h.created<=end&&h.created<=today||marked>0);
+  const visible=start<=today&&(h.archived?marked>0||weeks.some(w=>w.count>0||w.status==='paused'):h.targets[0].from<=end&&h.created<=today||marked>0);
   return {start,end,successful,closedSuccessful,closedTracked,current,marked,weeks,visible};
 }
