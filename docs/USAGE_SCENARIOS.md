@@ -30,3 +30,5 @@ Bu liste günlük kullanımda yeni özellik aramaktan önce temel iş akışlar�
 5. Tema ve uzun isimleri dene; uygulamayı kapatıp açınca işaret ve widget seçimi korunmalı. Ay/yıl görünümünde tamamlanan gün/haftayı doğrula.
 
 Sade tasarım kararı: doğrudan widget işaretleme, bildirim, hesap, internet, yeni menüler veya veri silme eylemi eklenmedi. Önce ilk hedef haftasının başlangıcından itibaren güvenli düzeltme; önceki takip edilmemiş günleri keyfî biçimde geriye uzatma yok.
+
+**0.7 ek kullanıcı kabulü:** widget ayar ekranı sistem çubukları/çentikten güvenli boşluk alır; uygulamanın açık/koyu paleti ve yerel onay kutuları korunur. Güncel olmayan widget yapılandırması eski seçime yazamaz. Yedek yükleme mevcut/gelen alışkanlık sayısı ve son işaret tarihini karşılaştırır; oluşturulma tarihi varsayılmaz. SAF dönüşünde yazma işlemi kesilmişse yeni yedek gerektiği bildirilir; başarılı yedek tarihi değiştirilmez. Yıllık görünümde dokunmatik açılan, salt-okunur hafta ayrıntıları bulunur.

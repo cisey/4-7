@@ -313,6 +313,7 @@ function renderHistory(){
       card.append(grid);
     }else{
       const yearGrid=node('div','annual-grid');yearGrid.setAttribute('aria-label',h.name+' yıllık hedef haftaları');
+      const detailLines=[];
       for(let m=1;m<=12;m++){
         const box=node('div','annual-month');
         box.append(node('span','history-weekday',MONTH_LABELS[m-1]));
@@ -323,12 +324,18 @@ function renderHistory(){
           const terms={goal:'hedef tamamlandı',partial:'hedef tamamlanmadı',current:'devam ediyor',recorded:'arşivde kayıtlı',paused:'duraklatıldı',future:'henüz gelmedi',untracked:'kayıt yok'};
           const label=format(w.week,{day:'numeric',month:'short'})+' – '+format(w.last,{day:'numeric',month:'short'})+' · '+terms[w.status]+(['goal','partial','current','recorded'].includes(w.status)?' '+w.count+'/'+w.target:'');
           el.setAttribute('role','listitem');el.setAttribute('aria-label',label);el.title=label;weeks.append(el);
+          if(!['future','untracked'].includes(w.status))detailLines.push(label);
         }
         box.append(weeks);yearGrid.append(box);
       }
       card.append(yearGrid);
       if(p.current&&!h.archived)card.append(node('p','history-current','Bu hafta: '+(p.current.status==='paused'?'Duraklatıldı':p.current.count+'/'+p.current.target)));
       card.append(node('p','history-legend','✓ Hedef tamam · ● Devam ediyor · · Tamamlanmadı · Ⅱ Duraklatıldı'));
+      if(detailLines.length){
+        const detail=node('details','annual-details');detail.append(node('summary','','Hafta ayrıntıları'));
+        const lines=node('ul','annual-detail-list');for(const line of detailLines)lines.append(node('li','',line));
+        detail.append(lines);card.append(detail);
+      }
     }
     list.append(card);
   }
@@ -503,7 +510,12 @@ $('backup-file').addEventListener('change',async()=>{
 });
 async function restoreBackup(text,expected) {
   const candidate=decode(text);
-  if(!confirm('Yedekte '+candidate.habits.length+' alışkanlık var. Bu işlem mevcut kayıtların yerine yedeği koyacak. Önce mevcut yedeği indirmen önerilir. Devam edilsin mi?'))return;
+  const describe=s=>{
+    const latest=s.habits.map(h=>h.days.at(-1)).filter(Boolean).sort().at(-1);
+    return s.habits.length+' alışkanlık'+(latest?' · son işaret '+format(latest,{day:'numeric',month:'short',year:'numeric'}):' · henüz işaret yok');
+  };
+  let previous='okunamadı';try{previous=describe(expected===null?fresh():decode(expected));}catch{}
+  if(!confirm('Mevcut: '+previous+'\nYedek: '+describe(candidate)+'\nBu işlem mevcut kayıtların yerine yedeği koyacak. Önce mevcut yedeği indirmen önerilir. Devam edilsin mi?'))return;
   if(await commit(()=>candidate,{restore:true,expected})){view=currentWeek();render();notice('Yedek doğrulandı ve yüklendi.');}
 }
 if(native) {

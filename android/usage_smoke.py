@@ -62,6 +62,7 @@ try:
     # Explicitly select all five (old CheckBox implementation stopped at three).
     button("Configure widget 1");text("Widget i\u00e7in al\u0131\u015fkanl\u0131klar")
     for name in names:visible_button(name)
+    screenshot("usage-config-five-selected")
     visible_button("Se\u00e7imi kaydet")
     for name in names:host_habit(name)
     screenshot("usage-explicit-expanded-five")

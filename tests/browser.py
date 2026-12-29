@@ -278,8 +278,12 @@ def native_history(browser,base):
                  "targets":[{"from":"2026-11-30","target":1}],"days":["2026-12-02"]}]}
             p.locator("#settings summary").click();p.locator("#import").click()
             p.evaluate("(text)=>window.fourSevenImportChunk(text)",json.dumps(data))
-            p.once("dialog",lambda d:d.accept());p.evaluate("()=>window.fourSevenImportFinished()")
+            dialogs=[]
+            def check_comparison(d):
+                dialogs.append(d.message);d.accept()
+            p.once("dialog",check_comparison);p.evaluate("()=>window.fourSevenImportFinished()")
             expect(p.locator("#notice")).to_have_text("Yedek doğrulandı ve yüklendi.")
+            assert len(dialogs)==1 and "Mevcut: 1 alışkanlık" in dialogs[0] and "Yedek: 2 alışkanlık" in dialogs[0] and "son işaret 30 Ara 2026" in dialogs[0],dialogs
             p.locator("#settings summary").click()
             p.get_by_role("button",name="Aylık",exact=True).click()
             expect(p.locator("#week-title")).to_contain_text("Aralık 2026")
@@ -298,7 +302,12 @@ def native_history(browser,base):
             expect(p.locator("#week-title")).to_have_text("2026")
             expect(p.locator(".history-card").first.locator(".history-current")).to_have_text("Bu hafta: 3/4")
             expect(p.locator(".history-card").first.locator(".history-stat")).to_contain_text("tamamlanan hafta")
+            detail=p.locator(".history-card").first.locator(".annual-details")
+            expect(detail.locator(".annual-detail-list")).not_to_be_visible()
+            detail.locator("summary").click();expect(detail.locator("li").last).to_contain_text("3/4")
+            assert model(p)==dict(data,version=2,habits=[dict(h,pauses=[]) for h in data["habits"]])
             layout(p,width,theme)
+            detail.locator("summary").click();expect(detail.locator(".annual-detail-list")).not_to_be_visible()
             p.get_by_role("button",name="Önceki yıl",exact=True).click();expect(p.locator("#week-title")).to_have_text("2025")
             expect(p.locator(".history-card").first.locator(".history-stat")).to_have_text("1/1 tamamlanan hafta · 2 gün")
             p.get_by_role("button",name="Bugün",exact=True).click();expect(p.locator("#week-title")).to_have_text("2026")

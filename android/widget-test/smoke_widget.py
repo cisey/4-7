@@ -31,7 +31,10 @@ try:
     wait_counts({"TestHabit":2,"WidgetThird":2,"WidgetSecond":2})
     screenshot("05-three-rows-320")
     # Configure host 2 to one explicit selection, host 1 stays automatic 3.
-    button("Configure widget 2");text("Widget için alışkanlıklar")
+    button("Configure widget 2");heading=text("Widget için alışkanlıklar")
+    b=list(map(int,re.findall(r"\d+",heading.attrib["bounds"])))
+    assert b[1]>=24,("configuration overlaps status bar",b)
+    screenshot("06-config-safe-insets")
     button("Mercan tema");button("WidgetSecond");button("Seçimi kaydet")
     assert_widget("WidgetSecond");assert_widget("TestHabit")
     wait_counts({"TestHabit":1,"WidgetThird":1,"WidgetSecond":2})
@@ -77,6 +80,12 @@ try:
     assert row_count("TestHabit")==0
     screenshot("10-stale-widget")
     print("PASS timezone change invalidates all widget rows",flush=True)
+    button("Configure widget 2");text("Widget için alışkanlıklar")
+    assert text("Tüm aktif alışkanlıklar").attrib.get("enabled")=="false"
+    assert text("Seçimi kaydet").attrib.get("enabled")=="false"
+    assert text("Mercan tema").attrib.get("enabled")=="false"
+    text("Mevcut seçimin korunur.",False);screenshot("10-stale-config-preserves-choice");back()
+    print("PASS actual stale configuration cannot overwrite prior widget selection",flush=True)
     app();text("TestHabit",False);host();assert_widget("TestHabit");assert_widget("WidgetThird")
     assert_widget("Son görünüm:")
     screenshot("11-refreshed-widget")

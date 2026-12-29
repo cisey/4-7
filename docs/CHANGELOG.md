@@ -38,3 +38,5 @@ Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm liste
 ## İlk PWA
 - Ücretsiz GitHub Pages statik pilotu, haftalık 4/7 hedefi, yerel işaretler, arşiv, JSON yedek, açık/koyu tema, çevrimdışı. [MIT](../LICENSE).
 - Hedef tarihleri ve başka sekme/import sırasında veri koruma düzeltmeleri ana dalda uygulandı.
+
+**0.7 ek kullanıcı kabulü:** widget ayar ekranı sistem çubukları/çentikten güvenli boşluk alır; uygulamanın açık/koyu paleti ve yerel onay kutuları korunur. Güncel olmayan widget yapılandırması eski seçime yazamaz. Yedek yükleme mevcut/gelen alışkanlık sayısı ve son işaret tarihini karşılaştırır; oluşturulma tarihi varsayılmaz. SAF dönüşünde yazma işlemi kesilmişse yeni yedek gerektiği bildirilir; başarılı yedek tarihi değiştirilmez. Yıllık görünümde dokunmatik açılan, salt-okunur hafta ayrıntıları bulunur.
