@@ -156,3 +156,11 @@ dialog h2{margin-bottom:8px}
 :root[data-platform="android"] .matrix-card .day:disabled:not([aria-pressed="true"]) .symbol{opacity:.65}
 :root[data-platform="android"] #matrix-detail{padding:8px;border-radius:8px;background:var(--selected);color:var(--text)}
 @media(max-width:319px){:root[data-platform="android"] .matrix-card .day-grid,:root[data-platform="android"] .matrix-dates{grid-template-columns:repeat(7,minmax(0,1fr))}:root[data-platform="android"] .page{padding-inline:0}}
+
+.annual-details{margin-top:6px;border-top:1px solid var(--border)}
+.annual-details summary{padding:10px 0;color:var(--accent);font-size:13px}
+.annual-detail-list{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:12px;color:var(--text)}
+.annual-detail-list li{padding:4px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+
+/* Full-size web editor shares the Android summary without native-only layout. */
+#matrix-detail{padding:8px;border-radius:8px;background:var(--selected);color:var(--text)}
