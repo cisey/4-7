@@ -58,7 +58,7 @@ Native Android ayrı pilot olarak seçildi; Android 7+ Java/WebView kabuğu arac
 ## Pilot kararları
 
 - Yayımdaki PWA ilk haftanın önceki günlerini işaretlemeye izin verir; Android 0.6'da oluşturulmadan önceki günler kapalıydı; 0.7 adayı ilk hedef haftasının başlangıcından bugüne kadar düzeltmeye izin verir. Gelecek tarihler tümünde kapalıdır. Hatırlatıcı veya otomatik tamamlanma yoktur.
-- Hedef değişikliği gelecek hafta başlar; hafta başlangıcı değişikliğinde geçmiş haftalık hesapların etkisi açıkça belirtilip onay alınır.
+- 0.7.1 adayında hedef değişikliği varsayılan bu hafta, isteğe bağlı gelecek hafta başlar; hafta başlangıcı değişikliğinde geçmiş haftalık hesapların etkisi açıkça belirtilip onay alınır.
 - Başarılı hafta toplamı var; günlük/haftalık seri baskısı ve en iyi seri göstergesi ilk pilotta yok. Geçmişe önceki/sonraki hafta gezinmesiyle ulaşılır.
 - Arşivleme geri alınabilir, silme eklenmez. JSON yükleme sürüm ve kayıt doğrulamasından sonra, açıkça mevcut verinin yerini alacak biçimde onay ister. Bozuk yerel veri üzerine yazılmaz. Tarayıcı depolaması engellenirse işlem başarısız olarak bildirilir.
 - Tarayıcılar arası veya cihazlar arası otomatik eşitleme yok; açık sekmelerde sürüm kontrolü, desteklenen tarayıcılarda Web Locks ile yazmalar sıralanır.

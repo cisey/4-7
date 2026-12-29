@@ -104,8 +104,15 @@ export function addHabit(state, values, today, id) {
 }
 // Target records keep their original dates when the calendar grouping changes.
 // A dated record first applies to the selected week boundary on or after its date.
-export function targetPlan(h, today, weekStart) {
+export function targetPlan(h, today, weekStart, scope='next') {
   const start = weekOf(today,weekStart), current = targetAt(h,start);
+  demand(['current','next'].includes(scope));
+  if(scope==='current') {
+    // After changing the week start, the initial dated target may sit inside
+    // this week rather than on its boundary. Keep the initial anchor intact.
+    const from=start<h.targets[0].from?h.targets[0].from:start;
+    return {current,from,effective:start,target:current,pending:false};
+  }
   // Re-grouping a week cannot turn an already reached calendar date
   // back into an editable future target.
   const cutoff=[today,h.created,h.days.at(-1)??today].sort().at(-1);
@@ -119,7 +126,8 @@ export function editHabit(state, id, values, today) {
   const next = validate(state), h = next.habits.find(h => h.id === id);
   demand(h && integer(values.target,1,7));
   h.name = values.name.trim(); h.note = values.note.trim();
-  const plan = targetPlan(h,today,next.weekStart);
+  const scope=values.targetScope??'next';
+  const plan = targetPlan(h,today,next.weekStart,scope);
   // Name/note-only saves must never remove or rewrite scheduled dates.
   if (values.targetChanged===false) return validate(next);
   if (values.targetChanged!==true && values.target===plan.target) return validate(next);
@@ -130,6 +138,20 @@ export function editHabit(state, id, values, today) {
   if (values.expectedTargetFrom!==undefined && values.expectedTargetFrom!==plan.from)
     throw new Error('Hedefin başlangıç tarihi değişti. Formu kapatıp tekrar aç.');
   if (values.target===plan.target) return validate(next);
+  if(scope==='current') {
+    // Change only the target at the selected current week boundary. Any
+    // earlier dated records and all later dated targets stay untouched.
+    if(plan.from>today || plan.from<h.targets[0].from)
+      throw new Error('Cihaz tarihi alışkanlığın başlangıç tarihinden önce. Hedef değiştirilmedi.');
+    if(plan.from===h.targets[0].from) h.targets[0].target=values.target;
+    else {
+      const previous=h.targets.filter(t=>t.from<plan.from).at(-1).target;
+      h.targets=h.targets.filter(t=>t.from!==plan.from);
+      if(values.target!==previous)h.targets.push({from:plan.from,target:values.target});
+      h.targets.sort((a,b)=>a.from.localeCompare(b.from));
+    }
+    return validate(next);
+  }
   // A clock rollback must never permit replacing the original target or
   // inserting a record before the habit was created. Reached dates remain
   // immutable; a cancellation compares to the prior dated target, not a

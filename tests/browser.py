@@ -50,6 +50,7 @@ def layout(page,width,theme):
 
 def revise(page, target=None, note=None):
     page.locator(".habit-edit").first.click()
+    page.locator("#target-scope").select_option("next")
     displayed=page.locator("#habit-target").input_value()
     if target is not None: page.locator("#habit-target").select_option(str(target))
     if note is not None: page.locator("#habit-note").fill(note)
@@ -152,6 +153,7 @@ def regression(browser,base):
     data={"version":1,"weekStart":0,"habits":[{"id":"synthetic","name":"Synthetic","note":"","created":"2026-01-05","archived":False,"targets":targets,"days":[]}]}
     restore(a,data);expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 6/7")
     a.locator(".habit-edit").click()
+    a.locator("#target-scope").select_option("next")
     expect(a.locator("#habit-target")).to_have_value("4")
     expect(a.locator("#target-info")).to_contain_text("daha sonraki hedef kaydı geçerli: 6/7")
     a.locator("#habit-target").select_option("5");a.get_by_role("button",name="Kaydet",exact=True).click()
@@ -387,6 +389,31 @@ def native_usage(browser,base):
     p.locator('#today').click();expect(row.locator('.count')).to_have_text('2/4')
     ctx.close();print('PASS Android native entry contract: four habits, forgotten first-week days, local midnight, future lock, reload and earlier empty week')
 
+def native_target_scope(browser,base):
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    p=ctx.new_page();p.add_init_script("""window.FourSevenNative={themeChanged(){},openBackup(){},publishWidgetSnapshot(s){window.snapshot=JSON.parse(s);return true},invalidateWidgetSnapshot(){}}""")
+    p.clock.install(time=datetime(2026,12,29,12,tzinfo=timezone.utc));p.goto(base)
+    fixture={"version":2,"weekStart":1,"habits":[{"id":"target","name":"Arapça","note":"","created":"2026-12-21","archived":False,"targets":[{"from":"2026-12-21","target":4},{"from":"2027-01-04","target":6}],"days":["2026-12-21","2026-12-22","2026-12-28"],"pauses":[]}]}
+    p.locator("#settings summary").click();p.locator("#import").click();p.evaluate("(text)=>window.fourSevenImportChunk(text)",json.dumps(fixture));p.once("dialog",lambda d:d.accept());p.evaluate("()=>window.fourSevenImportFinished()")
+    expect(p.locator(".count")).to_have_text("1/4")
+    p.locator(".habit-edit").click();expect(p.locator("#target-scope")).to_have_value("current");expect(p.locator("#habit-target")).to_have_value("4")
+    expect(p.locator("#target-info")).to_contain_text("28 Aralık 2026")
+    p.locator("#habit-target").select_option("6");p.get_by_role("button",name="Kaydet",exact=True).click()
+    expect(p.locator(".count")).to_have_text("1/6");assert p.evaluate("window.snapshot.habits[0].target")==6
+    assert model(p)["habits"][0]["days"]==fixture["habits"][0]["days"]
+    assert model(p)["habits"][0]["targets"]==[{"from":"2026-12-21","target":4},{"from":"2026-12-28","target":6},{"from":"2027-01-04","target":6}]
+    p.locator("#previous").click();expect(p.locator(".count")).to_have_text("2/4");p.locator("#today").click()
+    p.locator(".habit-edit").click();p.locator("#habit-target").select_option("5");p.locator("#target-scope").select_option("next")
+    expect(p.locator("#habit-target")).to_have_value("5");expect(p.locator("#target-info")).to_contain_text("4 Ocak 2027")
+    p.get_by_role("button",name="Kaydet",exact=True).click();expect(p.locator("#editor")).not_to_be_visible()
+    expect(p.locator(".count")).to_have_text("1/6")
+    assert model(p)["habits"][0]["targets"][-1]=={"from":"2027-01-04","target":5}
+    assert p.evaluate("window.snapshot.habits[0].target")==6
+    p.clock.fast_forward(7*86400000);p.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(p.locator(".count")).to_have_text("0/5");assert p.evaluate("window.snapshot.habits[0].target")==5
+    p.locator("#previous").click();expect(p.locator(".count")).to_have_text("1/6")
+    ctx.close();print("PASS exact Android entry target scope: current 4→6, scheduled 5 next, older 2/4, marks and widget target preserved")
+
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
     with http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT.parent))) as server:
@@ -431,6 +458,7 @@ def run():
                         # Actual controls, persistence, validation, next week goal, archive, backup, PWA.
                         page.locator(".habit").first.locator(".habit-edit").click()
                         page.locator("#habit-name").fill("Örnek · Dil çalışması")
+                        page.locator("#target-scope").select_option("next")
                         page.locator("#habit-target").select_option("5")
                         page.get_by_role("button",name="Kaydet",exact=True).click()
                         expect(page.locator(".habit").first.locator(".count")).to_have_text("3/4")
@@ -499,6 +527,7 @@ def run():
             native_history(browser,base)
             native_matrix(browser,base)
             native_usage(browser,base)
+            native_target_scope(browser,base)
             browser.close()
             print("PASS all browser targets; zero external application requests")
         server.shutdown()

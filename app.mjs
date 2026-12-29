@@ -403,20 +403,40 @@ function refreshEditorDetail(h){
   if(nextTarget!==currentTarget)line+=' · Gelecek hafta: '+nextTarget+'/7';
   el.textContent=line;
 }
+function showTargetPlan(h,scope,keepEdited=false) {
+  const value=Number($('habit-target').value), changed=keepEdited&&editorPlan&&value!==editorPlan.target;
+  editorPlan=h?targetPlan(h,today,state.weekStart,scope):null;
+  $('habit-target').value=String(changed?value:editorPlan?.target??4);
+  $('target-info').hidden=!h;
+  if(!editorPlan)return;
+  const effectiveTarget=targetAt(h,editorPlan.effective);
+  const date=format(editorPlan.effective,{day:'numeric',month:'long',year:'numeric'});
+  $('target-info').textContent='Hedefin geçerli olacağı hafta: '+date+'. '+(scope==='current'?'Önceki haftalar korunur.':'Bu hafta ve geçmiş korunur.');
+  if(scope==='current') {
+    const upcoming=h.targets.filter(t=>t.from>editorPlan.from)[0];
+    if(upcoming) {
+      const boundary=weekOf(upcoming.from,state.weekStart);
+      const effective=boundary===upcoming.from?boundary:addDays(boundary,7);
+      $('target-info').textContent+=' Daha sonraki hedef ('+format(effective,{day:'numeric',month:'short'})+': '+targetAt(h,effective)+'/7) korunur.';
+    }
+  } else if(editorPlan.pending&&h.targets.some(t=>t.from>editorPlan.from&&t.from<=editorPlan.effective)) {
+    $('target-info').textContent+=' Düzenlenen kayıt: '+format(editorPlan.from,{day:'numeric',month:'short'})+'. Bu haftada daha sonraki hedef kaydı geçerli: '+effectiveTarget+'/7.';
+  }
+}
+$('target-scope').addEventListener('change',()=>{
+  const h=state.habits.find(h=>h.id===editId);
+  if(h)showTargetPlan(h,$('target-scope').value,true);
+});
 function openEditor(id=null,opener=$('add')) {
   if(invalid||busy)return;
   editId=id; returnFocus=opener;
   const h=id && state.habits.find(h=>h.id===id);
   $('editor-title').textContent=h?'Alışkanlığı düzenle':'Alışkanlık ekle';
   $('habit-name').value=h?.name||''; $('habit-note').value=h?.note||'';
-  editorPlan=h?targetPlan(h,today,state.weekStart):null;
-  $('habit-target').value=String(editorPlan?.target??4);
-  $('target-info').hidden=!h;
-  if (editorPlan) {
-    const effectiveTarget=targetAt(h,editorPlan.effective);
-    $('target-info').textContent='Hedefin geçerli olacağı hafta: '+format(editorPlan.effective,{day:'numeric',month:'long',year:'numeric'})+'. Sonraki kayıtlar korunur.';
-    if (editorPlan.pending && h.targets.some(t=>t.from>editorPlan.from && t.from<=editorPlan.effective)) $('target-info').textContent+=' Düzenlenen kayıt: '+format(editorPlan.from,{day:'numeric',month:'short'})+'. Bu haftada daha sonraki hedef kaydı geçerli: '+effectiveTarget+'/7.';
-  } $('archive-button').hidden=!h;
+  $('target-scope-label').hidden=$('target-scope').hidden=!h;
+  $('target-scope').value='current';
+  showTargetPlan(h,'current');
+  $('archive-button').hidden=!h;
   pauseStart=h&&native&&view===currentWeek()&&today>=h.created&&today>=(h.days.at(-1)??today)?currentWeek():null;
   $('pause-button').hidden=!pauseStart;
   if(pauseStart)$('pause-button').textContent=pausedAt(h,pauseStart)?'Bu haftayı sürdür':'Bu haftayı duraklat';
@@ -434,6 +454,7 @@ $('habit-form').addEventListener('submit',async e=>{
   const id=editId;
   if (editorPlan) {
     values.targetChanged=values.target!==editorPlan.target;
+    values.targetScope=$('target-scope').value;
     values.expectedTargetFrom=editorPlan.from;
   }
   if(await commit(s=>id?editHabit(s,id,values,today):addHabit(s,values,today,makeId()))){

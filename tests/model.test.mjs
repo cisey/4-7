@@ -327,3 +327,44 @@ test('future calendar and not-yet-created widget records are neutral',()=>{
   const a=m.annualHistory(h(s),'2028-01-01','2027-01-01',1);
   assert.equal(a.visible,false);assert.equal(a.closedTracked,0);assert.equal(a.closedSuccessful,0);
 });
+
+
+test('immediate goal changes only current week, retains previous counts and planned later goals',()=>{
+  let state=m.addHabit(m.fresh(),{name:'Arapca',note:'',target:4},'2026-12-21',id);
+  for(const d of ['2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-28'])state=m.toggleDay(state,id,d,'2026-12-29');
+  state=m.editHabit(state,id,{name:'Arapca',note:'',target:5},'2026-12-29');
+  const old=m.encode(state), plan=m.targetPlan(h(state),'2026-12-29',1,'current');
+  assert.equal(plan.from,'2026-12-28');assert.equal(plan.target,4);
+  let changed=m.editHabit(state,id,{name:'Arapca',note:'',target:6,targetScope:'current',targetChanged:true,expectedTargetFrom:plan.from},'2026-12-29');
+  assert.equal(m.encode(state),old);assert.deepEqual(h(changed).days,h(state).days);
+  assert.equal(m.weekProgress(h(changed),'2026-12-21').target,4);assert.equal(m.weekProgress(h(changed),'2026-12-21').achieved,true);
+  assert.equal(m.weekProgress(h(changed),'2026-12-28').target,6);assert.equal(m.weekProgress(h(changed),'2026-12-28').count,1);
+  assert.equal(m.widgetProjection(changed,'2026-12-29',-180,false).habits[0].target,6);
+  assert.equal(m.targetAt(h(changed),'2027-01-04'),5);assert.equal(h(changed).targets.length,3);
+  changed=m.editHabit(changed,id,{name:'Arapca',note:'',target:4,targetScope:'current'},'2026-12-29');
+  assert.deepEqual(h(changed).targets,h(state).targets);
+});
+test('current goal first week keeps initial date, next scope and rollover guard remain explicit',()=>{
+  let state=m.addHabit(m.fresh(),{name:'Read',note:'',target:4},'2026-12-29',id);
+  state=m.toggleDay(state,id,'2026-12-28','2026-12-29');
+  const before=h(state).targets[0].from;
+  state=m.editHabit(state,id,{name:'Read',note:'',target:6,targetScope:'current'},'2026-12-29');
+  assert.deepEqual(h(state).targets,[{from:before,target:6}]);assert.equal(m.targetAt(h(state),'2027-01-04'),6);
+  const plan=m.targetPlan(h(state),'2026-12-29',1,'current');
+  assert.throws(()=>m.editHabit(state,id,{name:'Read',note:'',target:5,targetScope:'current',targetChanged:true,expectedTargetFrom:plan.from},'2027-01-04'),/başlangıç tarihi/);
+  const scheduled=m.editHabit(state,id,{name:'Read',note:'',target:5,targetScope:'next'},'2026-12-29');
+  assert.equal(m.targetAt(h(scheduled),'2026-12-28'),6);assert.equal(m.targetAt(h(scheduled),'2027-01-04'),5);
+  assert.throws(()=>m.editHabit(state,id,{name:'Read',note:'',target:3,targetScope:'current'},'2026-12-28'),/Cihaz tarihi/);
+  assert.deepEqual(h(m.editHabit(state,id,{name:'Read',note:'note',target:6,targetScope:'current',targetChanged:false},'2026-12-28')).targets,h(state).targets);
+});
+test('current scope after week regroup never moves initial date or changes past-week records',()=>{
+  let state=m.addHabit(m.fresh(),{name:'Read',note:'',target:4},'2026-12-29',id);
+  state=m.changeWeekStart(state,0,true);
+  const plan=m.targetPlan(h(state),'2026-12-29',0,'current');
+  assert.equal(plan.from,'2026-12-28');assert.equal(plan.effective,'2026-12-27');
+  state=m.editHabit(state,id,{name:'Read',note:'',target:6,targetScope:'current'},'2026-12-29');
+  assert.deepEqual(h(state).targets,[{from:'2026-12-28',target:6}]);
+  state=m.editHabit(state,id,{name:'Read',note:'',target:3,targetScope:'current'},'2027-01-03');
+  assert.deepEqual(h(state).targets,[{from:'2026-12-28',target:6},{from:'2027-01-03',target:3}]);
+  assert.equal(m.targetAt(h(state),'2026-12-27'),6);assert.equal(m.targetAt(h(state),'2027-01-03'),3);
+});

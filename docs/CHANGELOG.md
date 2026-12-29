@@ -2,6 +2,12 @@
 
 Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm listesi değildir. PWA ve Android pilotu ayrı dağıtım yollarıdır.
 
+## Android 0.7.1-pilot (aday)
+
+- Kullanıcı telefonunda hedef değişikliği ilk bakışta sonraki haftaya kalıyordu. Düzenleme artık varsayılan olarak bu haftadan itibaren, isteğe bağlı olarak gelecek haftadan itibaren uygulanır.
+- Önceki haftaların verisi, tamamlanan işaretler ve planlanmış sonraki hedefler korunur. Ana ekran widget'ı bu haftaki yeni hedefi hemen gösterir.
+- Eski ve yeni kapsam senaryoları, hafta/yıl geçişi, saat geri alma, yeniden gruplama model ve gerçek giriş testlerinde kontrol edilir. VersionCode 8; fiziksel telefon kabulü yoksa yayın yok.
+
 ## Android 0.7.0-pilot (aday)
 
 - Telefon geri bildirimi: yeni alışkanlıkta aynı hedef haftasında unutulan gün geriye dönük düzeltilebilir; ilk hedef haftası öncesi ve gelecek tarihler kapalı.
