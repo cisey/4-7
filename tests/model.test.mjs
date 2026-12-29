@@ -368,3 +368,24 @@ test('current scope after week regroup never moves initial date or changes past-
   assert.deepEqual(h(state).targets,[{from:'2026-12-28',target:6},{from:'2027-01-03',target:3}]);
   assert.equal(m.targetAt(h(state),'2026-12-27'),6);assert.equal(m.targetAt(h(state),'2027-01-03'),3);
 });
+
+
+test('next-week scope inserts immediate next boundary and never rewrites distant imported target',()=>{
+  const initial=[{from:'2026-12-21',target:4},{from:'2027-01-18',target:7}];
+  const state=m.decode(JSON.stringify({version:2,weekStart:1,habits:[{id,name:'Read',note:'',created:'2026-12-21',archived:false,targets:initial,days:['2026-12-21'],pauses:[]}]}));
+  const plan=m.targetPlan(h(state),'2026-12-29',1,'next');assert.equal(plan.from,'2027-01-04');assert.equal(plan.target,4);assert.equal(plan.pending,false);
+  const edited=m.editHabit(state,id,{name:'Read',note:'',target:5,targetScope:'next',expectedTargetFrom:plan.from},'2026-12-29');
+  assert.deepEqual(h(edited).targets,[initial[0],{from:'2027-01-04',target:5},initial[1]]);
+  assert.equal(m.targetAt(h(edited),'2026-12-28'),4);assert.equal(m.targetAt(h(edited),'2027-01-04'),5);assert.equal(m.targetAt(h(edited),'2027-01-18'),7);
+  assert.deepEqual(h(edited).days,h(state).days);
+});
+
+
+test('explicit next scope overrides regrouped winning target at next boundary without rewriting dated records',()=>{
+  const targets=[{from:'2026-01-05',target:2},{from:'2026-01-12',target:4},{from:'2026-01-13',target:6}];
+  const state=m.decode(JSON.stringify({version:2,weekStart:0,habits:[{id,name:'Read',note:'',created:'2026-01-05',archived:false,targets,days:[],pauses:[]}]}));
+  const plan=m.targetPlan(h(state),'2026-01-11',0,'next');assert.equal(plan.from,'2026-01-18');assert.equal(plan.target,6);
+  const edited=m.editHabit(state,id,{name:'Read',note:'',target:5,targetScope:'next',expectedTargetFrom:plan.from},'2026-01-11');
+  assert.deepEqual(h(edited).targets,[...targets,{from:'2026-01-18',target:5}]);
+  assert.equal(m.targetAt(h(edited),'2026-01-11'),2);assert.equal(m.targetAt(h(edited),'2026-01-18'),5);
+});

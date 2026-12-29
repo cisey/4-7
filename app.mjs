@@ -409,18 +409,15 @@ function showTargetPlan(h,scope,keepEdited=false) {
   $('habit-target').value=String(changed?value:editorPlan?.target??4);
   $('target-info').hidden=!h;
   if(!editorPlan)return;
-  const effectiveTarget=targetAt(h,editorPlan.effective);
   const date=format(editorPlan.effective,{day:'numeric',month:'long',year:'numeric'});
   $('target-info').textContent='Hedefin geçerli olacağı hafta: '+date+'. '+(scope==='current'?'Önceki haftalar korunur.':'Bu hafta ve geçmiş korunur.');
-  if(scope==='current') {
+  if(scope==='current'||scope==='next') {
     const upcoming=h.targets.filter(t=>t.from>editorPlan.from)[0];
     if(upcoming) {
       const boundary=weekOf(upcoming.from,state.weekStart);
       const effective=boundary===upcoming.from?boundary:addDays(boundary,7);
       $('target-info').textContent+=' Daha sonraki hedef ('+format(effective,{day:'numeric',month:'short'})+': '+targetAt(h,effective)+'/7) korunur.';
     }
-  } else if(editorPlan.pending&&h.targets.some(t=>t.from>editorPlan.from&&t.from<=editorPlan.effective)) {
-    $('target-info').textContent+=' Düzenlenen kayıt: '+format(editorPlan.from,{day:'numeric',month:'short'})+'. Bu haftada daha sonraki hedef kaydı geçerli: '+effectiveTarget+'/7.';
   }
 }
 $('target-scope').addEventListener('change',()=>{

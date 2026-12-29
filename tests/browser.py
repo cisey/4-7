@@ -80,14 +80,14 @@ def regression(browser,base):
     ctx,a=fresh_page();add(a,"Synthetic");revise(a,6)
     original=model(a)["habits"][0]["targets"];week_start(a,0)
     expect(a.locator(".habit-footer")).to_contain_text("3 Oca")
-    assert revise(a,note="note only")=="6"
+    assert revise(a,note="note only")=="4"
     assert model(a)["habits"][0]["targets"]==original
     a.clock.fast_forward(4*86400000);a.evaluate("window.dispatchEvent(new Event('focus'))")
     assert revise(a,note="Sunday note")=="6"
     assert model(a)["habits"][0]["targets"]==original;ctx.close()
     ctx,a=fresh_page();week_start(a,0);add(a,"Synthetic");revise(a,6);week_start(a,1)
-    revise(a,4);assert model(a)["habits"][0]["targets"]==[{"from":"2026-12-20","target":4}]
-    expect(a.locator(".habit-footer")).not_to_contain_text("Gelecek hafta");ctx.close()
+    revise(a,4);assert model(a)["habits"][0]["targets"]==[{"from":"2026-12-20","target":4},{"from":"2026-12-27","target":6},{"from":"2026-12-28","target":4}]
+    expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 4/7");ctx.close()
     ctx,a=fresh_page(27)
     targets=[{"from":"2026-11-30","target":4},{"from":"2026-12-28","target":5},{"from":"2027-01-04","target":6}]
     data={"version":1,"weekStart":1,"habits":[{"id":"synthetic","name":"Synthetic","note":"","created":"2026-11-30","archived":False,"targets":targets,"days":[]}]}
@@ -145,8 +145,8 @@ def regression(browser,base):
     expect(a.locator("#editor")).not_to_be_visible()
     assert model(a)["habits"][0]["targets"]==original["habits"][0]["targets"]
     assert model(a)["habits"][0]["note"]=="not only";ctx.close()
-    # Multiple imported records mapped to one Sunday week show the actual
-    # winning target while explicitly naming the first record being edited.
+    # Multiple dated records regrouped into one week retain earlier dates;
+    # the next-week boundary override must be the actual winning target.
     ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
     a=ctx.new_page();a.clock.install(time=datetime(2026,1,11,10,tzinfo=timezone.utc));a.goto(base)
     targets=[{"from":"2026-01-05","target":2},{"from":"2026-01-12","target":4},{"from":"2026-01-13","target":6}]
@@ -154,12 +154,12 @@ def regression(browser,base):
     restore(a,data);expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 6/7")
     a.locator(".habit-edit").click()
     a.locator("#target-scope").select_option("next")
-    expect(a.locator("#habit-target")).to_have_value("4")
-    expect(a.locator("#target-info")).to_contain_text("daha sonraki hedef kaydı geçerli: 6/7")
+    expect(a.locator("#habit-target")).to_have_value("6")
+    expect(a.locator("#target-info")).to_contain_text("18 Ocak 2026")
     a.locator("#habit-target").select_option("5");a.get_by_role("button",name="Kaydet",exact=True).click()
     expect(a.locator("#editor")).not_to_be_visible()
-    assert model(a)["habits"][0]["targets"]==[targets[0],{"from":"2026-01-12","target":5},targets[2]]
-    expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 6/7")
+    assert model(a)["habits"][0]["targets"]==targets+[{"from":"2026-01-18","target":5}]
+    expect(a.locator(".habit-footer")).to_contain_text("Gelecek hafta: 5/7")
     # A future completion imported from another timezone is evidence that
     # the date has already been used. Target changes wait for clock recovery.
     data["weekStart"]=1;data["habits"][0]["days"]=["2026-01-12"]

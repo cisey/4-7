@@ -104,9 +104,9 @@ export function addHabit(state, values, today, id) {
 }
 // Target records keep their original dates when the calendar grouping changes.
 // A dated record first applies to the selected week boundary on or after its date.
-export function targetPlan(h, today, weekStart, scope='next') {
+export function targetPlan(h, today, weekStart, scope='scheduled') {
   const start = weekOf(today,weekStart), current = targetAt(h,start);
-  demand(['current','next'].includes(scope));
+  demand(['current','next','scheduled'].includes(scope));
   if(scope==='current') {
     // After changing the week start, the initial dated target may sit inside
     // this week rather than on its boundary. Keep the initial anchor intact.
@@ -116,8 +116,15 @@ export function targetPlan(h, today, weekStart, scope='next') {
   // Re-grouping a week cannot turn an already reached calendar date
   // back into an editable future target.
   const cutoff=[today,h.created,h.days.at(-1)??today].sort().at(-1);
-  const pending = h.targets.slice(1).find(t=>t.from>cutoff);
-  const from = pending?.from ?? addDays(weekOf(cutoff,weekStart),7);
+  const nextBoundary=addDays(weekOf(cutoff,weekStart),7);
+  // Explicit next-week UI always means the immediate next boundary. A
+  // scheduled record on a differently grouped date remains intact; an exact
+  // boundary override makes the selected goal the one actually displayed.
+  if(scope==='next')return {current,from:nextBoundary,effective:nextBoundary,target:targetAt(h,nextBoundary),pending:h.targets.some(t=>t.from===nextBoundary)};
+  // Legacy plan is used to describe already scheduled dated records in the
+  // summary and preserves their meaning for existing backup/model calls.
+  const pending=h.targets.slice(1).find(t=>t.from>cutoff);
+  const from=pending?.from??nextBoundary;
   const boundary = weekOf(from,weekStart);
   const effective = boundary===from ? boundary : addDays(boundary,7);
   return {current,from,effective,target:pending?.target ?? targetAt(h,from),pending:!!pending};
@@ -126,7 +133,7 @@ export function editHabit(state, id, values, today) {
   const next = validate(state), h = next.habits.find(h => h.id === id);
   demand(h && integer(values.target,1,7));
   h.name = values.name.trim(); h.note = values.note.trim();
-  const scope=values.targetScope??'next';
+  const scope=values.targetScope??'scheduled';
   const plan = targetPlan(h,today,next.weekStart,scope);
   // Name/note-only saves must never remove or rewrite scheduled dates.
   if (values.targetChanged===false) return validate(next);
