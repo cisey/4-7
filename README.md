@@ -6,7 +6,7 @@
 
 > 🌐 **[4/7'yi aç ve kullan](https://cisey.github.io/4-7/)** · [Diğer projeler](https://cisey.github.io/) · [APK sürümleri ve yayın notları](https://github.com/cisey/4-7/releases)
 >
-> 📱 **[Güncel Android 0.7.2 pilot APK indir](https://github.com/cisey/4-7/releases/download/v0.7.2-pilot/4-7-android-0.7.2-pilot-149b398.apk)** · [Sürüm notları ve SHA-256](https://github.com/cisey/4-7/releases/tag/v0.7.2-pilot). API35 emülatöründe doğrulandı; fiziksel telefon kabulü bekleniyor. Bu bir ön sürümdür.
+> 📱 **[Güncel Android 0.7.4 pilot APK indir](https://github.com/cisey/4-7/releases/download/v0.7.4-pilot/4-7-android-0.7.4-pilot-9645103.apk)** · [Sürüm notları, SHA-256 ve ekran görüntüleri](https://github.com/cisey/4-7/releases/tag/v0.7.4-pilot). API35 emülatöründe doğrulandı; 29 Aralık 2026 fiziksel telefonda doğrudan widget işaretleme olumlu. Bu bir ön sürümdür.
 >
 > [Önceki 0.6.0 pilot](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot) — fiziksel telefon geri bildirimi olumlu, kaynak ana dalda. **Yeni pilotu kurmadan önce JSON yedek al; farklı imza varsa eski APK'yı kaldırman gerekir.**
 
@@ -21,12 +21,12 @@
   <img src="docs/screenshots/web-yillik.png" width="200" alt="Web, yıllık görünüm">
 </p>
 
-**Android 0.7.2 pilot:** Haftalık açık/koyu tema ve Mercan widget. Son görüntü gerçek Android AppWidgetHost test ekranıdır; fiziksel telefon ekranı değildir.
+**Android 0.7.4 pilot:** Widget üzerinde doğrudan işaretleme, iki widget aynı anda güncellenirken ve Mercan tema. Gerçek Android AppWidgetHost test ekranlarıdır; fiziksel telefon resmi değildir.
 
 <p>
-  <img src="docs/screenshots/android-072-haftalik-acik.png" width="200" alt="Android 0.7.2, haftalık açık tema">
-  <img src="docs/screenshots/android-072-haftalik-koyu.png" width="200" alt="Android 0.7.2, haftalık koyu tema">
-  <img src="docs/screenshots/android-072-widget-mercan.png" width="200" alt="Android 0.7.2, Mercan widget test ekranı">
+  <img src="docs/screenshots/android-074-iki-widget.png" width="200" alt="Android 0.7.4, iki widget anında güncellenir">
+  <img src="docs/screenshots/android-074-bugun.png" width="200" alt="Android 0.7.4, Mercan tema, bugün doğrudan işaretlendi">
+  <img src="docs/screenshots/android-074-gecmis.png" width="200" alt="Android 0.7.4, geçmiş işareti geri al ve farklı satırı işaretle">
 </p>
 
 Görseller otomatik Chromium/API35 testlerinde yapay alışkanlık verileriyle çekilmiştir. [Görsel kaynakları ve kanıtlar](docs/screenshots/README.md).
@@ -47,7 +47,7 @@ Haftada dört gün, 52 hafta boyunca tutturulursa yaklaşık 208 tekrar eder. Bu
 - Kişisel alışkanlık verileri varsayılan olarak cihazda kalır.
 - [Ortak tasarım standardı v1.0](https://github.com/cisey/cisey/blob/main/DESIGN_SYSTEM.md): açık/koyu tema, sistem yazı tipi, yuvarlatılmış kartlar, erişilebilir durumlar ve dokunmatik kullanıma uygun kontroller.
 - Kısıtlayıcı günlük seri yerine haftalık hedef ve geçmiş; başaramadığı haftada suçlayıcı bir dil yok.
-- İlk sürüm hedefi küçük tutulur; Android kabuğu ve salt okunur widget ayrı pilot olarak geliştirilir.
+- İlk sürüm hedefi küçük tutulur; Android kabuğu ve doğrudan işaretlenebilir ana ekran widget'ı ayrı pilot olarak geliştirilir.
 
 ## Yayındaki PWA pilotunun özellikleri
 
@@ -80,9 +80,15 @@ Bu bağımsız proje, yazıda anlatılan yöntemi Android odaklı bir deneyime d
 
 Kayıtlar cihazındaki tarayıcıda kalır. Ayarlar ve yedek bölümünden JSON dosyanı saklayabilirsin.
 
-## Android 0.7.2 pilotu
+## Android 0.7.4 güncel pilotu
 
-Güncel [ön sürüm](https://github.com/cisey/4-7/releases/tag/v0.7.2-pilot) (APK 88.863 bayt) Android 7+ içindir. İnce hedef doluluk çubuğu uygulama ve widget'ta; üçten fazla alışkanlık için boyuta göre satırlar, Mercan tema, geçmiş gün düzeltme ve bu hafta/gelecek hafta hedef seçimi. Android API35 emülatöründe [CI](https://github.com/cisey/4-7/actions/runs/52585594501) başarılı; fiziksel telefon kabulü bekleniyor. [PR #13](https://github.com/cisey/4-7/pull/13) açık ve ana dala birleştirilmemiştir. SHA-256 `5f529d3f2fac4c0224e6b2a3760570f9f0bc06089b51733e9c401c1b2a71e7ff`.
+[0.7.4 ön sürümü](https://github.com/cisey/4-7/releases/tag/v0.7.4-pilot) Android 7+ (API 24) içindir. Bugünün ve takip edilen geçmiş günlerin kutularına dokunarak uygulamayı açmadan işaretle veya geri al. Gelecek ve takip öncesi kutuları hiçbir işlem yapmaz. Tüm widget'lar ve sayaçlar anında güncellenir; kayıtlar cihazda saklanır ve uygulama açıldığında mevcut kayıtlara eşitlenir. 0.7.3 kısa kutuları, Mercan tema, ilerleme çubukları ve JSON yedek biçimi korunur.
+
+**Doğrulama:** [API35 emülatörü](https://github.com/cisey/4-7/actions/runs/52603190098) ve [36 model testi + Chromium](https://github.com/cisey/4-7/actions/runs/52603190239) başarılı. Fiziksel telefonda doğrudan widget işaretleme 29 Aralık 2026'da olumlu doğrulandı; diğer işlevler için emülatör kapsamı geçerlidir. [PR #18](https://github.com/cisey/4-7/pull/18) pilot dalına birleştirildi. APK sabit kaynak `96451039da0c8a6e94148589eae96a01fae98dac`, 92.959 bayt; SHA-256 `68e1a4b728bb02788e8038ac133c3320e1911685febc3a65904f0ebf70465ec8`. Web ana dalı korunur. [Test edilen Android kaynak ve derleme ayrıntıları](https://github.com/cisey/4-7/blob/v0.7.4-pilot/android/README.md).
+
+## Android önceki 0.7.2 pilotu
+
+Önceki [ön sürüm](https://github.com/cisey/4-7/releases/tag/v0.7.2-pilot) (APK 88.863 bayt) Android 7+ içindir. İnce hedef doluluk çubuğu uygulama ve widget'ta; üçten fazla alışkanlık için boyuta göre satırlar, Mercan tema, geçmiş gün düzeltme ve bu hafta/gelecek hafta hedef seçimi. Android API35 emülatöründe [CI](https://github.com/cisey/4-7/actions/runs/52585594501) başarılı; fiziksel telefon geri bildirimi widget görünümüyle sınırlı kaldı. [PR #13](https://github.com/cisey/4-7/pull/13) açık ve ana dala birleştirilmemiştir. SHA-256 `5f529d3f2fac4c0224e6b2a3760570f9f0bc06089b51733e9c401c1b2a71e7ff`.
 
 ## Android önceki pilot (0.6.0-pilot)
 Android 7+ (API 24), güncel WebView gerekli. APK ücretsiz, çevrimdışı, hesap/reklam/ağ ve ek izin yok; uygulama kayıtları yerelde kalır. Web ile otomatik eşitleme yok.
@@ -120,4 +126,4 @@ Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http:
 
 ---
 
-**English summary:** 4/7 is a small, offline-first habit tracker. [Open the live app](https://cisey.github.io/4-7/). Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. The MIT-licensed PWA is live on GitHub Pages. [Download the current Android 0.7.2 pilot](https://github.com/cisey/4-7/releases/tag/v0.7.2-pilot), verified in an Android API35 emulator; physical phone acceptance is still pending. The previous 0.6 pilot received positive physical phone feedback. Both are pre-releases, not store releases.
+**English summary:** 4/7 is a small, offline-first habit tracker. [Open the live app](https://cisey.github.io/4-7/). Reach a flexible weekly target (four distinct days by default), rather than requiring an unbroken daily streak. Android-friendly, no accounts, ads, paid services, or tracking. The MIT-licensed PWA is live on GitHub Pages. [Download the current Android 0.7.4 pilot](https://github.com/cisey/4-7/releases/tag/v0.7.4-pilot), verified in an Android API35 emulator. Direct widget day marking was confirmed on a physical phone. Other functions are covered by the automated tests. This is a pre-release, not a store release.
