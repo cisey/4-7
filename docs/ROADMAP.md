@@ -57,7 +57,7 @@ Native Android ayrı pilot olarak seçildi; Android 7+ Java/WebView kabuğu arac
 
 ## Pilot kararları
 
-- Yayımdaki PWA ilk haftanın önceki günlerini işaretlemeye izin verir; Android adayında oluşturulmadan önceki günler değiştirilemez. Gelecek tarihler tümünde kapalıdır. Hatırlatıcı veya otomatik tamamlanma yoktur.
+- Yayımdaki PWA ilk haftanın önceki günlerini işaretlemeye izin verir; Android 0.6'da oluşturulmadan önceki günler kapalıydı; 0.7 adayı ilk hedef haftasının başlangıcından bugüne kadar düzeltmeye izin verir. Gelecek tarihler tümünde kapalıdır. Hatırlatıcı veya otomatik tamamlanma yoktur.
 - Hedef değişikliği gelecek hafta başlar; hafta başlangıcı değişikliğinde geçmiş haftalık hesapların etkisi açıkça belirtilip onay alınır.
 - Başarılı hafta toplamı var; günlük/haftalık seri baskısı ve en iyi seri göstergesi ilk pilotta yok. Geçmişe önceki/sonraki hafta gezinmesiyle ulaşılır.
 - Arşivleme geri alınabilir, silme eklenmez. JSON yükleme sürüm ve kayıt doğrulamasından sonra, açıkça mevcut verinin yerini alacak biçimde onay ister. Bozuk yerel veri üzerine yazılmaz. Tarayıcı depolaması engellenirse işlem başarısız olarak bildirilir.
@@ -79,3 +79,5 @@ Native Android ayrı pilot olarak seçildi; Android 7+ Java/WebView kabuğu arac
 - 0.6 [PR #9](https://github.com/cisey/4-7/pull/9): kompakt haftalık matris, ayrıntıya alınan açıklamalar, ayrık yuvarlak widget hücreleri, kısa adlar ve ana ekran boyutuna uyarlanır düzen. [Model/tarayıcı CI](https://github.com/cisey/4-7/actions/runs/52394146813) ve [API35 Android CI](https://github.com/cisey/4-7/actions/runs/52394146740) başarılı. Fiziksel telefonda üç alışkanlık, haftalık/aylık görünüm, iki tema, widget ve tarih okları olumlu. [APK yayınlandı](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot).
 
 [Ayrıntılı değişiklik günlüğü](CHANGELOG.md)
+
+- 0.7 adayı: sabit 3 widget satırı yerine yüksekliğe uyarlanan görünüm ve [gerçek kullanım kabul listesi](USAGE_SCENARIOS.md). Telefon kabulü olmadan birleştirme/yayın yok.

@@ -14,7 +14,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Choose up to three display-only habits independently for each widget. */
+/** Choose display-only habits independently for each widget; height limits rendering, not selection. */
 public final class WidgetConfigActivity extends Activity {
     private int widgetId;
     private final List<String> ids=new ArrayList<>();
@@ -32,12 +32,12 @@ public final class WidgetConfigActivity extends Activity {
         int margin=(int)(16*getResources().getDisplayMetrics().density+.5f);list.setPadding(margin,margin,margin,margin);
         scroll.addView(list);setContentView(scroll);
         TextView title=new TextView(this);title.setText("Widget için alışkanlıklar");title.setTextSize(22);list.addView(title);
-        TextView note=new TextView(this);note.setText("En fazla 3 alışkanlık seç.");list.addView(note);
+        TextView note=new TextView(this);note.setText("Görmek istediğin alışkanlıkları seç. Boyuta sığanlar gösterilir.");list.addView(note);
         coral=new CheckBox(this);coral.setText("Mercan tema");
         coral.setChecked(WidgetStore.coral(this,widgetId));
         coral.setMinHeight((int)(44*getResources().getDisplayMetrics().density+.5f));
         list.addView(coral);
-        Button auto=new Button(this);auto.setAllCaps(false);auto.setText("İlk 3 aktif alışkanlık");auto.setOnClickListener(v->finishSelection(new ArrayList<>()));list.addView(auto);
+        Button auto=new Button(this);auto.setAllCaps(false);auto.setText("Tüm aktif alışkanlıklar");auto.setOnClickListener(v->finishSelection(new ArrayList<>()));list.addView(auto);
         WidgetStore.Snapshot s=WidgetStore.read(this);
         List<String> selected=WidgetStore.selected(this,widgetId);
         if(WidgetStore.fresh(this,s)){
@@ -55,12 +55,11 @@ public final class WidgetConfigActivity extends Activity {
     }
     private List<String> chosen(){
         List<String> result=new ArrayList<>();
-        for(int i=0;i<checks.size();i++)if(checks.get(i).isChecked()&&result.size()<3)result.add(ids.get(i));
+        for(int i=0;i<checks.size();i++)if(checks.get(i).isChecked())result.add(ids.get(i));
         return result;
     }
     private void refresh(){
         int n=chosen().size();
-        for(CheckBox b:checks)b.setEnabled(b.isChecked()||n<3);
         if(save!=null)save.setEnabled(n>0);
     }
     private void finishSelection(List<String> selection){

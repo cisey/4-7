@@ -64,6 +64,12 @@ Android 7+ (API 24), güncel WebView gerekli. APK ücretsiz, çevrimdışı, hes
 
 [Android derleme ve kullanım ayrıntıları](android/README.md) · [Değişiklik günlüğü](docs/CHANGELOG.md) · [0.6 pilot PR](https://github.com/cisey/4-7/pull/9) · [APK ve SHA-256](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot)
 
+## Android 0.7 adayı (yayınlanmadı)
+
+- Unutulan geçmiş günleri ilk hedef haftasından bugüne kadar işaretle veya geri al; geleceği işaretleme.
+- Widget yüksekliğine göre üçten fazla alışkanlık göster; otomatik/elle seçim ve +N taşma bilgisi, bağımsız Mercan tema.
+- [Gerçek kullanım senaryoları ve telefon kabul listesi](docs/USAGE_SCENARIOS.md).
+
 ## Yerel geliştirme
 
 Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http://localhost:8080/` adresini aç. HTTPS veya localhost gerekir; ilk başarılı yükleme çevrimdışı kurulumu hazırlar. Tarayıcı üzerinden ana ekrana eklenebilir; gerçek Android cihaz kurulumu ayrıca sınanmalıdır.

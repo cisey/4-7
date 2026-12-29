@@ -4,6 +4,10 @@ Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm liste
 
 ## Android 0.7.0-pilot (aday)
 
+- Telefon geri bildirimi: yeni alışkanlıkta aynı hedef haftasında unutulan gün geriye dönük düzeltilebilir; ilk hedef haftası öncesi ve gelecek tarihler kapalı.
+- Widget'ta otomatik seçim, elle seçim ve çizimde sabit üç satır sınırı kaldırıldı. Gerçek yüksekliğe göre sığan satırlar, +N, yeniden genişletmede seçim korunur.
+- [16 kullanım senaryosu](USAGE_SCENARIOS.md); beş alışkanlıklı gerçek Android AppWidgetHost ve gece yarısı Chromium regresyonu eklendi.
+
 - İsteğe bağlı Mercan widget teması: antrasit, mercan, beyaz; ayrı widget tercihi. Mevcut tema korunur.
 - Her widget için tema ayarının saklanması ve farklı widget'ların bağımsızlığı emülatör kabul senaryosuna eklendi.
 

@@ -48,7 +48,7 @@ final class WidgetStore {
         }
         List<Habit> pickAll(List<String> selected){
             List<Habit> result=new ArrayList<>();
-            if(selected.isEmpty())return new ArrayList<>(habits.subList(0,Math.min(3,habits.size())));
+            if(selected.isEmpty())return new ArrayList<>(habits);
             for(String id:selected)for(Habit h:habits)if(h.id.equals(id)){result.add(h);break;}
             return result;
         }
@@ -73,7 +73,7 @@ final class WidgetStore {
     static List<String> selected(Context c,int widgetId){
         ArrayList<String> result=new ArrayList<>();
         String raw=config(c).getString("id_"+widgetId,"");
-        for(String id:raw.split(","))if(result.size()<3&&id.matches("[A-Za-z0-9_-]{1,80}")&&!result.contains(id))result.add(id);
+        for(String id:raw.split(","))if(result.size()<500&&id.matches("[A-Za-z0-9_-]{1,80}")&&!result.contains(id))result.add(id);
         return result;
     }
     static boolean coral(Context c,int widgetId){return config(c).getBoolean("coral_"+widgetId,false);}

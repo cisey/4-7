@@ -105,7 +105,7 @@ function render() {
   $('week-start').value=String(state.weekStart); $('week-start').disabled=invalid||busy;
   $('export').disabled=(!storageAvailable || (invalid && raw===null));
   $('import').disabled=!storageAvailable||busy||nativeImporting;
-  const active=state.habits.filter(h=>!h.archived && h.targets[0].from<=last && (!native||!future&&(h.created<=last&&h.created<=today||h.days.some(d=>d>=view&&d<=last&&d<=today))));
+  const active=state.habits.filter(h=>!h.archived && h.targets[0].from<=last && (!native||!future&&(h.created<=today||h.days.some(d=>d>=view&&d<=last&&d<=today))));
   const paused=active.filter(h=>pausedAt(h,view)).length;
   const completed=active.filter(h=>weekProgress(h,view,today).achieved).length;
   $('summary').textContent=invalid?'Kayıtlar korunuyor.':active.length?completed+' / '+(active.length-paused)+' hedef tamamlandı'+(paused?' · '+paused+' duraklatıldı':''):native&&!current?'Bu dönemde kayıt yok':'Henüz alışkanlık yok';
@@ -153,8 +153,10 @@ function render() {
       btn.dataset.day=day; btn.dataset.habit=h.id;
       btn.setAttribute('aria-pressed',String(done)); btn.setAttribute('aria-label',h.name+' · '+format(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(done?' · tamamlandı':' · işaretlenmedi'));
       if(day===today)btn.setAttribute('aria-current','date');
-      const notStarted=day<h.created, futureDay=day>today;
-      btn.disabled=day< h.targets[0].from || futureDay || busy || !!native&&notStarted;
+      // The first target is effective for its entire starting week. This permits
+      // entering a forgotten mark earlier in that week, even before app setup.
+      const notStarted=day<h.targets[0].from, futureDay=day>today;
+      btn.disabled=notStarted || futureDay || busy;
       if(native){
         btn.classList.toggle('matrix-untracked',notStarted&&!done);
         btn.classList.toggle('matrix-future',futureDay);
@@ -163,6 +165,7 @@ function render() {
       }else btn.append(node('span','weekday',format(day,{weekday:'short'}).replace('.','').slice(0,3)),
         node('span','date',String(Number(day.slice(-2)))),node('span','symbol',done?'✓':day===today?'●':'·'));
       btn.addEventListener('click',async()=>{
+        refreshDate();
         if(await commit(s=>toggleDay(s,h.id,day,today))) {
           const updated=container.querySelector('[data-habit="'+h.id+'"][data-day="'+day+'"]');
           updated?.focus({preventScroll:true});

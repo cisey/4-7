@@ -213,7 +213,7 @@ export function stepPeriod(start,mode,n) {
 export function earliestHistoryPeriod(state,today,mode) {
   const dates=[today];
   for(const h of state.habits){
-    if(h.created<=today)dates.push(h.created);
+    if(h.created<=today)dates.push(h.targets[0].from);
     if(h.days[0] && h.days[0]<=today)dates.push(h.days[0]);
   }
   return periodOf(dates.sort()[0],mode);
@@ -224,13 +224,13 @@ export function monthHistory(h,month,today,weekStart) {
   const cells=[];let marked=0;
   for(let day=first;day<=last;day=historyAdd(day,1)){
     if(day<start||day>end){cells.push({day:null,status:'blank'});continue;}
-    let status=day>today?'future':done.has(day)?'done':day<h.created||h.archived?'untracked':'open';
+    let status=day>today?'future':done.has(day)?'done':day<h.targets[0].from||h.archived?'untracked':'open';
     if(status==='done')marked++;
     cells.push({day,status});
   }
   const weeks=[];
   for(let week=first;week<=last;week=historyAdd(week,7))weeks.push(historyWeekProgress(h,week,today,done));
-  const visible=start<=today&&(h.archived?marked>0||weeks.some(w=>w.status==='paused'):h.created<=end&&h.created<=today||marked>0);
+  const visible=start<=today&&(h.archived?marked>0||weeks.some(w=>w.status==='paused'):h.targets[0].from<=end&&h.created<=today||marked>0);
   return {start,end,marked,cells,weeks,visible};
 }
 function historyWeekProgress(h,week,today,done) {
@@ -239,7 +239,7 @@ function historyWeekProgress(h,week,today,done) {
   let status;
   if(week>today)status='future';
   else if(pausedAt(h,week))status='paused';
-  else if((last<h.created||h.archived)&&count===0)status='untracked';
+  else if((last<h.targets[0].from||h.archived)&&count===0)status='untracked';
   else if(count>=target)status='goal';
   else if(h.archived)status='recorded';
   else if(last>=today)status='current';
@@ -262,6 +262,6 @@ export function annualHistory(h,year,today,weekStart) {
     weeks.push(w);
   }
   const marked=h.days.filter(d=>d>=start&&d<=end&&d<=today).length;
-  const visible=start<=today&&(h.archived?marked>0||weeks.some(w=>w.count>0||w.status==='paused'):h.created<=end&&h.created<=today||marked>0);
+  const visible=start<=today&&(h.archived?marked>0||weeks.some(w=>w.count>0||w.status==='paused'):h.targets[0].from<=end&&h.created<=today||marked>0);
   return {start,end,successful,closedSuccessful,closedTracked,current,marked,weeks,visible};
 }

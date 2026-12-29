@@ -47,10 +47,12 @@ public final class HabitWidget extends AppWidgetProvider {
         int height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,0);
         int available=height>0?height:140;
         boolean shortNames=!habits.isEmpty() && habits.stream().allMatch(h->h.name.codePointCount(0,h.name.length())<=5);
-        int maxRows=Math.max(1,Math.min(3,(available-46)/28));
+        // Preserve a readable minimum row and reserve header/padding space.
+        // Cap only extremely large launchers to bound RemoteViews IPC size.
+        int maxRows=Math.max(1,Math.min(24,(available-46)/30));
         int hidden=Math.max(0,habits.size()-maxRows);
         if(hidden>0)habits=new ArrayList<>(habits.subList(0,maxRows));
-        int rowDp=Math.max(28,Math.min(44,(available-46)/Math.max(1,habits.size())));
+        int rowDp=Math.max(30,Math.min(44,(available-46)/Math.max(1,habits.size())));
         RemoteViews v=new RemoteViews(c.getPackageName(),shortNames?R.layout.habit_widget_short:R.layout.habit_widget);
         v.setInt(R.id.widget_root,"setBackgroundResource",coral?R.drawable.widget_bg_coral:dark?R.drawable.widget_bg_dark:R.drawable.widget_bg_light);
         v.setTextColor(R.id.widget_title,text);v.setTextColor(R.id.widget_status,muted);v.setTextColor(R.id.widget_empty,muted);
@@ -87,7 +89,8 @@ public final class HabitWidget extends AppWidgetProvider {
                 v.addView(R.id.widget_rows,row);
             }
         }
-        v.setOnClickPendingIntent(R.id.widget_root,open(c,widgetId,habits.size()==1?habits.get(0).id:null));
+        v.setOnClickPendingIntent(R.id.widget_status,open(c,widgetId,null));
+        v.setOnClickPendingIntent(R.id.widget_root,open(c,widgetId,habits.size()==1&&hidden==0?habits.get(0).id:null));
         mgr.updateAppWidget(widgetId,v);
     }
     private static int coralCell(int state,boolean goal){

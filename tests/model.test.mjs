@@ -232,7 +232,8 @@ test('monthly history distinguishes actual marks, pre-creation, future and archi
   let p=m.monthHistory(h(s),'2026-12-01','2026-12-30',1);
   const stateOf=d=>p.cells.find(c=>c.day===d)?.status;
   assert.equal(stateOf('2026-12-28'),'done');
-  assert.equal(stateOf('2026-12-29'),'untracked');
+  assert.equal(stateOf('2026-12-27'),'untracked');
+  assert.equal(stateOf('2026-12-29'),'open');
   assert.equal(stateOf('2026-12-30'),'open');
   assert.equal(stateOf('2026-12-31'),'future');assert.equal(p.marked,1);
   assert.equal(p.cells.length%7,0);assert.equal(p.cells[0].day,null);

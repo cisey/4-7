@@ -36,3 +36,11 @@ Android haftalık ekranında gün/tarih başlıkları bir kez gösterilir. Alı�
 ## 0.7 Mercan widget teması (aday)
 
 Widget yapılandırmasında isteğe bağlı **Mercan tema** seçeneği: antrasit zemin, yuvarlak gün kutuları, hedefe ulaşınca kırık beyaz; ilerleme için mercan. Tema her widget için ayrı saklanır, mevcut açık/koyu görünüm ve alışkanlık verileri değişmez. Widget yine yalnız görüntüler; gün işaretleme uygulamada yapılır. 0.7 adayının telefon kabulü ve yayını beklenir.
+
+## 0.7 gerçek kullanım düzeltmeleri (aday)
+
+İlk hedef haftasının başlangıcından bugüne kadar unutulan günler sonradan işaretlenebilir veya geri alınabilir. Bu, ilk kayıt tarihi aynı hafta içinde daha geç olsa da geçerlidir; ilk hedef haftası öncesi, gelecek tarihler ve arşivdeki kayıtlar düzenlenmez. Ay/yıl görünümü kaydedilen günleri gösterir. JSON şeması ve mevcut kayıtlar değişmez.
+
+Widget otomatik olarak tüm aktif alışkanlıkları izler; elle seçim üç ile sınırlı değildir. Gerçek ayrılan yüksekliğe göre okunabilir satırlar (en az 30dp, en fazla 44dp; aşırı büyük başlatıcılarda güvenli 24 satır tavanı) oluşturulur. Sığmayan satırlar +N ile bildirilir; durum alanı uygulamayı açar. Küçültme seçimi silmez. Android 12 öncesinde XML 30dp satırları kullanılır; farklı başlatıcılar ve erişilebilir yazı ölçekleri telefon kabulünde denenmelidir.
+
+[Kullanım senaryoları ve telefon kabul listesi](../docs/USAGE_SCENARIOS.md). Aday henüz yayınlanmadı.

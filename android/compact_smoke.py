@@ -3,17 +3,7 @@ from datetime import date,timedelta
 import json,pathlib,re,time
 from smoke import adb,shell,button,find,label,tap,text,has,visible_button,screenshot,dump
 
-APP="dev.cisey.fourseven.pilot/.MainActivity"
-HOST="dev.cisey.fourseven.widgettest/.WidgetHostActivity"
-def app():shell("am","start","-W","-n",APP)
-def host(height=None):
-    shell("am","force-stop","dev.cisey.fourseven.widgettest")
-    args=["am","start","-W","-n",HOST]
-    if height:args+=["--ei","hostHeightDp",str(height)]
-    shell(*args)
-def top():
-    width,height=map(int,re.findall(r"(\d+)x(\d+)",shell("wm","size"))[-1])
-    for _ in range(2):shell("input","swipe",str(width//2),str(int(height*.25)),str(width//2),str(int(height*.85)),"400")
+from compact_helpers import app,host,top
 def restore(name,labels):
     today=date.fromisoformat(shell("date","+%F").strip())
     start=today-timedelta(days=today.weekday())

@@ -328,7 +328,11 @@ def native_matrix(browser,base):
             assert last["y"]+last["height"]<=610,(width,last)
             assert all(x.bounding_box()["height"]<=100 for x in p.locator(".matrix-card").all())
             row=p.locator(".matrix-card").first
-            assert row.locator(".day:disabled").count()==6
+            assert row.locator(".day:disabled").count()==4
+            # Habit created today: yesterday was inside its first target week.
+            yesterday=row.locator('.day[data-day="2026-12-29"]')
+            expect(yesterday).to_be_enabled();yesterday.click();expect(row.locator(".count")).to_have_text("1/4")
+            yesterday.click();expect(row.locator(".count")).to_have_text("0/4")
             row.locator(".day[aria-current=date]").click();expect(row.locator(".count")).to_have_text("1/4")
             original=model(p);assert len(original["habits"][0]["days"])==1
             layout(p,width,theme)
@@ -347,6 +351,32 @@ def native_matrix(browser,base):
             assert model(p)==original
             ctx.close()
     print("PASS Android compact matrix 320/390 both themes, 3 long names in viewport, 44x48 targets, direct mark, details, no repeated dates or data loss")
+
+def native_usage(browser,base):
+    # Istanbul midnight: on the existing live screen, yesterday stays editable;
+    # the new local date unlocks exactly one day and refreshes widget data.
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    p=ctx.new_page();p.add_init_script("""window.FourSevenNative={themeChanged(){},publishWidgetSnapshot(s){window.snapshot=JSON.parse(s);return true},invalidateWidgetSnapshot(){}}""")
+    p.clock.install(time=datetime(2026,12,29,20,59,tzinfo=timezone.utc));p.goto(base)
+    for name in ("Kitap","Arapca","Ingilizce","Egzersiz"):add(p,name)
+    row=p.locator(".matrix-card").first
+    expect(row.locator('.day[data-day="2026-12-28"]')).to_be_enabled()
+    row.locator('.day[data-day="2026-12-28"]').click()
+    expect(row.locator('.count')).to_have_text('1/4')
+    expect(row.locator('.day[data-day="2026-12-30"]')).to_be_disabled()
+    assert p.evaluate('window.snapshot.date')=='2026-12-29'
+    assert len(p.evaluate('window.snapshot.habits'))==4
+    p.clock.fast_forward(120000)
+    expect(row.locator('.day[data-day="2026-12-30"]')).to_be_enabled()
+    row.locator('.day[data-day="2026-12-29"]').click()
+    expect(row.locator('.count')).to_have_text('2/4')
+    assert p.evaluate('window.snapshot.date')=='2026-12-30'
+    assert p.evaluate('window.snapshot.habits[0].marks')=='110----'
+    expect(row.locator('.day[data-day="2026-12-31"]')).to_be_disabled()
+    before=model(p);p.reload();assert model(p)==before
+    p.locator('#previous').click();expect(p.locator('.matrix-card')).to_have_count(0)
+    p.locator('#today').click();expect(row.locator('.count')).to_have_text('2/4')
+    ctx.close();print('PASS Android native entry contract: four habits, forgotten first-week days, local midnight, future lock, reload and earlier empty week')
 
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
@@ -399,7 +429,7 @@ def run():
                         page.reload();expect(page.locator(".habit").first.locator("h3")).to_have_text("Örnek · Dil çalışması")
                         page.locator("#settings summary").click()
                         with page.expect_download() as dl:page.locator("#export").click()
-                        data=json.loads(Path(dl.value.path()).read_text())
+                        data=json.loads(Path(dl.value.path()).read_text(encoding="utf-8"))
                         assert data==model(page) and len(data["habits"])==2
                         original=model(page)
                         page.locator("#backup-file").set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b'{"version":99}'})
@@ -459,6 +489,7 @@ def run():
             native_contract(browser,base)
             native_history(browser,base)
             native_matrix(browser,base)
+            native_usage(browser,base)
             browser.close()
             print("PASS all browser targets; zero external application requests")
         server.shutdown()

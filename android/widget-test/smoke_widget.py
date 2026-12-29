@@ -44,7 +44,7 @@ try:
     button("Configure widget 1");text("Widget için alışkanlıklar")
     coral=find(lambda n:label(n)=="Mercan tema")
     assert coral.attrib.get("checked")=="false",coral.attrib
-    button("Mercan tema");button("İlk 3 aktif alışkanlık")
+    button("Mercan tema");button("Tüm aktif alışkanlıklar")
     wait_counts({"TestHabit":1,"WidgetThird":1,"WidgetSecond":2})
     assert_widget("Pt");assert_widget("Pe");assert_widget("Ct")
     screenshot("06-coral-three-rows-320")
