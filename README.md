@@ -34,7 +34,7 @@ Haftada dört gün, 52 hafta boyunca tutturulursa yaklaşık 208 tekrar eder. Bu
 | Haftalık görünüm | Yedi tarih kutusu, dokunarak tamamla veya yanlış işareti geri al |
 | Hedef | Varsayılan 4/7; tercihen 1–7 gün arası seçilebilir |
 | Başlangıç günü | Pazartesi veya pazar seçimi |
-| İlerleme | 4/7 gibi net sayaç, başarılı haftalar ve haftalık geçmiş |
+| İlerleme | 4/7 gibi net sayaç, hedefe göre ince doluluk çubuğu, başarılı haftalar ve haftalık geçmiş |
 | Yedek | Yerel dışa/içe aktarma, doğrulama ve kayıp önleme |
 
 Örnek alışkanlıklar kişiye göre değişir: okuma, yabancı dil, yürüyüş, yazma, egzersiz.
