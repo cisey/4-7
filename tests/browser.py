@@ -526,7 +526,7 @@ def run():
                     layout(page,width,theme)
                     links=page.locator("footer .footer-links a")
                     assert links.count()==4
-                    expected=["https://cisey.github.io/","https://github.com/cisey/4-7/","https://github.com/cisey/4-7/releases","https://btamac.substack.com/p/47-yontemi-ile-atomik-alskanlklara"]
+                    expected=["https://cisey.github.io/","https://github.com/cisey/4-7/","https://github.com/cisey/4-7/releases/tag/v0.7.4-pilot","https://btamac.substack.com/p/47-yontemi-ile-atomik-alskanlklara"]
                     assert [a.get_attribute("href") for a in links.all()]==expected
                     for a in links.all():
                         box=a.bounding_box()

@@ -2,6 +2,14 @@
 
 Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm listesi değildir. PWA ve Android pilotu ayrı dağıtım yollarıdır.
 
+## Android 0.7.4-pilot — 29 Aralık 2026 ([ön sürüm](https://github.com/cisey/4-7/releases/tag/v0.7.4-pilot))
+- Widget üzerinde bugün ve geçmiş günleri doğrudan işaretle/geri al; sayaçlar ve diğer widget'lar uygulama açılmadan güncellenir. Gelecek/takip öncesi kutular işlemsiz; ad/satır uygulamayı açar. Atomik yerel işaret günlüğü asıl kayıtlara yazıldıktan sonra onaylanır; JSON biçimi ve 0.7.3 kutu ölçüleri korunur.
+- [API35 CI](https://github.com/cisey/4-7/actions/runs/52603190098) ve [36 model testi/Chromium](https://github.com/cisey/4-7/actions/runs/52603190239) başarılı. Fiziksel telefonda doğrudan widget işaretleme olumlu; diğer işlevlere fiziksel kabul iddiası yok.
+- [PR #18](https://github.com/cisey/4-7/pull/18) pilot dalına birleştirildi. Sürüm etiketi, test edilen kaynak `96451039da0c8a6e94148589eae96a01fae98dac` ile aynı; APK 92.959 bayt, SHA-256 `68e1a4b728bb02788e8038ac133c3320e1911685febc3a65904f0ebf70465ec8`. Web ana dalının sürümü ayrı korunur. README ve web alt bağlantı güncel ön sürüme yönelir.
+
+## Android 0.7.3 pilotu — fiziksel görsel geri bildirim
+- 20–28 dp genişliğe uygun kısa gün kutuları; önceki satır dokunma alanı korundu. [API35 CI](https://github.com/cisey/4-7/actions/runs/52590445387) 18 geometri durumunda başarılı. Fiziksel telefonda 3/4 alışkanlık görünümü olumlu; gün tıklamasının uygulamayı açması 0.7.4'te düzeltildi. Ayrı GitHub sürümü yayımlanmadı.
+
 ## Android 0.7.2-pilot — 29 Aralık 2026 ([ön sürüm](https://github.com/cisey/4-7/releases/tag/v0.7.2-pilot))
 
 - Haftalık ilerleme çubuğu uygulama ve widget satırında; boş/ilerleyen hedef, açık/koyu ve Mercan tema, 320/390 px, gerçek AppWidgetHost, geçmiş gün düzeltme, bu/gelecek hafta hedefi, beş alışkanlıkla yeniden boyutlandırma, offline/SAF [API35 CI](https://github.com/cisey/4-7/actions/runs/52585594501) başarılı.
