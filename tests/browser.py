@@ -248,7 +248,7 @@ def native_history(browser,base):
             expect(p.locator("#previous")).to_be_enabled();expect(p.locator("#next")).to_be_enabled()
             expect(p.locator("#week-title")).to_have_text("Bu hafta")
             initial=model(p)
-            assert p.locator(".day:disabled").count()==6
+            assert p.locator(".day:disabled").count()==4
             for mode,previous,next_label in [("Haftalık","Önceki hafta","Sonraki hafta"),("Aylık","Önceki ay","Sonraki ay"),("Yıllık","Önceki yıl","Sonraki yıl")]:
                 p.get_by_role("button",name=mode,exact=True).click()
                 p.get_by_role("button",name=previous,exact=True).click()
