@@ -2,6 +2,10 @@
 
 Bu kayıt geliştirme pilotlarını tanımlar; uygulama mağazası sürüm listesi değildir. PWA ve Android pilotu ayrı dağıtım yollarıdır.
 
+## PWA alt bağlantılar
+
+- Web alt alanında Projeler, GitHub, APK sürümleri ve yöntem kaynağı; kompakt, mobilde satır saran ve 44 px dokunma alanlı. Mevcut sürüm notları ve dış bağlantılar korunur.
+
 ## PWA haftalık ilerleme göstergesi
 
 - Onaylanan örnek tasarım: alışkanlık kartında sayacın altında 4 px doluluk çubuğu; hedefe ulaşınca çubuk %100, fazla işaretler sayısal sayaçta görünmeye devam eder. Duraklatılan haftanın çubuğu gizlenir.
