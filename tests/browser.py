@@ -164,9 +164,189 @@ def regression(browser,base):
     restore(a,data);a.locator(".habit-edit").click()
     a.locator("#habit-target").select_option("7");a.get_by_role("button",name="Kaydet",exact=True).click()
     expect(a.locator("#editor-error")).to_contain_text("Cihaz tarihi")
-    assert model(a)==data
+    assert model(a)==dict(data,version=2,habits=[dict(h,pauses=[]) for h in data["habits"]])
     ctx.close()
     print("PASS regressions: elapsed target regroup, rollback, grouped imported targets, prior backup and two-tab import scenarios")
+
+def native_contract(browser,base):
+    # A mocked native interface exercises the exact shared JS entry points and
+    # native-only layout. Real Android picker/persistence are separately tested.
+    ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
+    p=ctx.new_page();p.add_init_script("""window.FourSevenNative={
+      themeChanged(v){window.nativeDark=v},openBackup(){window.opened=true},appVersion(){return "0.6.0-pilot"},
+      publishWidgetSnapshot(s){window.widgetProjection=JSON.parse(s);return true},
+      invalidateWidgetSnapshot(){window.widgetProjection=null;window.widgetInvalidations=(window.widgetInvalidations||0)+1},
+      takeFocusHabit(){const id=window.widgetFocus||"";window.widgetFocus="";return id},
+      beginExport(n){window.exportName=n;window.exportChunks=[];return true},
+      exportChunk(s){window.exportChunks.push(s);return true},finishExport(){return true}
+    }""")
+    p.goto(base);expect(p.locator("html")).to_have_attribute("data-platform","android")
+    expect(p.locator("footer")).not_to_be_visible()
+    expect(p.locator(".identity p")).not_to_be_visible()
+    layout(p,390,"light")
+    add(p,"Native example")
+    projection=p.evaluate("()=>window.widgetProjection")
+    assert len(projection["habits"])==1 and projection["habits"][0]["name"]=="Native example"
+    assert "note" not in projection["habits"][0] and "days" not in projection["habits"][0]
+    assert p.evaluate("()=>window.widgetInvalidations")>=1
+    p.bring_to_front();expect(p.locator("#add")).to_be_focused()
+    p.evaluate("(id)=>{window.widgetFocus=id;window.fourSevenFocusFromWidget()}",projection["habits"][0]["id"])
+    expect(p.locator(".day[aria-current=date]")).to_be_focused()
+    p.locator(".habit-edit").click()
+    p.once("dialog",lambda d:d.accept())
+    p.locator("#pause-button").click()
+    expect(p.locator("#pause-button")).to_have_text("Bu haftayı sürdür")
+    assert p.evaluate("()=>window.widgetProjection.habits[0].paused")
+    p.locator("#cancel").click();expect(p.locator(".status")).to_contain_text("Duraklatıldı")
+    p.locator(".habit-edit").click();p.once("dialog",lambda d:d.accept());p.locator("#pause-button").click()
+    expect(p.locator("#matrix-detail")).to_contain_text("gün kaldı")
+    p.locator("#cancel").click();expect(p.locator(".status")).not_to_be_visible()
+    p.locator("#settings summary").click();expect(p.get_by_text("0.6.0-pilot",exact=False)).to_be_visible();p.locator("#export").click()
+    expect(p.locator("#last-backup")).to_have_text("Son yedek: Henüz alınmadı")
+    p.evaluate("()=>window.fourSevenExportSaved()")
+    stamp=p.locator("#last-backup").inner_text();assert stamp!="Son yedek: Henüz alınmadı"
+    original=model(p)
+    assert p.evaluate("()=>JSON.parse(window.exportChunks.join(''))")==original
+    p.locator("#import").click()
+    expect(p.locator("#import")).to_be_disabled()
+    p.evaluate("()=>window.fourSevenImportCancelled('')")
+    expect(p.locator("#import")).to_be_enabled()
+    add(p,"Second")
+    p.locator("#import").click()
+    p.evaluate("(text)=>window.fourSevenImportChunk(text)",json.dumps(original))
+    p.once("dialog",lambda d:d.accept())
+    p.evaluate("()=>window.fourSevenImportFinished()")
+    expect(p.locator("#notice")).to_have_text("Yedek doğrulandı ve yüklendi.")
+    assert model(p)==original
+    assert len(p.evaluate("()=>window.widgetProjection.habits"))==1
+    p.locator("#import").click()
+    p.evaluate("()=>window.fourSevenImportChunk('invalid')")
+    p.evaluate("()=>window.fourSevenImportFinished()")
+    expect(p.locator("#error")).to_be_visible()
+    assert model(p)==original
+    p.locator("#add").click();assert p.evaluate("()=>window.fourSevenBack()") is True
+    expect(p.locator("#editor")).not_to_be_visible()
+    p.locator("#import").click()
+    add(p,"Other update")
+    updated=model(p)
+    p.evaluate("(text)=>window.fourSevenImportChunk(text)",json.dumps(original))
+    p.once("dialog",lambda d:d.accept())
+    p.evaluate("()=>window.fourSevenImportFinished()")
+    expect(p.locator("#error")).to_contain_text("Başka bir sekmede kayıt değişti")
+    assert model(p)==updated
+    expect(p.locator("#last-backup")).to_have_text(stamp)
+    ctx.close()
+    print("PASS shared Android bridge contract: compact layout, export, cancel, import, invalid backup, back and stale-state protection")
+
+def native_history(browser,base):
+    for width in (320,390):
+        for theme in ("light","dark"):
+            ctx=browser.new_context(viewport={"width":width,"height":844},color_scheme=theme,timezone_id="Europe/Istanbul")
+            p=ctx.new_page();p.add_init_script("""window.FourSevenNative={themeChanged(){},openBackup(){},beginExport(){return true},exportChunk(){return true},finishExport(){return true}}""")
+            p.clock.install(time=datetime(2026,12,30,12,tzinfo=timezone.utc));p.goto(base)
+            add(p,"Initial")
+            expect(p.locator("#previous")).to_be_enabled();expect(p.locator("#next")).to_be_enabled()
+            expect(p.locator("#week-title")).to_have_text("Bu hafta")
+            initial=model(p)
+            assert p.locator(".day:disabled").count()==6
+            for mode,previous,next_label in [("Haftalık","Önceki hafta","Sonraki hafta"),("Aylık","Önceki ay","Sonraki ay"),("Yıllık","Önceki yıl","Sonraki yıl")]:
+                p.get_by_role("button",name=mode,exact=True).click()
+                p.get_by_role("button",name=previous,exact=True).click()
+                expect(p.locator("#summary")).to_have_text("Bu dönemde kayıt yok")
+                expect(p.locator(".habit")).to_have_count(0)
+                expect(p.locator("#add")).not_to_be_visible()
+                p.get_by_role("button",name="Bugün",exact=True).click()
+                p.get_by_role("button",name=next_label,exact=True).click()
+                expect(p.locator("#summary")).to_have_text("Bu dönemde kayıt yok")
+                expect(p.locator(".habit")).to_have_count(0)
+                p.get_by_role("button",name=previous,exact=True).click()
+                expect(p.locator(".habit")).to_have_count(1)
+                assert model(p)==initial
+            p.get_by_role("button",name="Aylık",exact=True).click()
+            p.clock.set_system_time(datetime(2027,1,4,12,tzinfo=timezone.utc))
+            p.evaluate("window.dispatchEvent(new Event('focus'))")
+            expect(p.locator("#week-title")).to_contain_text("Ocak 2027")
+            p.clock.set_system_time(datetime(2026,12,30,12,tzinfo=timezone.utc))
+            p.evaluate("window.dispatchEvent(new Event('focus'))")
+            expect(p.locator("#week-title")).to_contain_text("Aralık 2026")
+            p.get_by_role("button",name="Haftalık",exact=True).click()
+            data={"version":1,"weekStart":1,"habits":[
+                {"id":"history","name":"Read","note":"","created":"2025-12-29","archived":False,
+                 "targets":[{"from":"2025-12-29","target":2},{"from":"2026-12-28","target":4}],
+                 "days":["2025-12-29","2025-12-30","2026-11-16","2026-11-17","2026-12-28","2026-12-29","2026-12-30"]},
+                {"id":"archive","name":"Old","note":"","created":"2026-12-01","archived":True,
+                 "targets":[{"from":"2026-11-30","target":1}],"days":["2026-12-02"]}]}
+            p.locator("#settings summary").click();p.locator("#import").click()
+            p.evaluate("(text)=>window.fourSevenImportChunk(text)",json.dumps(data))
+            p.once("dialog",lambda d:d.accept());p.evaluate("()=>window.fourSevenImportFinished()")
+            expect(p.locator("#notice")).to_have_text("Yedek doğrulandı ve yüklendi.")
+            p.locator("#settings summary").click()
+            p.get_by_role("button",name="Aylık",exact=True).click()
+            expect(p.locator("#week-title")).to_contain_text("Aralık 2026")
+            first=p.locator(".history-card").first
+            expect(first.locator(".history-stat")).to_have_text("3 gün")
+            expect(first.locator(".month-week-score").last).to_have_text("3/4")
+            assert first.locator(".history-day.done").count()==3
+            assert first.locator("button").count()==0
+            expect(p.locator(".history-card").nth(1).locator("h3")).to_contain_text("Arşivde")
+            layout(p,width,theme)
+            p.get_by_role("button",name="Önceki ay",exact=True).click();expect(p.locator("#week-title")).to_contain_text("Kasım 2026")
+            expect(p.locator(".history-card").first.locator(".history-stat")).to_have_text("2 gün")
+            p.get_by_role("button",name="Bugün",exact=True).click();expect(p.locator("#week-title")).to_contain_text("Aralık 2026")
+            if width==320:p.screenshot(path=str(SCREENSHOTS/f"history-month-{theme}.png"),full_page=True)
+            p.get_by_role("button",name="Yıllık",exact=True).click()
+            expect(p.locator("#week-title")).to_have_text("2026")
+            expect(p.locator(".history-card").first.locator(".history-current")).to_have_text("Bu hafta: 3/4")
+            expect(p.locator(".history-card").first.locator(".history-stat")).to_contain_text("tamamlanan hafta")
+            layout(p,width,theme)
+            p.get_by_role("button",name="Önceki yıl",exact=True).click();expect(p.locator("#week-title")).to_have_text("2025")
+            expect(p.locator(".history-card").first.locator(".history-stat")).to_have_text("1/1 tamamlanan hafta · 2 gün")
+            p.get_by_role("button",name="Bugün",exact=True).click();expect(p.locator("#week-title")).to_have_text("2026")
+            if width==320:p.screenshot(path=str(SCREENSHOTS/f"history-year-{theme}.png"),full_page=True)
+            p.get_by_role("button",name="Haftalık",exact=True).click()
+            expect(p.locator(".habit").first.locator(".count")).to_have_text("3/4")
+            assert model(p)==dict(data,version=2,habits=[dict(h,pauses=[]) for h in data["habits"]])
+            ctx.close()
+    print("PASS Android history UI 320/390 both themes, free first-week/current/future navigation, rollover, month/year navigation, archived history and no data mutation")
+
+def native_matrix(browser,base):
+    for width in (320,390):
+        for theme in ("light","dark"):
+            ctx=browser.new_context(viewport={"width":width,"height":640},color_scheme=theme,timezone_id="Europe/Istanbul")
+            p=ctx.new_page();p.add_init_script("""window.FourSevenNative={themeChanged(){},openBackup(){},beginExport(){return true},exportChunk(){return true},finishExport(){return true}}""")
+            p.clock.install(time=datetime(2026,12,30,12,tzinfo=timezone.utc));p.goto(base)
+            names=["Kitap okuma alışkanlığı","Her gün Arapça kelime çalış","Akşam yürüyüşü ve esneme"]
+            for name in names:add(p,name,"15 dakika")
+            expect(p.locator(".matrix-dates .matrix-date")).to_have_count(7)
+            expect(p.locator(".matrix-card")).to_have_count(3)
+            assert p.locator(".matrix-card .weekday").count()==0
+            for name in names:expect(p.get_by_role("button",name=name+" alışkanlığını düzenle",exact=True)).to_be_visible()
+            for day in p.locator(".matrix-card .day").all():
+                bounds=day.bounding_box();assert bounds["width"]>=44 and bounds["height"]>=48,(width,bounds)
+                visual=day.locator(".symbol").bounding_box();assert visual["width"]>=35 and visual["height"]>=40,(width,visual)
+            last=p.locator(".matrix-card").last.bounding_box()
+            assert last["y"]+last["height"]<=610,(width,last)
+            assert all(x.bounding_box()["height"]<=100 for x in p.locator(".matrix-card").all())
+            row=p.locator(".matrix-card").first
+            assert row.locator(".day:disabled").count()==6
+            row.locator(".day[aria-current=date]").click();expect(row.locator(".count")).to_have_text("1/4")
+            original=model(p);assert len(original["habits"][0]["days"])==1
+            layout(p,width,theme)
+            p.screenshot(path=str(SCREENSHOTS/f"matrix-{width}-{theme}.png"),full_page=True)
+            row.locator(".habit-edit").click()
+            expect(p.locator("#habit-name")).to_have_value(names[0])
+            expect(p.locator("#habit-note")).to_have_value("15 dakika")
+            expect(p.locator("#matrix-detail")).to_contain_text("1/4")
+            expect(p.locator("#matrix-detail")).to_contain_text("3 gün kaldı")
+            expect(p.locator("#matrix-detail")).to_contain_text("başarılı hafta")
+            expect(p.locator("#archive-button")).to_be_visible();expect(p.locator("#pause-button")).to_be_visible()
+            p.locator("#cancel").click()
+            p.get_by_role("button",name="Aylık",exact=True).click()
+            expect(p.locator(".matrix-dates")).to_have_count(0)
+            p.get_by_role("button",name="Haftalık",exact=True).click()
+            assert model(p)==original
+            ctx.close()
+    print("PASS Android compact matrix 320/390 both themes, 3 long names in viewport, 44x48 targets, direct mark, details, no repeated dates or data loss")
 
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
@@ -276,6 +456,9 @@ def run():
                     ctx.close()
             assert all(url.startswith(base) for url in requests), [url for url in requests if not url.startswith(base)]
             regression(browser,base)
+            native_contract(browser,base)
+            native_history(browser,base)
+            native_matrix(browser,base)
             browser.close()
             print("PASS all browser targets; zero external application requests")
         server.shutdown()

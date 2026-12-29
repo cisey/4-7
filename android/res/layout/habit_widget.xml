@@ -1,0 +1,32 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:padding="8dp" android:gravity="center_vertical" android:background="@drawable/widget_bg_light">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/widget_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:singleLine="true" android:text="4/7" android:textSize="13sp" android:textStyle="bold" android:includeFontPadding="false"/>
+        <TextView android:id="@+id/widget_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1"
+            android:text="Güncel bilgi için aç" android:textSize="10sp" android:includeFontPadding="false"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_headers" android:layout_width="match_parent" android:layout_height="14dp"
+        android:gravity="center_vertical" android:orientation="horizontal" android:baselineAligned="false" android:visibility="gone">
+        <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2.7"/>
+        <TextView android:id="@+id/widget_header0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:layout_marginEnd="2dp"
+            android:gravity="center" android:textSize="9sp" android:includeFontPadding="false"/>
+        <TextView android:id="@+id/widget_header1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:layout_marginEnd="2dp"
+            android:gravity="center" android:textSize="9sp" android:includeFontPadding="false"/>
+        <TextView android:id="@+id/widget_header2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:layout_marginEnd="2dp"
+            android:gravity="center" android:textSize="9sp" android:includeFontPadding="false"/>
+        <TextView android:id="@+id/widget_header3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:layout_marginEnd="2dp"
+            android:gravity="center" android:textSize="9sp" android:includeFontPadding="false"/>
+        <TextView android:id="@+id/widget_header4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:layout_marginEnd="2dp"
+            android:gravity="center" android:textSize="9sp" android:includeFontPadding="false"/>
+        <TextView android:id="@+id/widget_header5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:layout_marginEnd="2dp"
+            android:gravity="center" android:textSize="9sp" android:includeFontPadding="false"/>
+        <TextView android:id="@+id/widget_header6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:layout_marginEnd="2dp"
+            android:gravity="center" android:textSize="9sp" android:includeFontPadding="false"/>
+        <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.4"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+    <TextView android:id="@+id/widget_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
+        android:text="Alışkanlık seç veya ekle" android:textSize="12sp" android:visibility="gone"/>
+</LinearLayout>

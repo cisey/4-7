@@ -78,7 +78,7 @@ test('archive reversible and does not destroy dates',()=>{
 test('backup roundtrip and unknown versions, records or duplicate keys refused',()=>{
   const s=m.toggleDay(sample(),id,today,today);
   assert.deepEqual(m.decode(m.encode(s)),s);
-  for(const x of ['','{}','null','[]',JSON.stringify({...s,version:2}),JSON.stringify({...s,habits:[h(s),h(s)]})])assert.throws(()=>m.decode(x));
+  for(const x of ['','{}','null','[]',JSON.stringify({...s,version:3}),JSON.stringify({...s,habits:[h(s),h(s)]})])assert.throws(()=>m.decode(x));
   assert.throws(()=>m.validate({...s,habits:[{...h(s),days:[today,today]}]}));
   assert.throws(()=>m.validate({...s,habits:[{...h(s),days:['2026-02-30']}]}));
   assert.throws(()=>m.validate({...s,habits:[{...h(s),name:''}]}));
@@ -203,4 +203,126 @@ test('multiple dated records in same effective regrouped week are preserved inde
   const edited=m.editHabit(s,id,{name:'Okuma',note:'',target:5,targetChanged:true,expectedTargetFrom:plan.from},day);
   assert.deepEqual(h(edited).targets,[targets[0],{from:'2026-01-12',target:5},targets[2]]);
   assert.equal(m.targetAt(h(edited),plan.effective),6);
+});
+
+test('widget projection follows the single model, date boundary and archived selection',()=>{
+  let s=m.addHabit(m.fresh(),{name:'Read',note:'private note',target:4},'2026-12-28','widgetA');
+  s=m.addHabit(s,{name:'Walk',note:'private',target:2},'2026-12-28','widgetB');
+  s=m.toggleDay(s,'widgetA','2026-12-28','2026-12-29');
+  s=m.toggleDay(s,'widgetA','2026-12-29','2026-12-29');
+  let p=m.widgetProjection(s,'2026-12-28',-180,false);
+  assert.deepEqual(p,{date:'2026-12-28',offset:-180,dark:false,valid:true,weekStart:1,todayIndex:0,
+    habits:[{id:'widgetA',name:'Read',count:1,target:4,paused:false,marks:'1------'},{id:'widgetB',name:'Walk',count:0,target:2,paused:false,marks:'0------'}]});
+  assert.ok(!JSON.stringify(p).includes('private'));
+  p=m.widgetProjection(s,'2026-12-29',-180,true);
+  assert.equal(p.habits[0].count,2);assert.equal(p.habits[0].marks,'11-----');
+  assert.equal(p.todayIndex,1);assert.equal(p.dark,true);
+  p=m.widgetProjection(s,'2027-01-04',0,false);
+  assert.equal(p.habits[0].marks,'0------');assert.equal(p.habits[0].count,0);
+  s=m.archiveHabit(s,'widgetA',true);
+  p=m.widgetProjection(s,'2026-12-29',-180,false);
+  assert.deepEqual(p.habits.map(x=>x.id),['widgetB']);
+  assert.deepEqual(m.widgetProjection(s,'2026-12-29',-180,false,false).habits,[]);
+  const before=m.encode(s);m.widgetProjection(s,'2026-12-29',-180,false);assert.equal(m.encode(s),before);
+});
+
+test('monthly history distinguishes actual marks, pre-creation, future and archived uncertainty',()=>{
+  let s=m.addHabit(m.fresh(),{name:'Read',note:'',target:4},'2026-12-30','cal');
+  s=m.toggleDay(s,'cal','2026-12-28','2026-12-30');
+  let p=m.monthHistory(h(s),'2026-12-01','2026-12-30',1);
+  const stateOf=d=>p.cells.find(c=>c.day===d)?.status;
+  assert.equal(stateOf('2026-12-28'),'done');
+  assert.equal(stateOf('2026-12-29'),'untracked');
+  assert.equal(stateOf('2026-12-30'),'open');
+  assert.equal(stateOf('2026-12-31'),'future');assert.equal(p.marked,1);
+  assert.equal(p.cells.length%7,0);assert.equal(p.cells[0].day,null);
+  p=m.monthHistory(h(m.archiveHabit(s,'cal',true)),'2026-12-01','2026-12-30',0);
+  assert.equal(p.cells.find(c=>c.day==='2026-12-30').status,'untracked');
+  assert.equal(p.cells.find(c=>c.day==='2026-12-28').status,'done');
+  assert.equal(p.visible,true);
+  assert.equal(m.monthHistory(h(s),'2026-11-01','2026-12-30',1).visible,false);
+  assert.equal(m.earliestHistoryPeriod(s,'2027-02-01','month'),'2026-12-01');
+});
+test('year weeks are attributed once by start year, actual historical targets preserved',()=>{
+  let s=m.addHabit(m.fresh(),{name:'Read',note:'',target:2},'2026-12-28','cal');
+  for(const day of ['2026-12-28','2027-01-01'])s=m.toggleDay(s,'cal',day,'2027-01-01');
+  s=m.editHabit(s,'cal',{name:'Read',note:'',target:4},'2027-01-01');
+  const dec=m.annualHistory(h(s),'2026-01-01','2027-01-05',1);
+  const jan=m.annualHistory(h(s),'2027-01-01','2027-01-05',1);
+  assert.equal(dec.successful,1);assert.equal(dec.marked,1);
+  assert.equal(dec.weeks.at(-1).week,'2026-12-28');assert.equal(dec.weeks.at(-1).count,2);
+  assert.equal(jan.marked,1);assert.equal(jan.successful,0);
+  assert.equal(jan.weeks[0].week,'2027-01-04');assert.equal(jan.weeks[0].target,4);
+  assert.equal(jan.weeks[0].status,'current');
+  assert.equal(jan.weeks[1].status,'future');
+  assert.equal(dec.weeks[0].status,'untracked');
+  assert.ok(!jan.weeks.some(w=>dec.weeks.some(x=>x.week===w.week)));
+  const archived=m.annualHistory(h(m.archiveHabit(s,'cal',true)),'2027-01-01','2027-02-01',0);
+  assert.equal(archived.weeks.find(w=>w.week==='2027-01-10').status,'untracked');
+  assert.equal(m.stepPeriod('2026-12-01','month',1),'2027-01-01');
+  assert.equal(m.stepPeriod('2027-01-01','month',-1),'2026-12-01');
+  assert.equal(m.stepPeriod('2027-01-01','year',-1),'2026-01-01');
+  assert.equal(m.monthHistory(h(s),'2028-02-01','2028-02-29',0).cells.filter(c=>c.day).length,29);
+});
+test('monthly weekly score includes spanning days; annual closed denominator excludes live/future/pre-start',()=>{
+  let s=m.addHabit(m.fresh(),{name:'Read',note:'',target:2},'2026-12-28','cal');
+  s=m.toggleDay(s,'cal','2026-12-28','2027-01-01');
+  s=m.toggleDay(s,'cal','2027-01-01','2027-01-01');
+  const p=m.monthHistory(h(s),'2027-01-01','2027-01-01',1);
+  assert.equal(p.weeks[0].week,'2026-12-28');assert.equal(p.weeks[0].count,2);assert.equal(p.weeks[0].target,2);
+  let a=m.annualHistory(h(s),'2026-01-01','2027-01-01',1);
+  assert.equal(a.closedTracked,0);assert.equal(a.closedSuccessful,0);assert.equal(a.current.count,2);
+  a=m.annualHistory(h(s),'2026-01-01','2027-01-04',1);
+  assert.equal(a.closedTracked,1);assert.equal(a.closedSuccessful,1);assert.equal(a.current,null);
+  a=m.annualHistory(h(s),'2027-01-01','2027-01-05',1);
+  assert.equal(a.closedTracked,0);assert.equal(a.current.week,'2027-01-04');
+  const ancient=m.addHabit({...m.fresh(),weekStart:0},{name:'Old',note:'',target:1},'1900-01-01','cal');
+  const marked=m.toggleDay(ancient,'cal','1899-12-31','1900-01-01');
+  assert.equal(m.earliestHistoryPeriod(marked,'1900-01-01','month'),'1899-12-01');
+  assert.equal(m.monthHistory(h(marked),'1899-12-01','1900-01-01',0).marked,1);
+  assert.equal(m.annualHistory(h(marked),'1899-01-01','1900-01-01',0).successful,1);
+});
+
+test('v1 backup migration preserves all records, v2 requires sorted unique pauses',()=>{
+  const old={version:1,weekStart:1,habits:[{id,name:'Okuma',note:'',created:'2026-12-28',archived:false,targets:[{from:'2026-12-28',target:4}],days:['2026-12-28']}]};
+  const next=m.decode(JSON.stringify(old));assert.equal(next.version,2);
+  assert.deepEqual(next.habits[0],{...old.habits[0],pauses:[]});
+  assert.throws(()=>m.validate({...next,habits:[{...next.habits[0],pauses:['2026-12-31','2026-12-31']}]}));
+});
+test('weekly pause preserves marks and targets, excludes completed target from summary/history and widget',()=>{
+  let s=m.addHabit(m.fresh(),{name:'Read',note:'',target:1},'2026-12-28',id);
+  s=m.toggleDay(s,id,'2026-12-28','2026-12-28');
+  const old=s;s=m.setWeekPaused(s,id,'2026-12-28',true,'2026-12-28');
+  assert.deepEqual(h(s).pauses,['2026-12-31']);
+  assert.deepEqual(h(s).days,h(old).days);assert.deepEqual(h(s).targets,h(old).targets);
+  assert.deepEqual(m.weekProgress(h(s),'2026-12-28','2026-12-28'),{count:1,target:1,remaining:0,achieved:false,paused:true});
+  assert.equal(m.successfulWeeks(h(s),1,'2027-01-04'),0);
+  const annual=m.annualHistory(h(s),'2026-01-01','2027-01-04',1);assert.equal(annual.closedTracked,0);assert.equal(annual.closedSuccessful,0);
+  assert.equal(m.monthHistory(h(s),'2026-12-01','2026-12-28',1).weeks.at(-1).status,'paused');
+  assert.equal(m.widgetProjection(s,'2026-12-28',-180,false).habits[0].paused,true);
+  assert.equal(m.widgetProjection(s,'2027-01-04',-180,false).habits[0].paused,false);
+  assert.throws(()=>m.setWeekPaused(s,id,'2027-01-04',false,'2026-12-28'));
+  assert.deepEqual(m.setWeekPaused(s,id,'2026-12-28',false,'2026-12-28'),old);
+  assert.equal(m.annualHistory(h(old),'2026-01-01','2027-01-04',1).closedTracked,1);
+});
+test('pause regroup keeps calendar anchors and survives restart without erasing prior pauses',()=>{
+  let s=m.addHabit(m.fresh(),{name:'Read',note:'',target:4},'2026-12-28',id);
+  s=m.setWeekPaused(s,id,'2026-12-28',true);
+  assert.throws(()=>m.changeWeekStart(s,0,false));
+  s=m.changeWeekStart(s,0,true);
+  assert.equal(m.weekProgress(h(s),'2026-12-27','2026-12-28').paused,true);
+  s=m.setWeekPaused(s,id,'2027-01-04',true);
+  assert.deepEqual(h(s).pauses,['2026-12-31','2027-01-06']);
+  s=m.setWeekPaused(s,id,'2027-01-04',false);
+  assert.deepEqual(h(s).pauses,['2026-12-31']);assert.deepEqual(m.decode(m.encode(s)),s);
+  assert.throws(()=>m.setWeekPaused(m.archiveHabit(s,id,true),id,'2027-01-04',true));
+});
+
+test('future calendar and not-yet-created widget records are neutral',()=>{
+  const s=m.addHabit(m.fresh(),{name:'Future',note:'',target:4},'2027-01-01',id);
+  assert.equal(m.widgetProjection(s,'2026-12-30',-180,false).habits.length,0);
+  assert.equal(m.monthHistory(h(s),'2026-12-01','2026-12-29',1).visible,false);
+  assert.equal(m.monthHistory(h(s),'2028-01-01','2027-01-01',1).visible,false);
+  const a=m.annualHistory(h(s),'2028-01-01','2027-01-01',1);
+  assert.equal(a.visible,false);assert.equal(a.closedTracked,0);assert.equal(a.closedSuccessful,0);
 });

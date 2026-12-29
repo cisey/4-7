@@ -1,0 +1,77 @@
+name: Android pilot
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'app.mjs'
+      - 'model.mjs'
+      - 'style.css'
+      - 'index.html'
+      - '.github/workflows/android-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare official Android SDK tools
+        run: bash android/setup_sdk.sh
+      - name: Build and verify test APK
+        run: bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 4-7-android-pilot
+          path: |
+            android/build/4-7-android-pilot.apk
+            android/build/SHA256SUMS
+          if-no-files-found: error
+      - name: Prepare Android 35 emulator
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+          sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          export ANDROID_USER_HOME="$RUNNER_TEMP/four-seven-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name fourseven --path "$ANDROID_AVD_HOME/fourseven.avd" --package 'system-images;android-35;google_apis;x86_64'
+          find "$ANDROID_AVD_HOME" -maxdepth 2 -type f -print
+          test -f "$ANDROID_AVD_HOME/fourseven.avd/config.ini"
+          if [ ! -f "$ANDROID_AVD_HOME/fourseven.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/fourseven.avd" > "$ANDROID_AVD_HOME/fourseven.ini"
+          fi
+          printf 'ANDROID_USER_HOME=%s\nANDROID_AVD_HOME=%s\n' "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          emulator -list-avds | grep -Fx fourseven
+      - name: Boot and test actual APK
+        run: |
+          emulator -avd fourseven -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emulator.log 2>&1 &
+          emulator_pid=$!
+          sleep 5
+          kill -0 "$emulator_pid" || { cat /tmp/emulator.log; exit 1; }
+          timeout 240 adb wait-for-device || { cat /tmp/emulator.log; exit 1; }
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install android/build/4-7-android-pilot.apk
+          python3 android/smoke.py
+          bash android/widget-test/build.sh
+          adb install android/build/widget-test/host.apk
+          adb shell appwidget grantbind --package dev.cisey.fourseven.widgettest --user 0
+          python3 android/widget-test/smoke_widget.py
+          python3 android/compact_smoke.py
+          python3 android/history_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-emulator-evidence
+          path: |
+            android/smoke-artifacts/
+            /tmp/emulator.log
+          if-no-files-found: ignore

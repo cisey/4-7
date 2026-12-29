@@ -1,0 +1,100 @@
+package dev.cisey.fourseven.pilot;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.View;
+import android.widget.RemoteViews;
+import java.util.ArrayList;
+import java.util.List;
+
+public final class HabitWidget extends AppWidgetProvider {
+    private static final int[] DAY_IDS={R.id.widget_day0,R.id.widget_day1,R.id.widget_day2,R.id.widget_day3,R.id.widget_day4,R.id.widget_day5,R.id.widget_day6};
+    private static final int[] HEAD_IDS={R.id.widget_header0,R.id.widget_header1,R.id.widget_header2,R.id.widget_header3,R.id.widget_header4,R.id.widget_header5,R.id.widget_header6};
+    private static final String[] LABELS={"Paz","Pzt","Sal","Çar","Per","Cum","Cmt"};
+    private static final int[][] CELLS={{R.drawable.widget_cell_light_open,R.drawable.widget_cell_light_done,R.drawable.widget_cell_light_future,R.drawable.widget_cell_light_today},
+      {R.drawable.widget_cell_dark_open,R.drawable.widget_cell_dark_done,R.drawable.widget_cell_dark_future,R.drawable.widget_cell_dark_today}};
+    static void refreshAll(Context c){
+        AppWidgetManager mgr=AppWidgetManager.getInstance(c);
+        for(int id:mgr.getAppWidgetIds(new ComponentName(c,HabitWidget.class)))update(c,mgr,id);
+    }
+    private static PendingIntent open(Context c,int widgetId,String habit){
+        Intent launch=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        // A unique explicit PendingIntent for each row. No inter-widget extra collisions.
+        launch.setData(Uri.parse("fourseven://widget/"+widgetId+"/"+(habit==null?"all":"habit/"+habit)));
+        if(habit!=null)launch.putExtra("widgetHabitId",habit);
+        return PendingIntent.getActivity(c,widgetId,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
+    static void update(Context c,AppWidgetManager mgr,int widgetId){
+        WidgetStore.Snapshot s=WidgetStore.read(c);
+        List<String> selected=WidgetStore.selected(c,widgetId);
+        boolean fresh=WidgetStore.fresh(c,s),dark=s!=null&&s.dark;
+        int text=Color.parseColor(dark?"#EDF5F0":"#24302C"), muted=Color.parseColor(dark?"#B8C9BF":"#52635B");
+        int accent=Color.parseColor(dark?"#A8E6BC":"#17613F"), onAccent=Color.parseColor(dark?"#14241D":"#FFFFFF");
+        List<WidgetStore.Habit> habits=fresh?s.pickAll(selected):new ArrayList<>();
+        // Host options are in dp. Use compact name weights for genuinely short labels,
+        // and spend available height on separated day cells without clipping.
+        Bundle options=mgr.getAppWidgetOptions(widgetId);
+        int height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,0);
+        int available=height>0?height:140;
+        boolean shortNames=!habits.isEmpty() && habits.stream().allMatch(h->h.name.codePointCount(0,h.name.length())<=5);
+        int maxRows=Math.max(1,Math.min(3,(available-46)/28));
+        int hidden=Math.max(0,habits.size()-maxRows);
+        if(hidden>0)habits=new ArrayList<>(habits.subList(0,maxRows));
+        int rowDp=Math.max(28,Math.min(44,(available-46)/Math.max(1,habits.size())));
+        RemoteViews v=new RemoteViews(c.getPackageName(),shortNames?R.layout.habit_widget_short:R.layout.habit_widget);
+        v.setInt(R.id.widget_root,"setBackgroundResource",dark?R.drawable.widget_bg_dark:R.drawable.widget_bg_light);
+        v.setTextColor(R.id.widget_title,text);v.setTextColor(R.id.widget_status,muted);v.setTextColor(R.id.widget_empty,muted);
+        String stamp=fresh?s.date.substring(8,10)+"."+s.date.substring(5,7):"Güncel bilgi için aç";
+        v.setTextViewText(R.id.widget_status,stamp+(hidden>0?" · +"+hidden:""));
+        v.setContentDescription(R.id.widget_status,(fresh?"Son görünüm: ":"")+stamp+(hidden>0?", "+hidden+" alışkanlık daha; 4/7’yi aç":""));
+        v.setViewVisibility(R.id.widget_headers,habits.isEmpty()?View.GONE:View.VISIBLE);
+        v.setViewVisibility(R.id.widget_empty,habits.isEmpty()?View.VISIBLE:View.GONE);
+        v.setTextViewText(R.id.widget_empty,fresh?"Alışkanlık seç veya ekle":"Güncel bilgi için aç");
+        v.removeAllViews(R.id.widget_rows);
+        if(!habits.isEmpty()){
+            for(int i=0;i<7;i++){
+                String day=LABELS[(s.weekStart+i)%7];
+                v.setTextViewText(HEAD_IDS[i],day);v.setTextColor(HEAD_IDS[i],i==s.todayIndex?accent:muted);
+            }
+            for(WidgetStore.Habit h:habits){
+                RemoteViews row=new RemoteViews(c.getPackageName(),shortNames?R.layout.habit_widget_row_short:R.layout.habit_widget_row);
+                if(Build.VERSION.SDK_INT>=31)row.setViewLayoutHeight(R.id.widget_row,rowDp,TypedValue.COMPLEX_UNIT_DIP);
+                row.setTextViewText(R.id.widget_name,h.name);row.setTextColor(R.id.widget_name,text);
+                row.setTextViewText(R.id.widget_count,(h.paused?"Ⅱ ":"")+h.count+"/"+h.target);row.setTextColor(R.id.widget_count,accent);
+                row.setContentDescription(R.id.widget_count,h.count+"/"+h.target+(h.paused?", duraklatıldı":""));
+                for(int i=0;i<7;i++){
+                    char mark=h.marks.charAt(i);
+                    int state=mark=='1'?1:mark=='-'?2:i==s.todayIndex?3:0;
+                    row.setTextViewText(DAY_IDS[i],mark=='1'?"✓":mark=='-'?"·":i==s.todayIndex?"●":"·");
+                    row.setTextColor(DAY_IDS[i],state==1?onAccent:state==3?accent:state==2?Color.parseColor(dark?"#879D90":"#84958C"):muted);
+                    if(Build.VERSION.SDK_INT>=31)row.setViewLayoutHeight(DAY_IDS[i],Math.min(38,rowDp-4),TypedValue.COMPLEX_UNIT_DIP);
+                    row.setInt(DAY_IDS[i],"setBackgroundResource",CELLS[dark?1:0][state]);
+                    row.setContentDescription(DAY_IDS[i],h.name+", "+LABELS[(s.weekStart+i)%7]+(i==s.todayIndex?", bugün":"")+(mark=='1'?", tamamlandı":mark=='-'?", henüz gelmedi":", işaretlenmedi"));
+                }
+                row.setOnClickPendingIntent(R.id.widget_row,open(c,widgetId,h.id));
+                v.addView(R.id.widget_rows,row);
+            }
+        }
+        v.setOnClickPendingIntent(R.id.widget_root,open(c,widgetId,habits.size()==1?habits.get(0).id:null));
+        mgr.updateAppWidget(widgetId,v);
+    }
+    @Override public void onUpdate(Context c,AppWidgetManager mgr,int[] ids){for(int id:ids)update(c,mgr,id);}
+    @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager mgr,int id,android.os.Bundle opts){update(c,mgr,id);}
+    @Override public void onDeleted(Context c,int[] ids){for(int id:ids)WidgetStore.remove(c,id);}
+    @Override public void onReceive(Context c,Intent intent){
+        super.onReceive(c,intent);
+        String a=intent.getAction();
+        if(Intent.ACTION_DATE_CHANGED.equals(a)||Intent.ACTION_TIME_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a)||Intent.ACTION_LOCALE_CHANGED.equals(a)){
+            WidgetStore.invalidate(c);refreshAll(c);
+        }
+    }
+}
