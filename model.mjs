@@ -181,7 +181,7 @@ export function changeWeekStart(state,start,allowRegroup=false) {
 export function widgetProjection(state,today,offset,dark,valid=true) {
   const start=weekOf(today,state.weekStart),dates=weekDates(start),last=dates.at(-1);
   return {date:today,offset,dark,valid,weekStart:state.weekStart,todayIndex:dates.indexOf(today),
-    habits:valid?state.habits.filter(h=>!h.archived && h.targets[0].from<=last).map(h=>{
+    habits:valid?state.habits.filter(h=>!h.archived && h.targets[0].from<=last && (h.created<=today||h.days.some(d=>d<=today))).map(h=>{
       const p=weekProgress(h,start,today);
       const done=new Set(h.days);
       return {id:h.id,name:h.name,count:p.count,target:p.target,paused:!!p.paused,
@@ -230,7 +230,7 @@ export function monthHistory(h,month,today,weekStart) {
   }
   const weeks=[];
   for(let week=first;week<=last;week=historyAdd(week,7))weeks.push(historyWeekProgress(h,week,today,done));
-  const visible=h.archived?marked>0||weeks.some(w=>w.status==='paused'):h.created<=end&&h.created<=today||marked>0;
+  const visible=start<=today&&(h.archived?marked>0||weeks.some(w=>w.status==='paused'):h.created<=end&&h.created<=today||marked>0);
   return {start,end,marked,cells,weeks,visible};
 }
 function historyWeekProgress(h,week,today,done) {
@@ -262,6 +262,6 @@ export function annualHistory(h,year,today,weekStart) {
     weeks.push(w);
   }
   const marked=h.days.filter(d=>d>=start&&d<=end&&d<=today).length;
-  const visible=h.archived?marked>0||weeks.some(w=>w.count>0||w.status==='paused'):h.created<=end&&h.created<=today||marked>0;
+  const visible=start<=today&&(h.archived?marked>0||weeks.some(w=>w.count>0||w.status==='paused'):h.created<=end&&h.created<=today||marked>0);
   return {start,end,successful,closedSuccessful,closedTracked,current,marked,weeks,visible};
 }

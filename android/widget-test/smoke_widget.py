@@ -1,55 +1,72 @@
-"""Actual platform AppWidgetHost acceptance (not a mock; not launcher-specific)."""
-import sys,time
+"""Actual platform AppWidgetHost acceptance for three compact rows (not a mock)."""
+import sys,time,re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from smoke import adb,shell,dump,text,find,label,tap,button,add,has,screenshot,scroll_down,visible_button,back
+from smoke import adb,shell,dump,text,find,label,tap,button,add,has,screenshot,visible_button,back
 
 HOST="dev.cisey.fourseven.widgettest/.WidgetHostActivity"
 APP="dev.cisey.fourseven.pilot/.MainActivity"
 def host():shell("am","start","-W","-n",HOST)
 def app():shell("am","start","-W","-n",APP)
 def assert_widget(label_text):
-    return find(lambda n:label_text in label(n))
+    return find(lambda n:label_text in label(n) or label_text in n.attrib.get("content-desc",""))
+def row_count(name):
+    total=0
+    for n in dump().iter("node"):
+        b=list(map(int,re.findall(r"-?\d+",n.attrib.get("bounds",""))))
+        if n.attrib.get("text")==name and len(b)==4 and b[2]>b[0] and b[3]>b[1]:total+=1
+    return total
+def wait_counts(expected):
+    for _ in range(5):
+        actual={name:row_count(name) for name in expected}
+        if actual==expected:return
+        time.sleep(1)
+    raise AssertionError((expected,actual))
+def host_width(width,height):
+    shell("wm","size",f"{width}x{height}");time.sleep(1);host()
 try:
-    # Existing actual Android smoke fixture: one habit, 1/4 marked, restored.
-    app();text("TestHabit")
-    add("WidgetSecond")
-    host();assert_widget("TestHabit");assert_widget("1/4")
-    button("Configure widget 2");text("Widget için alışkanlık")
-    button("WidgetSecond");assert_widget("WidgetSecond");assert_widget("0/4");assert_widget("TestHabit");assert_widget("1/4")
-    screenshot("05-two-widgets")
-    print("PASS actual AppWidgetHost two independent widget selections",flush=True)
-    # Tapping a widget opens the authoritative app, never marks a day itself.
-    tap(assert_widget("WidgetSecond"));text("WidgetSecond");text("0/4",False)
-    screenshot("06-widget-tap-app")
-    print("PASS widget tap opens app without marking",flush=True)
-    # Archive selected habit using real app; widget must not fall back silently.
+    app();text("TestHabit",False)
+    add("WidgetSecond");add("WidgetThird")
+    host();assert_widget("TestHabit");assert_widget("1/4");assert_widget("WidgetSecond");assert_widget("WidgetThird")
+    wait_counts({"TestHabit":2,"WidgetThird":2,"WidgetSecond":2})
+    screenshot("05-three-rows-320")
+    # Configure host 2 to one explicit selection, host 1 stays automatic 3.
+    button("Configure widget 2");text("Widget için alışkanlıklar")
+    button("WidgetSecond");button("Seçimi kaydet")
+    assert_widget("WidgetSecond");assert_widget("TestHabit")
+    wait_counts({"TestHabit":1,"WidgetThird":1,"WidgetSecond":2})
+    screenshot("06-independent")
+    # Actual host in a wider device viewport; restore original override precisely.
+    size=shell("wm","size")
+    override=re.search(r"Override size: (\d+x\d+)",size)
+    host_width(390,780);assert_widget("WidgetThird");screenshot("07-three-rows-390")
+    shell("wm","size",override.group(1) if override else "reset");time.sleep(1);host()
+    print("PASS actual 320/390 AppWidgetHost three rows and independent single selection",flush=True)
+    # Tap selected widget row, no marking; row-specific focus.
+    tap(assert_widget("WidgetSecond"));text("WidgetSecond",False);text("0/4",False)
+    screenshot("08-widget-tap-app")
+    print("PASS widget row tap opens authoritative app without marking",flush=True)
     tap(find(lambda n:"WidgetSecond alışkanlığını düzenle" in label(n)))
     text("Alışkanlığı düzenle")
-    # A focused edit field can open Android IME, hiding the bottom of
-    # the scrollable dialog. Dismiss only actual IME, then locate visibly.
     if "mInputShown=true" in shell("dumpsys","input_method"):
         back()
-        if not has("Alışkanlığı düzenle"):
-            tap(find(lambda n:"WidgetSecond alışkanlığını düzenle" in label(n)))
+        if not has("Alışkanlığı düzenle"):tap(find(lambda n:"WidgetSecond alışkanlığını düzenle" in label(n)))
     visible_button("Arşivle")
     tap(find(lambda n:label(n).strip().lower() in {"ok","tamam","confirm"}))
-    host();assert_widget("Alışkanlık seç veya ekle");assert_widget("TestHabit");assert_widget("1/4")
-    screenshot("07-archived-widget")
-    print("PASS archived selection gracefully unavailable; other widget unchanged",flush=True)
-    # Change the emulator timezone through the platform shell. A stale snapshot
-    # must not present progress as current; no exact alarms or background writes.
+    host();assert_widget("Alışkanlık seç veya ekle");assert_widget("TestHabit");assert_widget("WidgetThird")
+    assert row_count("WidgetSecond")==0
+    screenshot("09-archived-two-rows")
+    print("PASS archived explicit selection unavailable; automatic two rows remain",flush=True)
     old=shell("getprop","persist.sys.timezone").strip()
     zone="Pacific/Kiritimati" if old!="Pacific/Kiritimati" else "Pacific/Honolulu"
     shell("cmd","alarm","set-timezone",zone)
     assert_widget("Güncel bilgi için aç")
-    screenshot("08-stale-widget")
-    print("PASS timezone change invalidates widget display",flush=True)
-    app();text("TestHabit");host();assert_widget("TestHabit")
-    # Current local week can differ after timezone change. The snapshot must be
-    # recalculated by the app, rather than guessing target progress in the host.
+    assert row_count("TestHabit")==0
+    screenshot("10-stale-widget")
+    print("PASS timezone change invalidates all widget rows",flush=True)
+    app();text("TestHabit",False);host();assert_widget("TestHabit");assert_widget("WidgetThird")
     assert_widget("Son görünüm:")
-    screenshot("09-refreshed-widget")
+    screenshot("11-refreshed-widget")
     if old:shell("cmd","alarm","set-timezone",old)
     print("PASS actual widget refresh after reopening authoritative app",flush=True)
 finally:

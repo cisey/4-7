@@ -38,8 +38,14 @@ public final class WidgetHostActivity extends Activity {
             final int widgetId=id;
             AppWidgetHostView view=host.createView(this,id,mgr.getAppWidgetInfo(id));
             view.setAppWidget(id,mgr.getAppWidgetInfo(id));
-            int height=(int)(126*getResources().getDisplayMetrics().density+.5f);
+            int hostHeightDp=getIntent().getIntExtra("hostHeightDp",156);
+            int height=(int)(hostHeightDp*getResources().getDisplayMetrics().density+.5f);
             root.addView(view,new LinearLayout.LayoutParams(-1,height));
+            int widthDp=(int)(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density);
+            Bundle options=new Bundle();
+            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,Math.max(200,widthDp-16));
+            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,Math.max(64,hostHeightDp-16));
+            mgr.updateAppWidgetOptions(id,options);
             Button config=new Button(this);config.setText("Configure widget "+(slot+1));config.setAllCaps(false);
             config.setOnClickListener(v->{
                 Intent cfg=new Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
