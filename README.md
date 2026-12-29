@@ -31,13 +31,17 @@ Haftada dört gün, 52 hafta boyunca tutturulursa yaklaşık 208 tekrar eder. Bu
 | Özellik | Yaklaşım |
 | --- | --- |
 | Alışkanlıklar | Ekle, adlandır, birim/süreyi not et, arşivle |
-| Haftalık görünüm | Yedi tarih kutusu, dokunarak tamamla veya yanlış işareti geri al |
-| Hedef | Varsayılan 4/7; tercihen 1–7 gün arası seçilebilir |
+| Haftalık, aylık ve yıllık görünüm | Haftalar arasında serbest gezinme; aylık işaretler, yıllık hedef haftaları ve ayrıntılar |
+| Hedef | 1–7 gün; bu hafta hemen veya gelecek hafta için düzenle, geçmiş ve sonraki planları koru |
 | Başlangıç günü | Pazartesi veya pazar seçimi |
 | İlerleme | 4/7 gibi net sayaç, hedefe göre ince doluluk çubuğu, başarılı haftalar ve haftalık geçmiş |
-| Yedek | Yerel dışa/içe aktarma, doğrulama ve kayıp önleme |
+| Gün işaretleri | İlk hedef haftasından itibaren unutulan geçmiş günler; gelecek günler kapalı |
+| Duraklatma | Mevcut hedef haftasını duraklat veya sürdür, işaretleri koru |
+| Yedek | Yerel dışa/içe aktar; mevcut/yedek karşılaştırması ve indirme isteği zamanı (tarayıcı indirmeyi gerçekten kaydetti mi doğrulanamaz) |
 
 Örnek alışkanlıklar kişiye göre değişir: okuma, yabancı dil, yürüyüş, yazma, egzersiz.
+
+Web/PWA ve Android ortak model/JSON v2 kullanır (v1 yedekleri de okunabilir); otomatik eşitleme veya Android'e özgü widget, SAF ve başlatıcı ayarları web'de yoktur. Yayındaki Android APK ayrı, sabit kaynaklı ön sürümdür.
 
 ## İlham ve teşekkür
 

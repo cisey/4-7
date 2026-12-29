@@ -71,11 +71,15 @@
     <input id="habit-name" name="name" type="text" maxlength="80" required autocomplete="off" placeholder="Ör. Arapça çalış">
     <label for="habit-note">Kısa not <span class="muted">(isteğe bağlı)</span></label>
     <input id="habit-note" name="note" type="text" maxlength="120" autocomplete="off" placeholder="Ör. 15 dakika">
+    <label id="target-scope-label" for="target-scope" hidden>Hedef ne zaman değişsin?</label>
+    <select id="target-scope" name="target-scope" hidden>
+      <option value="current">Bu haftadan itibaren</option><option value="next">Gelecek haftadan itibaren</option>
+    </select>
     <label for="habit-target">Haftada kaç gün?</label>
     <select id="habit-target" name="target">
       <option value="1">1 gün</option><option value="2">2 gün</option><option value="3">3 gün</option><option value="4" selected>4 gün</option><option value="5">5 gün</option><option value="6">6 gün</option><option value="7">7 gün</option>
     </select>
-    <p id="target-info" class="small muted" hidden>Hedef değişikliği bir sonraki haftadan itibaren geçerli.</p>
+    <p id="target-info" class="small muted" hidden></p>
     <button id="pause-button" type="button" hidden>Bu haftayı duraklat</button>
     <p id="editor-error" class="error" role="alert" hidden></p>
     <div class="actions dialog-actions">
