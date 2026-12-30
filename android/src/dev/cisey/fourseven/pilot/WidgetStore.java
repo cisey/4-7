@@ -6,6 +6,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProviderInfo;
+import android.content.ComponentName;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -13,17 +17,18 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TimeZone;
 
-/** Derived display data only. There is deliberately no habit mutation API. */
+/** Widget display projection plus a durable, idempotent pending-mark journal. */
 final class WidgetStore {
     private static final String PROJECTION="widget_projection", CONFIG="widget_config";
     static final int MAX=200_000;
     static final class Habit {
-        final String id,name,marks;final int count,target;final boolean paused;
+        final String id,name,marks,editable;final int count,target;final boolean paused;
         Habit(JSONObject value)throws Exception {
             id=value.getString("id");name=value.getString("name");marks=value.getString("marks");
+            editable=value.optString("editable","0000000");
             count=value.getInt("count");target=value.getInt("target");paused=value.optBoolean("paused",false);
             if(!id.matches("[A-Za-z0-9_-]{1,80}")||name.isEmpty()||name.length()>80||
-                !marks.matches("[01-]{7}")||count<0||count>7||target<1||target>7||
+                !marks.matches("[01-]{7}")||!editable.matches("[01]{7}")||count<0||count>7||target<1||target>7||
                 marks.chars().filter(ch->ch=='1').count()!=count)throw new IllegalArgumentException();
         }
     }
@@ -42,13 +47,13 @@ final class WidgetStore {
             for(int i=0;i<arr.length();i++){
                 Habit h=new Habit(arr.getJSONObject(i));
                 if(!ids.add(h.id))throw new IllegalArgumentException();
-                for(int d=0;d<7;d++)if((d>todayIndex)!=(h.marks.charAt(d)=='-'))throw new IllegalArgumentException();
+                for(int d=0;d<7;d++)if((d>todayIndex)!=(h.marks.charAt(d)=='-') || (d>todayIndex&&h.editable.charAt(d)=='1'))throw new IllegalArgumentException();
                 habits.add(h);
             }
         }
         List<Habit> pickAll(List<String> selected){
             List<Habit> result=new ArrayList<>();
-            if(selected.isEmpty())return new ArrayList<>(habits.subList(0,Math.min(3,habits.size())));
+            if(selected.isEmpty())return new ArrayList<>(habits);
             for(String id:selected)for(Habit h:habits)if(h.id.equals(id)){result.add(h);break;}
             return result;
         }
@@ -65,19 +70,86 @@ final class WidgetStore {
         try{return new Snapshot(projection(c).getString("snapshot",null));}catch(Exception e){return null;}
     }
     static boolean fresh(Context c,Snapshot s){return s!=null && !projection(c).getBoolean("stale",true) && s.isFresh();}
-    static boolean publish(Context c,String raw) {
-        try{new Snapshot(raw);}catch(Exception e){return false;}
+    private static JSONArray pending(Context c)throws Exception {
+        JSONArray changes=new JSONArray(projection(c).getString("pendingMarks","[]"));
+        if(changes.length()>3500)throw new IllegalStateException("pending mark limit");
+        return changes;
+    }
+    // Publishing a stale JS view must never erase a mark made by a widget.
+    static synchronized boolean publish(Context c,String raw) {
+        try{new Snapshot(raw);if(pending(c).length()!=0)return false;}catch(Exception e){return false;}
         return projection(c).edit().putString("snapshot",raw).putBoolean("stale",false).commit();
     }
-    static void invalidate(Context c){projection(c).edit().putBoolean("stale",true).commit();}
+    static synchronized void invalidate(Context c){projection(c).edit().putBoolean("stale",true).commit();}
+    // Atomically disable widget writes before an authoritative app write/replay.
+    // An interrupted replay leaves the journal intact; absolute marks are idempotent.
+    static synchronized String beginSync(Context c) {
+        try {
+            JSONArray changes=pending(c);
+            if(!projection(c).edit().putBoolean("stale",true).commit())return "";
+            return new JSONObject().put("revision",Long.toString(projection(c).getLong("markRevision",0)))
+                .put("changes",changes).toString();
+        } catch(Exception e){return "";}
+    }
+    static synchronized boolean acknowledge(Context c,String revision) {
+        if(!projection(c).getBoolean("stale",true) ||
+            !Long.toString(projection(c).getLong("markRevision",0)).equals(revision))return false;
+        return projection(c).edit().putString("pendingMarks","[]").commit();
+    }
+    private static String dayKey(String date,int todayIndex,int index)throws Exception {
+        SimpleDateFormat fmt=new SimpleDateFormat("yyyy-MM-dd",Locale.US);
+        fmt.setTimeZone(TimeZone.getTimeZone("UTC"));fmt.setLenient(false);
+        Calendar day=Calendar.getInstance(TimeZone.getTimeZone("UTC"),Locale.US);
+        day.setTime(fmt.parse(date));day.add(Calendar.DATE,index-todayIndex);
+        return fmt.format(day.getTime());
+    }
+    // Non-exported receiver passes an immutable intent tied to this view's date
+    // and week. Selection, validity, offset and the actual live marks are checked
+    // again so old views cannot alter future/untracked days or another habit.
+    static synchronized boolean toggle(Context c,AppWidgetManager mgr,int widgetId,String id,int index,
+                                       String date,int weekStart,int offset) {
+        try {
+            AppWidgetProviderInfo info=mgr.getAppWidgetInfo(widgetId);
+            if(info==null||!new ComponentName(c,HabitWidget.class).equals(info.provider))return false;
+            Snapshot s=read(c);
+            if(!fresh(c,s)||!s.date.equals(date)||s.weekStart!=weekStart||s.offset!=offset||
+                index<0||index>s.todayIndex)return false;
+            Habit selectedHabit=null;
+            for(Habit h:s.pickAll(selected(c,widgetId)))if(h.id.equals(id)){selectedHabit=h;break;}
+            if(selectedHabit==null||selectedHabit.editable.charAt(index)!='1')return false;
+            boolean marked=selectedHabit.marks.charAt(index)!='1';
+            String key=dayKey(s.date,s.todayIndex,index);
+            JSONObject raw=new JSONObject(projection(c).getString("snapshot",""));
+            JSONArray habits=raw.getJSONArray("habits");
+            for(int j=0;j<habits.length();j++) {
+                JSONObject h=habits.getJSONObject(j);
+                if(!h.getString("id").equals(id))continue;
+                StringBuilder marks=new StringBuilder(selectedHabit.marks);
+                marks.setCharAt(index,marked?'1':'0');
+                h.put("marks",marks.toString()).put("count",selectedHabit.count+(marked?1:-1));break;
+            }
+            JSONArray changes=pending(c),next=new JSONArray();
+            for(int j=0;j<changes.length();j++) {
+                JSONObject mark=changes.getJSONObject(j);
+                if(!(mark.getString("id").equals(id)&&mark.getString("day").equals(key)))next.put(mark);
+            }
+            if(next.length()>=3500)return false;
+            next.put(new JSONObject().put("id",id).put("day",key).put("marked",marked).put("observed",date));
+            String projectionJson=raw.toString();new Snapshot(projectionJson);
+            return projection(c).edit().putString("snapshot",projectionJson)
+                .putString("pendingMarks",next.toString())
+                .putLong("markRevision",projection(c).getLong("markRevision",0)+1).commit();
+        } catch(Exception e){return false;}
+    }
     static List<String> selected(Context c,int widgetId){
         ArrayList<String> result=new ArrayList<>();
         String raw=config(c).getString("id_"+widgetId,"");
-        for(String id:raw.split(","))if(result.size()<3&&id.matches("[A-Za-z0-9_-]{1,80}")&&!result.contains(id))result.add(id);
+        for(String id:raw.split(","))if(result.size()<500&&id.matches("[A-Za-z0-9_-]{1,80}")&&!result.contains(id))result.add(id);
         return result;
     }
-    static void select(Context c,int widgetId,List<String> ids){
-        config(c).edit().putString("id_"+widgetId,android.text.TextUtils.join(",",ids)).apply();
+    static boolean coral(Context c,int widgetId){return config(c).getBoolean("coral_"+widgetId,false);}
+    static void select(Context c,int widgetId,List<String> ids,boolean coral){
+        config(c).edit().putString("id_"+widgetId,android.text.TextUtils.join(",",ids)).putBoolean("coral_"+widgetId,coral).apply();
     }
-    static void remove(Context c,int widgetId){config(c).edit().remove("id_"+widgetId).apply();}
+    static void remove(Context c,int widgetId){config(c).edit().remove("id_"+widgetId).remove("coral_"+widgetId).apply();}
 }

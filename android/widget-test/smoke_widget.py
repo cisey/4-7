@@ -30,16 +30,75 @@ try:
     host();assert_widget("TestHabit");assert_widget("1/4");assert_widget("WidgetSecond");assert_widget("WidgetThird")
     wait_counts({"TestHabit":2,"WidgetThird":2,"WidgetSecond":2})
     screenshot("05-three-rows-320")
+    # Physical-coordinate taps on the actual AppWidgetHost, not direct intent invocation.
+    # Both hosts display TestHabit in auto mode; a day mark must update both and
+    # never launch MainActivity. The next app open reconciles the persisted journal.
+    def host_foreground():
+        resumes=[line for line in shell("dumpsys","activity","activities").splitlines()
+                 if "mResumedActivity" in line or "topResumedActivity" in line]
+        assert any("dev.cisey.fourseven.widgettest" in line for line in resumes),resumes
+    def day_status(name,desc):
+        return [v for v in dump().iter("node") if v.attrib.get("content-desc","").startswith(name+",")
+            and ", bugün" in v.attrib.get("content-desc","") and v.attrib.get("content-desc","").endswith(desc)]
+    today_done=day_status("TestHabit","tamamlandı")
+    original=len(today_done)>0
+    initial="tamamlandı" if original else "işaretlenmedi"
+    expected="işaretlenmedi" if original else "tamamlandı"
+    tile=day_status("TestHabit",initial)[0];assert tile.attrib.get("clickable")=="true",tile.attrib
+    tap(tile)
+    for _ in range(12):
+        if len(day_status("TestHabit",expected))==2:break
+        time.sleep(.5)
+    assert len(day_status("TestHabit",expected))==2
+    host_foreground();text("0/4" if original else "2/4",False)
+    screenshot("05-widget-direct-two-hosts")
+    # Kill only the background process (not force-stop, which cancels pending intents).
+    # The persisted journal is replayed whenever the app opens, even after restart.
+    shell("am","kill","dev.cisey.fourseven.pilot")
+    app();text("0/4" if original else "2/4",False);host()
+    tap(day_status("TestHabit",expected)[0])
+    for _ in range(12):
+        if len(day_status("TestHabit",initial))==2:break
+        time.sleep(.5)
+    assert len(day_status("TestHabit",initial))==2
+    host_foreground();app();text("1/4",False);host()
+    print("PASS real tile taps update both widgets without activity launch and reconcile app state",flush=True)
     # Configure host 2 to one explicit selection, host 1 stays automatic 3.
-    button("Configure widget 2");text("Widget için alışkanlıklar")
-    button("WidgetSecond");button("Seçimi kaydet")
+    button("Configure widget 2");heading=text("Widget için alışkanlıklar")
+    b=list(map(int,re.findall(r"\d+",heading.attrib["bounds"])))
+    assert b[1]>=24,("configuration overlaps status bar",b)
+    screenshot("06-config-safe-insets")
+    button("Mercan tema");button("WidgetSecond");button("Seçimi kaydet")
     assert_widget("WidgetSecond");assert_widget("TestHabit")
     wait_counts({"TestHabit":1,"WidgetThird":1,"WidgetSecond":2})
-    screenshot("06-independent")
+    screenshot("06-independent-coral")
+    # Reopen widget 2 configuration: saved theme is checked, widget 1 remains default.
+    button("Configure widget 2");text("Widget için alışkanlıklar")
+    coral=find(lambda n:label(n)=="Mercan tema")
+    assert coral.attrib.get("checked")=="true",coral.attrib
+    button("Seçimi kaydet")
+    button("Configure widget 1");text("Widget için alışkanlıklar")
+    coral=find(lambda n:label(n)=="Mercan tema")
+    assert coral.attrib.get("checked")=="false",coral.attrib
+    button("Mercan tema");button("Tüm aktif alışkanlıklar")
+    wait_counts({"TestHabit":1,"WidgetThird":1,"WidgetSecond":2})
+    assert_widget("Pt");assert_widget("Pe");assert_widget("Ct")
+    screenshot("06-coral-three-rows-320")
+    print("PASS per-widget coral theme persistence and isolation",flush=True)
+    # Verify the decorative ImageView bitmaps inflated by the actual host, not a mocked view.
+    shell("am","force-stop","dev.cisey.fourseven.widgettest")
+    shell("am","start","-W","-n",HOST,"--ez","verifyProgress","true")
+    for _ in range(10):
+        log=adb("logcat","-d","-s","FourSevenProgress:I")
+        if "PASS actual widget progress bitmaps:" in log or "FAIL actual widget progress" in log:break
+        time.sleep(.5)
+    assert "PASS actual widget progress bitmaps:" in log and "FAIL actual widget progress" not in log,log
+    print("PASS actual AppWidgetHost inflated empty and partial goal progress bitmaps",flush=True)
+
     # Actual host in a wider device viewport; restore original override precisely.
     size=shell("wm","size")
     override=re.search(r"Override size: (\d+x\d+)",size)
-    host_width(390,780);assert_widget("WidgetThird");screenshot("07-three-rows-390")
+    host_width(390,780);assert_widget("WidgetThird");screenshot("07-coral-three-rows-390")
     shell("wm","size",override.group(1) if override else "reset");time.sleep(1);host()
     print("PASS actual 320/390 AppWidgetHost three rows and independent single selection",flush=True)
     # Tap selected widget row, no marking; row-specific focus.
@@ -64,6 +123,12 @@ try:
     assert row_count("TestHabit")==0
     screenshot("10-stale-widget")
     print("PASS timezone change invalidates all widget rows",flush=True)
+    button("Configure widget 2");text("Widget için alışkanlıklar")
+    assert text("Tüm aktif alışkanlıklar").attrib.get("enabled")=="false"
+    assert text("Seçimi kaydet").attrib.get("enabled")=="false"
+    assert text("Mercan tema").attrib.get("enabled")=="false"
+    text("Mevcut seçimin korunur.",False);screenshot("10-stale-config-preserves-choice");back()
+    print("PASS actual stale configuration cannot overwrite prior widget selection",flush=True)
     app();text("TestHabit",False);host();assert_widget("TestHabit");assert_widget("WidgetThird")
     assert_widget("Son görünüm:")
     screenshot("11-refreshed-widget")

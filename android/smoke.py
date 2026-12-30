@@ -1,5 +1,6 @@
 """ADB acceptance on a disposable, offline-capable emulator; never user data."""
 import json
+from datetime import date,timedelta
 import pathlib
 import re
 import subprocess
@@ -73,7 +74,10 @@ def run():
         launch();empty();screenshot("01-empty");print("PASS actual offline launch",flush=True)
         add("TestHabit");text("0/4",False);screenshot("02-habit")
         for mode,previous,next_label in [("Haftalık","Önceki hafta","Sonraki hafta"),("Aylık","Önceki ay","Sonraki ay"),("Yıllık","Önceki yıl","Sonraki yıl")]:
-            button(mode);button(previous);text("Bu dönemde kayıt yok")
+            button(mode);button(previous)
+            today=date.fromisoformat(shell("date","+%F").strip());first=today-timedelta(days=today.weekday())
+            if (mode=="Aylık" and first.month!=today.month) or (mode=="Yıllık" and first.year!=today.year):text("TestHabit",False)
+            else:text("Bu dönemde kayıt yok")
             button("Bugün");text("TestHabit",False);button(next_label);text("Bu dönemde kayıt yok")
             button(previous);text("TestHabit",False)
         button("Haftalık");text("0/4",False)
@@ -117,7 +121,7 @@ def run():
         assert data["version"]==2 and data["habits"][0]["name"]=="TestHabit" and len(data["habits"][0]["days"])==1,data
         assert data["habits"][0]["pauses"]==[]
         stamp=label(visible_text("Son yedek:"))
-        visible_text("0.6.0-pilot")
+        visible_text("0.7.4-pilot")
         assert "Henüz alınmadı" not in stamp,stamp
         screenshot("00-backup-timestamp")
         print("PASS real SAF export and successful backup timestamp",flush=True)

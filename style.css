@@ -140,7 +140,8 @@ dialog h2{margin-bottom:8px}
 :root[data-platform="android"] .matrix-date strong{font-size:14px;font-weight:700}
 :root[data-platform="android"] .matrix-date.current-day{color:var(--accent)}
 :root[data-platform="android"] .matrix-card{padding:0;border:0;border-radius:9px;box-shadow:inset 0 0 0 1px var(--border)}
-:root[data-platform="android"] .matrix-card .habit-heading{align-items:center;padding:0 7px;gap:4px}
+:root[data-platform="android"] .matrix-card .habit-heading{align-items:center;padding:0 7px;gap:4px;position:relative}
+:root[data-platform="android"] .matrix-card .habit-progress{position:absolute;inset-inline:10px;bottom:0;height:3px;margin:0}
 :root[data-platform="android"] .matrix-card .habit-edit{min-width:44px;min-height:44px;flex:1;display:flex;align-items:center;gap:4px;justify-content:flex-start;border:0;background:transparent;padding:0 3px;text-align:left;font-size:14px}
 :root[data-platform="android"] .matrix-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root[data-platform="android"] .matrix-edit-mark{color:var(--muted);font-size:19px;flex:none}

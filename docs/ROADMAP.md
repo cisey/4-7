@@ -24,7 +24,7 @@ Uygulama, [cisey Tasarım Sistemi v1.0](https://github.com/cisey/cisey/blob/main
 | PWA | Küçük, ücretsiz yayın, telefon/PC erişimi, çevrimdışı çalışabilir | Android sistem ana ekran widget'ı sunmaz; anlık yerel erişim tarayıcıyla sınırlı |
 | Native Android | Ana ekran widget'ı ve yerel bildirim daha iyi bütünleşir | APK, imza, Android sürümleri ve gerçek cihaz testi gerekir |
 
-Native Android ayrı pilot olarak seçildi; Android 7+ Java/WebView kabuğu aracı yerel verilerle çalışır. Widget 0.2’den itibaren salt okunur; 0.5’te en fazla üç alışkanlık, 0.6’da kompakt ve uyarlanır hücre düzeni. Doğrudan widget veri yazımı ertelendi. İzin vermeden bildirim planlama, ağ erişimi, kullanıcı hesabı veya ücretli servis yok.
+Native Android ayrı pilot olarak seçildi; Android 7+ Java/WebView kabuğu aracı yerel verilerle çalışır. Widget 0.2’den itibaren salt okunur; 0.5’te en fazla üç alışkanlık, 0.6’da kompakt ve uyarlanır hücre düzeni. 0.7.4 ile bugünün/takipli geçmiş günün doğrudan widget işaretlemesi eklendi; asıl JSON kayıtlarıyla yerel, idempotent eşitleme kullanılır. İzin vermeden bildirim planlama, ağ erişimi, kullanıcı hesabı veya ücretli servis yok.
 
 ## 3. Verilerin yerelde korunması
 
@@ -57,8 +57,8 @@ Native Android ayrı pilot olarak seçildi; Android 7+ Java/WebView kabuğu arac
 
 ## Pilot kararları
 
-- Yayımdaki PWA ilk haftanın önceki günlerini işaretlemeye izin verir; Android adayında oluşturulmadan önceki günler değiştirilemez. Gelecek tarihler tümünde kapalıdır. Hatırlatıcı veya otomatik tamamlanma yoktur.
-- Hedef değişikliği gelecek hafta başlar; hafta başlangıcı değişikliğinde geçmiş haftalık hesapların etkisi açıkça belirtilip onay alınır.
+- Yayımdaki PWA ilk haftanın önceki günlerini işaretlemeye izin verir; Android 0.6'da oluşturulmadan önceki günler kapalıydı; 0.7 adayı ilk hedef haftasının başlangıcından bugüne kadar düzeltmeye izin verir. Gelecek tarihler tümünde kapalıdır. Hatırlatıcı veya otomatik tamamlanma yoktur.
+- 0.7.1 adayında hedef değişikliği varsayılan bu hafta, isteğe bağlı gelecek hafta başlar; hafta başlangıcı değişikliğinde geçmiş haftalık hesapların etkisi açıkça belirtilip onay alınır.
 - Başarılı hafta toplamı var; günlük/haftalık seri baskısı ve en iyi seri göstergesi ilk pilotta yok. Geçmişe önceki/sonraki hafta gezinmesiyle ulaşılır.
 - Arşivleme geri alınabilir, silme eklenmez. JSON yükleme sürüm ve kayıt doğrulamasından sonra, açıkça mevcut verinin yerini alacak biçimde onay ister. Bozuk yerel veri üzerine yazılmaz. Tarayıcı depolaması engellenirse işlem başarısız olarak bildirilir.
 - Tarayıcılar arası veya cihazlar arası otomatik eşitleme yok; açık sekmelerde sürüm kontrolü, desteklenen tarayıcılarda Web Locks ile yazmalar sıralanır.
@@ -79,3 +79,5 @@ Native Android ayrı pilot olarak seçildi; Android 7+ Java/WebView kabuğu arac
 - 0.6 [PR #9](https://github.com/cisey/4-7/pull/9): kompakt haftalık matris, ayrıntıya alınan açıklamalar, ayrık yuvarlak widget hücreleri, kısa adlar ve ana ekran boyutuna uyarlanır düzen. [Model/tarayıcı CI](https://github.com/cisey/4-7/actions/runs/52394146813) ve [API35 Android CI](https://github.com/cisey/4-7/actions/runs/52394146740) başarılı. Fiziksel telefonda üç alışkanlık, haftalık/aylık görünüm, iki tema, widget ve tarih okları olumlu. [APK yayınlandı](https://github.com/cisey/4-7/releases/tag/v0.6.0-pilot).
 
 [Ayrıntılı değişiklik günlüğü](CHANGELOG.md)
+
+- 0.7 adayı: sabit 3 widget satırı yerine yüksekliğe uyarlanan görünüm ve [gerçek kullanım kabul listesi](USAGE_SCENARIOS.md). 0.7.4 doğrudan widget işaretleme fiziksel telefonda olumlu doğrulandı; sabit APK ön sürüm olarak yayımlandı. Diğer özellikler için otomatik test kapsamı ayrıca belirtilir.

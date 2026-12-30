@@ -15,7 +15,7 @@ GitHub Actions üzerinde resmi SDK platform 35/build-tools 35.0.0, Java 17 ve SD
 Cihazda: uçak modunda aç, alışkanlık ekle ve gün işaretle, uygulamayı kapat/aç, başlık/haftayı kontrol et, geri tuşunu dene, yedek kaydet ve geri yükle, iptal et, aydınlık/koyu tema, ekran döndürme. Gerçek cihaz kabulü olmadan ana dala birleştirme veya mağaza yayını yok. 
 
 ## Widget pilot (0.2)
-Ana ekrana 4/7 widget'ı eklenebilir; seçili alışkanlığın haftalık hedefi ve yedi günü görünür. Widget'a dokunmak seçili alışkanlığa gider; **doğrudan işaretleme yapmaz**. Birden çok widget ayrı alışkanlık seçebilir; seçilen alışkanlık arşivlenirse otomatik başka birine dönmez. Android 12+ başlatıcılarda yeniden yapılandırma desteklenir; eski/uyumsuz başlatıcılarda widget'ı kaldırıp yeniden eklemek gerekebilir.
+Ana ekrana 4/7 widget'ı eklenebilir; seçili alışkanlığın haftalık hedefi ve yedi günü görünür. 0.7.4'te gün kutusuna dokunmak bugünü veya takipli geçmiş günü doğrudan işaretler/geri alır; gelecek/takip öncesi günler işlemsizdir. Ad/satır boşluğuna dokunmak seçili alışkanlığa gider. Birden çok widget ayrı alışkanlık seçebilir; seçilen alışkanlık arşivlenirse otomatik başka birine dönmez. Android 12+ başlatıcılarda yeniden yapılandırma desteklenir; eski/uyumsuz başlatıcılarda widget'ı kaldırıp yeniden eklemek gerekebilir.
 
 Tek gerçek kayıt deposu uygulamanın yerel WebView verisidir. Widget yalnız doğrulanmış, notları ve geçmiş kayıtları içermeyen küçük bir görüntü özeti alır. Uygulama yazmadan önce özeti geçersiz kılar, sonra yeni görüntüyü üretir. Tarih/saat/saat dilimi/yerel ayar değişiminde ve Android'in periyodik güncellemesinde tarih kontrolü yapılır; eski görüntüde ilerleme gösterilmez ve uygulamayı açma çağrısı görünür. Android, arka plan widget güncellemelerini geciktirebilir; bu nedenle görünümde tarih açıkça yazılır. Widget'ın güncel bilgisi için uygulamayı açmak yeterlidir. Ek alarm, ağ veya depolama izni yok.
 
@@ -32,3 +32,26 @@ Android hafta, ay ve yıl okları ilk kayıt veya bugün ile sınırlı değildi
 
 ## Kompakt haftalık matris (0.6)
 Android haftalık ekranında gün/tarih başlıkları bir kez gösterilir. Alışkanlık adı ve gerçekleşen/hedef sayısı üst satırda, yedi en az 44×48 CSS piksel dokunma alanı alt satırda; işaretler doğrudan gün hücresinden değiştirilir. Ad veya ok ile düzenleme açılır; not, seçili/önceki/gelecek hedef, kalan gün, başarılı hafta, duraklatma ve arşiv ayrıntıda korunur. Uzun adlar tam erişilebilir etikete sahiptir. Widget kısa adlar için daha dar isim sütunu, yuvarlak ayrık hücreler, açık gelecek günler ve Android 12+ ana ekran alanına göre satır yüksekliği kullanır. Yetersiz yükseklikte görünmeyen seçimi +N ile bildirir; normal 3 satırlı alan korunur. Widget salt okunurdur, satır ilgili alışkanlığı açar.
+
+## 0.7 Mercan widget teması (aday)
+
+Widget yapılandırmasında isteğe bağlı **Mercan tema** seçeneği: antrasit zemin, yuvarlak gün kutuları, hedefe ulaşınca kırık beyaz; ilerleme için mercan. Tema her widget için ayrı saklanır, mevcut açık/koyu görünüm ve alışkanlık verileri değişmez. Widget yine yalnız görüntüler; gün işaretleme uygulamada yapılır. 0.7 adayının telefon kabulü ve yayını beklenir.
+
+## 0.7 gerçek kullanım düzeltmeleri (aday)
+
+İlk hedef haftasının başlangıcından bugüne kadar unutulan günler sonradan işaretlenebilir veya geri alınabilir. Bu, ilk kayıt tarihi aynı hafta içinde daha geç olsa da geçerlidir; ilk hedef haftası öncesi, gelecek tarihler ve arşivdeki kayıtlar düzenlenmez. Ay/yıl görünümü kaydedilen günleri gösterir. JSON şeması ve mevcut kayıtlar değişmez.
+
+Widget otomatik olarak tüm aktif alışkanlıkları izler; elle seçim üç ile sınırlı değildir. Gerçek ayrılan yüksekliğe göre okunabilir satırlar (en az 30dp, en fazla 44dp; aşırı büyük başlatıcılarda güvenli 24 satır tavanı) oluşturulur. Sığmayan satırlar +N ile bildirilir; durum alanı uygulamayı açar. Küçültme seçimi silmez. Android 12 öncesinde XML 30dp satırları kullanılır; farklı başlatıcılar ve erişilebilir yazı ölçekleri telefon kabulünde denenmelidir.
+
+[Kullanım senaryoları ve telefon kabul listesi](../docs/USAGE_SCENARIOS.md). Aday henüz yayınlanmadı.
+
+**0.7 ek kullanıcı kabulü:** widget ayar ekranı sistem çubukları/çentikten güvenli boşluk alır; uygulamanın açık/koyu paleti ve yerel onay kutuları korunur. Güncel olmayan widget yapılandırması eski seçime yazamaz. Yedek yükleme mevcut/gelen alışkanlık sayısı ve son işaret tarihini karşılaştırır; oluşturulma tarihi varsayılmaz. SAF dönüşünde yazma işlemi kesilmişse yeni yedek gerektiği bildirilir; başarılı yedek tarihi değiştirilmez. Yıllık görünümde dokunmatik açılan, salt-okunur hafta ayrıntıları bulunur.
+
+**0.7.1 pilot:** Alışkanlığı düzenlerken **Bu haftadan itibaren** (varsayılan) veya **Gelecek haftadan itibaren** seçilebilir. İlk seçenekte mevcut haftanın hedefi hemen güncellenir (widget dahil); geçmiş haftaların tarihleri, hedefleri, işaretleri ve açıkça planlanmış sonraki hedefler değişmez. İkinci seçenek bugünkü hedefi korur. JSON şeması değişmedi. Android versionCode 8; önceki geçici CI anahtarı kayıtlı olmadığından yeni pilot farklı imza taşır, mevcut veri için doğrulanmış JSON yedeği gerekir. Fiziksel telefon kabulü beklenir.
+
+
+**0.7.4 pilot ([APK ve doğrulama](https://github.com/cisey/4-7/releases/tag/v0.7.4-pilot)):** günü widget'ta doğrudan işaretle/geri al; bugünün ve takip kapsamındaki geçmiş günün kutusu uygulamayı açmadan sayaçları ve tüm widget'ları günceller. Gelecek/takip öncesi kutuları işlem yapmaz. İsim/satır boşluğu uygulamayı açar. Bekleyen işaretler atomik yerel günlükte saklanır, uygulama açılışında/yedekten önce asıl kayıtlara idempotent olarak eşitlenir. Geçmiş, yedek biçimi ve 0.7.3 kutu ölçüsü korunur. VersionCode 11; fiziksel telefonda doğrudan widget işaretleme olumlu. Diğer işlevler için API35/Chromium/model test kapsamı geçerlidir. Yayındaki APK sabit test edilmiş 96451039 kaynağından; ana dalın yeni derlemesi bunun yerine geçmez.
+
+**0.7.3 pilot adayı:** gün kutuları launcher genişliği ve mevcut satır yüksekliğine göre 20–28 dp aralığında; eski API'de 24 dp. Satırın dokunma alanı, 7 gün, isim, hedef ve ilerleme korunur. VersionCode 10; fiziksel telefonda 3/4 alışkanlık görünümü olumlu, doğrudan işaretleme 0.7.4'te eklendi.
+
+**0.7.2 pilot:** onaylanan ince hedef çubuğu haftalık kartta sayacın altında ve widget'ta adın altında görünür. Duraklatılmış hafta çubuğu göstermez; hedef aşılırsa doluluk %100, sayı değişmeden devam eder. Yedi günlük hücreler, satır yüksekliği, seçimler ve temalar korunur. Widget salt okunurdur. VersionCode 9; yeni geçici CI imzası nedeniyle önce doğrulanmış JSON yedeği al. Fiziksel telefon geri bildirimi widget görünümüyle sınırlı kaldı.
