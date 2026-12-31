@@ -2,7 +2,7 @@
 import sys,time,re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from smoke import adb,shell,dump,text,find,label,tap,button,add,has,screenshot,visible_button,back
+from smoke import adb,shell,dump,text,find,label,tap,button,add,has,screenshot,visible_button,visible_text,back
 
 HOST="dev.cisey.fourseven.widgettest/.WidgetHostActivity"
 APP="dev.cisey.fourseven.pilot/.MainActivity"
@@ -68,19 +68,19 @@ try:
     b=list(map(int,re.findall(r"\d+",heading.attrib["bounds"])))
     assert b[1]>=24,("configuration overlaps status bar",b)
     screenshot("06-config-safe-insets")
-    button("Mercan tema");button("WidgetSecond");button("Seçimi kaydet")
+    button("Seçtiklerim");button("TestHabit");button("WidgetThird");visible_button("Mercan");button("Seçimi kaydet")
     assert_widget("WidgetSecond");assert_widget("TestHabit")
     wait_counts({"TestHabit":1,"WidgetThird":1,"WidgetSecond":2})
     screenshot("06-independent-coral")
     # Reopen widget 2 configuration: saved theme is checked, widget 1 remains default.
     button("Configure widget 2");text("Widget için alışkanlıklar")
-    coral=find(lambda n:label(n)=="Mercan tema")
+    visible_text("Mercan");coral=find(lambda n:label(n)=="Mercan")
     assert coral.attrib.get("checked")=="true",coral.attrib
     button("Seçimi kaydet")
     button("Configure widget 1");text("Widget için alışkanlıklar")
-    coral=find(lambda n:label(n)=="Mercan tema")
+    visible_text("Mercan");coral=find(lambda n:label(n)=="Mercan")
     assert coral.attrib.get("checked")=="false",coral.attrib
-    button("Mercan tema");button("Tüm aktif alışkanlıklar")
+    button("Mercan");button("Seçimi kaydet")
     wait_counts({"TestHabit":1,"WidgetThird":1,"WidgetSecond":2})
     assert_widget("Pt");assert_widget("Pe");assert_widget("Ct")
     screenshot("06-coral-three-rows-320")

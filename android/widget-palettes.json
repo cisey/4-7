@@ -1,0 +1,10 @@
+{
+  "auto_light":["Uygulamaya göre","#F5F5F1","#24302C","#52635B","#17613F","#FFFFFF","#D4DDD7","#E7EEE8","#0B7C51","#FFFFFF","#17613F"],
+  "auto_dark":["Uygulamaya göre","#141B19","#EDF5F0","#B8C9BF","#A8E6BC","#14241D","#43534C","#26332E","#E5F7EB","#17392B","#D3F7DF"],
+  "light":["Açık","#F5F5F5","#22242A","#4B5059","#3B4355","#FFFFFF","#D4D7DF","#E6E8EE","#1F2937","#FFFFFF","#1F2937"],
+  "dark":["Koyu","#171B24","#F4F6FA","#B9C2CF","#A6B1C4","#171B24","#464E5E","#2A303E","#F5F7FD","#1E293B","#F5F7FD"],
+  "coral":["Mercan","#242321","#F7F4EF","#B9B8B3","#E38568","#242321","#4B4945","#33312E","#F7F4EF","#242321","#F7F4EF"],
+  "ocean":["Okyanus","#15283B","#E8F3FC","#B5CADB","#71B7E6","#142B3C","#426079","#20384C","#D7E8FF","#14376A","#D7E8FF"],
+  "lavender":["Lavanta","#281D3A","#F7F0FF","#D5C6EA","#C2A3F1","#241537","#5B4775","#3E2C56","#F5DFFF","#44176A","#F5DFFF"],
+  "amber":["Kehribar","#332717","#FFF4DD","#E2CBA9","#F7C65D","#382400","#665131","#4B3925","#FFF0B8","#583900","#FFF0B8"]
+}

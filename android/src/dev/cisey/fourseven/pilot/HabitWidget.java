@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -24,8 +23,6 @@ public final class HabitWidget extends AppWidgetProvider {
     private static final int[] HEAD_IDS={R.id.widget_header0,R.id.widget_header1,R.id.widget_header2,R.id.widget_header3,R.id.widget_header4,R.id.widget_header5,R.id.widget_header6};
     private static final String[] LABELS={"Paz","Pzt","Sal","Çar","Per","Cum","Cmt"};
     private static final String[] CORAL_LABELS={"Pz","Pt","Sa","Ça","Pe","Cu","Ct"};
-    private static final int[][] CELLS={{R.drawable.widget_cell_light_open,R.drawable.widget_cell_light_done,R.drawable.widget_cell_light_future,R.drawable.widget_cell_light_today},
-      {R.drawable.widget_cell_dark_open,R.drawable.widget_cell_dark_done,R.drawable.widget_cell_dark_future,R.drawable.widget_cell_dark_today}};
     private static final String ACTION_MARK="dev.cisey.fourseven.pilot.WIDGET_MARK";
     private static final String ACTION_NOOP="dev.cisey.fourseven.pilot.WIDGET_NOOP";
     static void refreshAll(Context c){
@@ -50,9 +47,9 @@ public final class HabitWidget extends AppWidgetProvider {
     static void update(Context c,AppWidgetManager mgr,int widgetId){
         WidgetStore.Snapshot s=WidgetStore.read(c);
         List<String> selected=WidgetStore.selected(c,widgetId);
-        boolean fresh=WidgetStore.fresh(c,s),dark=s!=null&&s.dark,coral=WidgetStore.coral(c,widgetId);
-        int text=Color.parseColor(coral?"#F7F4EF":dark?"#EDF5F0":"#24302C"), muted=Color.parseColor(coral?"#B9B8B3":dark?"#B8C9BF":"#52635B");
-        int accent=Color.parseColor(coral?"#F19B7E":dark?"#A8E6BC":"#17613F"), onAccent=Color.parseColor(coral?"#242321":dark?"#14241D":"#FFFFFF");
+        boolean fresh=WidgetStore.fresh(c,s),dark=s!=null&&s.dark;
+        WidgetPalette palette=WidgetPalette.of(WidgetStore.theme(c,widgetId),dark);
+        int text=palette.text,muted=palette.muted,accent=palette.accent,onAccent=palette.onAccent;
         List<WidgetStore.Habit> habits=fresh?s.pickAll(selected):new ArrayList<>();
         // Host options are in dp. Use compact name weights for genuinely short labels,
         // and spend available height on separated day cells without clipping.
@@ -75,12 +72,12 @@ public final class HabitWidget extends AppWidgetProvider {
                 /(shortNames?9.7:11.1));
         int tileDp=Math.max(20,Math.min(28,Math.min(rowDp-4,slotWidth)));
         RemoteViews v=new RemoteViews(c.getPackageName(),shortNames?R.layout.habit_widget_short:R.layout.habit_widget);
-        v.setInt(R.id.widget_root,"setBackgroundResource",coral?R.drawable.widget_bg_coral:dark?R.drawable.widget_bg_dark:R.drawable.widget_bg_light);
+        v.setInt(R.id.widget_root,"setBackgroundResource",palette.bgId(c,WidgetStore.opacity(c,widgetId)));
         v.setTextColor(R.id.widget_title,text);v.setTextColor(R.id.widget_status,muted);v.setTextColor(R.id.widget_empty,muted);
         String stamp=fresh?s.date.substring(8,10)+"."+s.date.substring(5,7):"Güncel bilgi için aç";
         v.setTextViewText(R.id.widget_status,stamp+(hidden>0?" · +"+hidden:""));
         v.setContentDescription(R.id.widget_status,(fresh?"Son görünüm: ":"")+stamp+(hidden>0?", "+hidden+" alışkanlık daha; 4/7’yi aç":""));
-        v.setViewVisibility(R.id.widget_headers,habits.isEmpty()||coral?View.GONE:View.VISIBLE);
+        v.setViewVisibility(R.id.widget_headers,View.GONE);
         v.setViewVisibility(R.id.widget_empty,habits.isEmpty()?View.VISIBLE:View.GONE);
         v.setTextViewText(R.id.widget_empty,fresh?"Alışkanlık seç veya ekle":"Güncel bilgi için aç");
         v.removeAllViews(R.id.widget_rows);
@@ -93,24 +90,27 @@ public final class HabitWidget extends AppWidgetProvider {
                 RemoteViews row=new RemoteViews(c.getPackageName(),shortNames?R.layout.habit_widget_row_short:R.layout.habit_widget_row);
                 if(Build.VERSION.SDK_INT>=31)row.setViewLayoutHeight(R.id.widget_row,rowDp,TypedValue.COMPLEX_UNIT_DIP);
                 row.setTextViewText(R.id.widget_name,h.name);row.setTextColor(R.id.widget_name,text);
-                int rowAccent=coral&&h.count>=h.target?text:accent;
+                boolean hit=!h.paused&&h.count>=h.target;
+                int rowAccent=hit?palette.goalText:accent;
                 // The name and numeric target remain intact. A tiny decorative bitmap
                 // keeps RemoteViews compatibility across API 24+ without new dependencies.
                 row.setViewVisibility(R.id.widget_progress,h.paused?View.GONE:View.VISIBLE);
                 if(!h.paused) {
-                    int track=Color.parseColor(coral?"#4B4945":dark?"#43534C":"#D4DDD7");
-                    row.setImageViewBitmap(R.id.widget_progress,progressBitmap(h.count,h.target,track,rowAccent));
+                    int track=palette.track;
+                    row.setImageViewBitmap(R.id.widget_progress,progressBitmap(h.count,h.target,track,hit?palette.goal:accent));
                 }
-                row.setTextViewText(R.id.widget_count,(h.paused?"Ⅱ ":"")+h.count+"/"+h.target);row.setTextColor(R.id.widget_count,rowAccent);
-                row.setContentDescription(R.id.widget_count,h.count+"/"+h.target+(h.paused?", duraklatıldı":""));
+                boolean goalMarker=hit&&width>=280;
+                row.setTextViewText(R.id.widget_count,(h.paused?"Ⅱ ":"")+h.count+"/"+h.target+(goalMarker?" ✓":""));row.setTextColor(R.id.widget_count,rowAccent);
+                if(goalMarker)row.setTextViewTextSize(R.id.widget_count,TypedValue.COMPLEX_UNIT_SP,10);
+                row.setContentDescription(R.id.widget_count,h.count+"/"+h.target+(h.paused?", duraklatıldı":hit?", hedef tamamlandı":""));
                 for(int i=0;i<7;i++){
                     char mark=h.marks.charAt(i);
                     int state=mark=='1'?1:mark=='-'?2:i==s.todayIndex?3:0;
-                    row.setTextViewText(DAY_IDS[i],coral&&mark!='1'?CORAL_LABELS[(s.weekStart+i)%7]:mark=='1'?"✓":mark=='-'?"·":i==s.todayIndex?"●":"·");
-                    if(coral)row.setTextViewTextSize(DAY_IDS[i],TypedValue.COMPLEX_UNIT_SP,mark=='1'?13:10);
-                    row.setTextColor(DAY_IDS[i],state==1?onAccent:state==3?accent:state==2?Color.parseColor(coral?"#A8A6A1":dark?"#879D90":"#84958C"):muted);
+                    row.setTextViewText(DAY_IDS[i],mark=='1'?"✓":CORAL_LABELS[(s.weekStart+i)%7]);
+                    row.setTextViewTextSize(DAY_IDS[i],TypedValue.COMPLEX_UNIT_SP,mark=='1'?13:10);
+                    row.setTextColor(DAY_IDS[i],state==1?(hit?palette.onGoal:onAccent):state==3?accent:muted);
                     if(Build.VERSION.SDK_INT>=31)row.setViewLayoutHeight(DAY_IDS[i],tileDp,TypedValue.COMPLEX_UNIT_DIP);
-                    row.setInt(DAY_IDS[i],"setBackgroundResource",coral?coralCell(state,h.count>=h.target):CELLS[dark?1:0][state]);
+                    row.setInt(DAY_IDS[i],"setBackgroundResource",palette.cellId(c,state,hit));
                     row.setContentDescription(DAY_IDS[i],h.name+", "+LABELS[(s.weekStart+i)%7]+(i==s.todayIndex?", bugün":"")+(mark=='1'?", tamamlandı":mark=='-'?", henüz gelmedi":h.editable.charAt(i)!='1'?", takip öncesi":", işaretlenmedi"));
                     // A child PendingIntent consumes even a future/untracked tap;
                     // the row and title remain separate app-opening shortcuts.
@@ -137,14 +137,6 @@ public final class HabitWidget extends AppWidgetProvider {
             paint.setColor(accent);canvas.drawRoundRect(0,0,fill,height,Math.min(2,fill/2),2,paint);
         }
         return bitmap;
-    }
-    private static int coralCell(int state,boolean goal){
-        switch(state){
-            case 1:return goal?R.drawable.widget_cell_coral_goal:R.drawable.widget_cell_coral_done;
-            case 2:return R.drawable.widget_cell_coral_future;
-            case 3:return R.drawable.widget_cell_coral_today;
-            default:return R.drawable.widget_cell_coral_open;
-        }
     }
     @Override public void onUpdate(Context c,AppWidgetManager mgr,int[] ids){for(int id:ids)update(c,mgr,id);}
     @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager mgr,int id,android.os.Bundle opts){update(c,mgr,id);}
