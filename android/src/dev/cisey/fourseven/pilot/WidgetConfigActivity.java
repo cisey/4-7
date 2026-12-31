@@ -164,14 +164,11 @@ public final class WidgetConfigActivity extends Activity {
     }
     private void finishSelection(){
         AppWidgetManager manager=AppWidgetManager.getInstance(this);
-        AppWidgetProviderInfo info=manager.getAppWidgetInfo(widgetId);
-        WidgetStore.Snapshot current=WidgetStore.read(this);
         List<String> selection=draftAuto?new ArrayList<>():chosen();
-        // Revalidate the live widget and complete explicit selection before commit.
-        if(info==null||!new ComponentName(this,HabitWidget.class).equals(info.provider)||!WidgetStore.fresh(this,current)
-            ||(!draftAuto&&(selection.isEmpty()||current.pickAll(selection).size()!=selection.size()))){
+        // Validate against the authoritative snapshot while the store monitor
+        // is held, not against the Activity's earlier view.
+        if((!draftAuto&&selection.isEmpty())||!WidgetStore.select(this,widgetId,selection,draftTheme,opacityValue())){
             android.widget.Toast.makeText(this,"Önce 4/7’yi aç. Mevcut seçimin korunuyor.",android.widget.Toast.LENGTH_LONG).show();return;}
-        if(!WidgetStore.select(this,widgetId,selection,draftTheme,opacityValue()))return;
         HabitWidget.update(this,manager,widgetId);setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,widgetId));finish();
     }
 }

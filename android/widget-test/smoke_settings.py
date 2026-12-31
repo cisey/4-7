@@ -28,7 +28,7 @@ def set_opacity(value):
     shell('input','tap',str(a+2 if value==30 else c-2),str((b+d)//2))
     text('%'+str(value))
 def set_theme(key):
-    visible_button(P[key][0]);confirm(P[key][0])
+    top();visible_button(P[key][0]);confirm(P[key][0])
 def inspect(slot,key,opacity,goal=False):
     names=P[key];_,bg,fg,muted,accent,on,track,cell,hit,gt,goaltext=names
     bg='#%02X'%((255*opacity+50)//100)+bg[1:]
@@ -84,6 +84,9 @@ try:
     inspect(1,'auto_light',30,True);inspect(2,'coral',100,True)
     configure(1);confirm('Seçtiklerim');confirm('TemaHedef');confirm('TemaDiger',False);button('Vazgeç')
     screenshot('widget-settings-migration')
+    result=shell('am','instrument','-w','dev.cisey.fourseven.widgettest/.WidgetStoreRegression')
+    assert 'PASS store stale guard' in result,result
+    print('PASS store stale guard: bridge sync between draft read and save cannot replace configuration',flush=True)
     print('PASS actual explicit none disabled, one enables save, independent settings and selection',flush=True)
 finally:
     try:screenshot('widget-settings-last')
