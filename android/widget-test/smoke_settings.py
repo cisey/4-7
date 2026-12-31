@@ -1,6 +1,6 @@
 """Actual legacy APK upgrade + new settings UI and AppWidgetHost palette regression."""
 from pathlib import Path
-import sys, json, time, re
+import sys, json, time, re, shlex
 from datetime import date,timedelta
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from smoke import adb,shell,button,find,label,tap,text,has,visible_button,visible_text,screenshot,dump,scroll_down
@@ -36,7 +36,8 @@ def inspect(slot,key,opacity,goal=False):
     args=['am','start','-W','-n',HOST,'--ei','hostHeightDp','180','--ei','verifyPaletteSlot',str(slot-1),
           '--es','expectedBg',bg,'--es','expectedText',fg,'--es','expectedAccent',accent,
           '--es','expectedGoal',hit,'--es','expectedCell',cell,'--ez','expectGoal',str(goal).lower()]
-    shell(*args)
+    # adb shell re-parses its command; quote hex colors so # is not a comment.
+    shell(shlex.join(args))
     for _ in range(15):
         log=adb('logcat','-d','-s','FourSevenPalette:I')
         if 'PASS actual palette' in log or 'FAIL actual palette' in log:break
