@@ -180,9 +180,23 @@ final class WidgetStore {
         for(String id:raw.split(","))if(result.size()<500&&id.matches("[A-Za-z0-9_-]{1,80}")&&!result.contains(id))result.add(id);
         return result;
     }
-    static boolean coral(Context c,int widgetId){return config(c).getBoolean("coral_"+widgetId,false);}
-    static void select(Context c,int widgetId,List<String> ids,boolean coral){
-        config(c).edit().putString("id_"+widgetId,android.text.TextUtils.join(",",ids)).putBoolean("coral_"+widgetId,coral).apply();
+    /** Old coral=true widgets migrate on read; absent/false flags follow the app theme.
+     * Config keys are scoped to each widget and committed together, never to projection.
+     */
+    static String theme(Context c,int widgetId){
+        SharedPreferences prefs=config(c);
+        String raw=prefs.getString("theme_"+widgetId,null);
+        return WidgetPalette.valid(raw)?raw:prefs.getBoolean("coral_"+widgetId,false)?"coral":"auto";
     }
-    static void remove(Context c,int widgetId){config(c).edit().remove("id_"+widgetId).remove("coral_"+widgetId).apply();}
+    static int opacity(Context c,int widgetId){return WidgetPalette.opacity(config(c).getInt("opacity_"+widgetId,100));}
+    static synchronized boolean select(Context c,int widgetId,List<String> ids,String theme,int opacity){
+        if(!WidgetPalette.valid(theme)||WidgetPalette.opacity(opacity)!=opacity)return false;
+        return config(c).edit().putString("id_"+widgetId,android.text.TextUtils.join(",",ids))
+            .putString("theme_"+widgetId,theme).putInt("opacity_"+widgetId,opacity)
+            .remove("coral_"+widgetId).commit();
+    }
+    static void remove(Context c,int widgetId){
+        config(c).edit().remove("id_"+widgetId).remove("coral_"+widgetId)
+            .remove("theme_"+widgetId).remove("opacity_"+widgetId).apply();
+    }
 }

@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -23,7 +23,17 @@ jobs:
       - name: Prepare official Android SDK tools
         run: bash android/setup_sdk.sh
       - name: Build and verify test APK
-        run: bash android/build.sh
+        run: |
+          python3 android/test_widget_palettes.py
+          bash android/build.sh
+      - name: Build exact legacy widget APK for migration test
+        run: |
+          git fetch --depth=1 origin 0c521155d479f73616912677dccde4adee49babb
+          legacy="$RUNNER_TEMP/four-seven-legacy"
+          mkdir -p "$legacy"
+          git archive FETCH_HEAD | tar -x -C "$legacy"
+          bash "$legacy/android/build.sh"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks android/build/pilot.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias foursevenpilot --out android/build/legacy-migration.apk "$legacy/android/build/aligned.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: 4-7-android-pilot
@@ -59,9 +69,12 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          bash android/widget-test/build.sh
+          adb install android/build/widget-test/host.apk
+          adb shell appwidget grantbind --package dev.cisey.fourseven.widgettest --user 0
+          python3 android/widget-test/smoke_settings.py android/build/legacy-migration.apk android/build/4-7-android-pilot.apk
           adb install android/build/4-7-android-pilot.apk
           python3 android/smoke.py
-          bash android/widget-test/build.sh
           adb install android/build/widget-test/host.apk
           adb shell appwidget grantbind --package dev.cisey.fourseven.widgettest --user 0
           python3 android/widget-test/smoke_widget.py

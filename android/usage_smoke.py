@@ -112,7 +112,10 @@ try:
     print("PASS actual widget immediately reflects edited current target 0/6",flush=True)
     # Explicitly select all five (old CheckBox implementation stopped at three).
     button("Configure widget 1");text("Widget i\u00e7in al\u0131\u015fkanl\u0131klar")
-    for name in names:visible_button(name)
+    button("Seçtiklerim")
+    for name in names:
+        visible_text(name)
+        assert find(lambda n:label(n)==name and n.attrib.get("class")=="android.widget.CheckBox").attrib.get("checked")=="true"
     screenshot("usage-config-five-selected")
     visible_button("Se\u00e7imi kaydet")
     for name in names:host_habit(name)
@@ -128,9 +131,7 @@ try:
     app();top()
     if has("Açık temaya geç"):button("Açık temaya geç")
     host(256);button("Configure widget 1");text("Widget için alışkanlıklar")
-    checkbox=find(lambda v:label(v)=="Mercan tema")
-    if checkbox.attrib.get("checked")=="true":button("Mercan tema")
-    button("Tüm aktif alışkanlıklar")
+    button("Tüm aktif");visible_button("Uygulamaya göre");button("Seçimi kaydet")
     old_size=shell("wm","size")
     override=re.search(r"Override size: (\d+x\d+)",old_size)
     def tile_case(width,height,rows,theme_name):
@@ -170,7 +171,7 @@ try:
                 app();top();assert "işaretlenmedi" in label(habit_cell(names[0],today))
                 print(f"PASS actual {width}px {'dark' if dark else 'light'} direct widget toggle/undo",flush=True)
             host(256);button("Configure widget 1");text("Widget için alışkanlıklar")
-            button("Mercan tema");button("Tüm aktif alışkanlıklar")
+            button("Tüm aktif");visible_button("Mercan");button("Seçimi kaydet")
             for height,rows in ((156,3),(206,4),(256,5)):
                 tile_case(width,height,rows,"coral")
             # Direct check/uncheck on the actual foreground widget host. The main
@@ -217,7 +218,7 @@ try:
             assert "işaretlenmedi" in label(habit_cell(names[1],today))
             print(f"PASS actual {width}px today/past/other-row direct mark, future no-op, foreground host and persisted app marks",flush=True)
             host(256);button("Configure widget 1");text("Widget için alışkanlıklar")
-            button("Mercan tema");button("Tüm aktif alışkanlıklar")
+            button("Tüm aktif");visible_button("Uygulamaya göre");button("Seçimi kaydet")
     finally:
         shell("wm","size",override.group(1) if override else "reset");time.sleep(1)
 finally:

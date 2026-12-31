@@ -60,6 +60,12 @@ public final class WidgetHostActivity extends Activity {
                 startActivityForResult(cfg,widgetId);
             });root.addView(config,new LinearLayout.LayoutParams(-1,-2));
         }
+        if(getIntent().hasExtra("verifyPaletteSlot"))
+            root.postDelayed(()->{
+                try {verifyPalette(root,getIntent().getIntExtra("verifyPaletteSlot",0),getIntent());
+                    Log.i("FourSevenPalette","PASS actual palette and background-only opacity");}
+                catch(Throwable e){Log.e("FourSevenPalette","FAIL actual palette",e);}
+            },1500);
         if(getIntent().getBooleanExtra("verifyProgress",false))
             root.postDelayed(()-> {
                 try {
@@ -76,6 +82,47 @@ public final class WidgetHostActivity extends Activity {
                     Log.i("FourSevenTiles","PASS actual compact day tiles: "+rows+" rows");
                 } catch(Throwable e){Log.e("FourSevenTiles","FAIL actual compact day tiles",e);}
             },1500);
+    }
+    private static int filled(View v){
+        if(!(v.getBackground() instanceof android.graphics.drawable.GradientDrawable))
+            throw new AssertionError("rounded background missing "+resourceName(v));
+        return ((android.graphics.drawable.GradientDrawable)v.getBackground()).getColor().getDefaultColor();
+    }
+    private static int parse(String s){return android.graphics.Color.parseColor(s);}
+    private void verifyPalette(LinearLayout root,int slot,Intent intent){
+        View widget=named(root.getChildAt(slot*2),"widget_root");
+        if(widget==null)throw new AssertionError("missing widget root");
+        int bg=parse(intent.getStringExtra("expectedBg"));
+        int text=parse(intent.getStringExtra("expectedText"));
+        int accent=parse(intent.getStringExtra("expectedAccent"));
+        int goal=parse(intent.getStringExtra("expectedGoal"));
+        int cell=parse(intent.getStringExtra("expectedCell"));
+        if(filled(widget)!=bg||widget.getAlpha()!=1f)throw new AssertionError("background opacity/color mismatch");
+        if(((TextView)named(widget,"widget_title")).getCurrentTextColor()!=text)throw new AssertionError("title color mismatch");
+        View rows=named(widget,"widget_rows");
+        if(!(rows instanceof ViewGroup))throw new AssertionError("rows missing");
+        int goals=0,done=0;
+        for(int i=0;i<((ViewGroup)rows).getChildCount();i++){
+            View row=((ViewGroup)rows).getChildAt(i);
+            TextView count=(TextView)named(row,"widget_count");
+            String countText=count.getText().toString().replace(" ✓","");
+            boolean hit=false;
+            if(!countText.startsWith("Ⅱ")){
+                String[] split=countText.split("/");hit=Integer.parseInt(split[0])>=Integer.parseInt(split[1]);
+            }
+            if(hit){
+                goals++;if(!count.getContentDescription().toString().contains("hedef tamamlandı"))throw new AssertionError("goal marker description missing");
+            }
+            for(int j=0;j<7;j++){
+                TextView day=(TextView)named(row,"widget_day"+j);
+                int color=filled(day);
+                boolean marked=day.getContentDescription().toString().endsWith("tamamlandı");
+                if(marked)done++;
+                if(color!=(marked?(hit?goal:accent):cell)||day.getAlpha()!=1f||(day.getCurrentTextColor()>>>24)!=255)
+                    throw new AssertionError("cell not opaque / not expected palette");
+            }
+        }
+        if(intent.getBooleanExtra("expectGoal",false)&&(goals==0||done==0))throw new AssertionError("goal fixture missing");
     }
     private static int verifyTiles(View view,float density) {
         if(resourceName(view).equals("widget_row")) {
@@ -121,7 +168,7 @@ public final class WidgetHostActivity extends Activity {
             }
             if(bar.getVisibility()!=View.VISIBLE||!(bar.getDrawable() instanceof BitmapDrawable))
                 throw new AssertionError("no rendered progress");
-            String[] parts=value.split("/");
+            String[] parts=value.replace(" ✓","").split("/");
             int n=Integer.parseInt(parts[0]),target=Integer.parseInt(parts[1]);
             Bitmap bmp=((BitmapDrawable)bar.getDrawable()).getBitmap();
             int w=bmp.getWidth(),h=bmp.getHeight();
