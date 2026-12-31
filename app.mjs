@@ -1,5 +1,5 @@
 import {STORAGE_KEY,MAX_BACKUP,dateKey,weekOf,weekDates,addDays,fresh,decode,encode,addHabit,editHabit,toggleDay,
-        archiveHabit,setWeekPaused,pausedAt,changeWeekStart,weekProgress,successfulWeeks,targetAt,targetPlan,widgetProjection,applyWidgetMarks,periodOf,stepPeriod,earliestHistoryPeriod,monthHistory,annualHistory} from './model.mjs';
+        archiveHabit,setWeekPaused,pausedAt,changeWeekStart,weekProgress,successfulWeeks,targetAt,targetPlan,widgetProjection,widgetRolloverPlan,applyWidgetMarks,periodOf,stepPeriod,earliestHistoryPeriod,monthHistory,annualHistory} from './model.mjs';
 
 const $ = id => document.getElementById(id);
 const format = (key, options) => new Intl.DateTimeFormat('tr-TR',{...options,timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
@@ -246,8 +246,10 @@ function refreshNativeMarks() {
 function publishWidget(force=false) {
   if (!native || typeof native.publishWidgetSnapshot!=='function')return;
   try {
-    const snapshot=JSON.stringify(widgetProjection(state,today,new Date().getTimezoneOffset(),
-      document.documentElement.dataset.theme==='dark',!invalid));
+    const projection=widgetProjection(state,today,new Date().getTimezoneOffset(),
+      document.documentElement.dataset.theme==='dark',!invalid);
+    if(!invalid)projection.rollover=widgetRolloverPlan(state,today);
+    const snapshot=JSON.stringify(projection);
     if (force || snapshot!==lastWidgetSnapshot) {
       if(native.publishWidgetSnapshot(snapshot))lastWidgetSnapshot=snapshot;
     }

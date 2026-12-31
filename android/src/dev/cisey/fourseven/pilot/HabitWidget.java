@@ -160,7 +160,9 @@ public final class HabitWidget extends AppWidgetProvider {
         }
         super.onReceive(c,intent);
         if(Intent.ACTION_DATE_CHANGED.equals(a)||Intent.ACTION_TIME_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a)||Intent.ACTION_LOCALE_CHANGED.equals(a)){
-            WidgetStore.invalidate(c);refreshAll(c);
+            // Time changes refresh the projection, not the transactional lock.
+            // A real app write still invalidates its view via WidgetStore.
+            refreshAll(c);
         }
     }
 }

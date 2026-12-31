@@ -238,6 +238,19 @@ export function widgetProjection(state,today,offset,dark,valid=true) {
     }):[]};
 }
 
+// Minimal forward projection basis for native widgets. No notes, archived habits,
+// or historical marks before the previous week are copied. Pending widget marks
+// remain in the native journal and are overlaid separately by absolute date.
+export function widgetRolloverPlan(state,today) {
+  const origin=addDays(weekOf(today,state.weekStart),-7);
+  return {origin,habits:state.habits.filter(h=>!h.archived).map(h=>({
+    id:h.id,name:h.name,created:h.created,firstMark:h.days[0]??'',
+    targets:h.targets.map(t=>({from:t.from,target:t.target})),
+    days:h.days.filter(d=>d>=origin),
+    pauses:(h.pauses??[]).filter(d=>d>=origin)
+  }))};
+}
+
 // Read-only calendar projections use the same dated target records as the
 // weekly view. A day without a mark is neutral, not a failed daily target.
 function historyDate(day) {

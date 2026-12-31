@@ -405,3 +405,32 @@ test('absolute widget journal replay is idempotent and preserves unrelated histo
   assert.throws(()=>m.applyWidgetMarks(m.archiveHabit(base,id,true),changes));
   assert.deepEqual(h(base).days,[]);
 });
+
+test('widget rollover basis omits notes, archives and old dates while preserving target boundaries',()=>{
+  let s=m.fresh();
+  s=m.addHabit(s,{name:'Aktif',note:'private note',target:4},'2026-12-10','active');
+  s=m.addHabit(s,{name:'Arşiv',note:'private note',target:3},'2026-12-10','archived');
+  s=m.archiveHabit(s,'archived',true);
+  const h=s.habits[0];
+  h.days=['2026-12-10','2026-12-22','2026-12-29'];
+  h.pauses=['2026-12-10','2027-01-07'];
+  h.targets.push({from:'2027-01-04',target:6});
+  const before=m.encode(s),roll=m.widgetRolloverPlan(s,'2026-12-31');
+  assert.equal(roll.origin,'2026-12-21');
+  assert.equal(roll.habits.length,1);
+  assert.equal(roll.habits[0].firstMark,'2026-12-10');
+  assert.deepEqual(roll.habits[0].days,['2026-12-22','2026-12-29']);
+  assert.deepEqual(roll.habits[0].pauses,['2027-01-07']);
+  assert.equal(roll.habits[0].targets.at(-1).target,6);
+  assert.ok(!JSON.stringify(roll).includes('private note'));
+  assert.equal(m.encode(s),before);
+  // Reference projections used to test native date/week rollover semantics.
+  const replay=m.applyWidgetMarks(s,[{id:'active',day:'2026-12-31',marked:true,observed:'2026-12-31'}]);
+  const same=m.widgetProjection(replay,'2027-01-01',-180,false);
+  assert.equal(same.habits[0].count,2);
+  assert.equal(same.habits[0].target,4);
+  const next=m.widgetProjection(replay,'2027-01-04',-180,false);
+  assert.equal(next.habits[0].count,0);
+  assert.equal(next.habits[0].target,6);
+  assert.equal(next.habits[0].paused,true);
+});
