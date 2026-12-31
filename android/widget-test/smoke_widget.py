@@ -116,24 +116,51 @@ try:
     assert row_count("WidgetSecond")==0
     screenshot("09-archived-two-rows")
     print("PASS archived explicit selection unavailable; automatic two rows remain",flush=True)
+    # Keep one widget mark pending while moving exactly one calendar day forward,
+    # with the main app stopped in the background. The two time zones differ by
+    # 24 hours; no wall-clock modification or real phone is involved.
     old=shell("getprop","persist.sys.timezone").strip()
-    zone="Pacific/Kiritimati" if old!="Pacific/Kiritimati" else "Pacific/Honolulu"
-    shell("cmd","alarm","set-timezone",zone)
-    assert_widget("Güncel bilgi için aç")
-    assert row_count("TestHabit")==0
-    screenshot("10-stale-widget")
-    print("PASS timezone change invalidates all widget rows",flush=True)
-    button("Configure widget 2");text("Widget için alışkanlıklar")
-    assert text("Tüm aktif alışkanlıklar").attrib.get("enabled")=="false"
-    assert text("Seçimi kaydet").attrib.get("enabled")=="false"
-    assert text("Mercan tema").attrib.get("enabled")=="false"
-    text("Mevcut seçimin korunur.",False);screenshot("10-stale-config-preserves-choice");back()
-    print("PASS actual stale configuration cannot overwrite prior widget selection",flush=True)
-    app();text("TestHabit",False);host();assert_widget("TestHabit");assert_widget("WidgetThird")
-    assert_widget("Son görünüm:")
-    screenshot("11-refreshed-widget")
-    if old:shell("cmd","alarm","set-timezone",old)
-    print("PASS actual widget refresh after reopening authoritative app",flush=True)
+    try:
+        shell("cmd","alarm","set-timezone","Pacific/Honolulu")
+        app();text("TestHabit",False);host()
+        before=shell("date","+%F").strip()
+        assert_widget("Son görünüm: "+before[8:10]+"."+before[5:7])
+        current=day_status("TestHabit","tamamlandı")
+        if current:
+            tap(current[0])
+            find(lambda n: n.attrib.get("content-desc","").startswith("TestHabit,") and ", bugün" in n.attrib.get("content-desc","") and n.attrib.get("content-desc","").endswith("işaretlenmedi"))
+        tap(day_status("TestHabit","işaretlenmedi")[0])
+        for _ in range(12):
+            if len(day_status("TestHabit","tamamlandı"))==1:break
+            time.sleep(.5)
+        assert len(day_status("TestHabit","tamamlandı"))==1
+        host_foreground()
+        shell("am","kill","dev.cisey.fourseven.pilot")
+        shell("cmd","alarm","set-timezone","Pacific/Kiritimati")
+        after=shell("date","+%F").strip()
+        from datetime import date
+        assert (date.fromisoformat(after)-date.fromisoformat(before)).days==1
+        assert_widget("Son görünüm: "+after[8:10]+"."+after[5:7])
+        assert row_count("TestHabit")==1 and row_count("WidgetThird")==1
+        assert len(day_status("TestHabit","işaretlenmedi"))==1
+        if date.fromisoformat(before).weekday()!=6:
+            yesterday=[v for v in dump().iter("node") if v.attrib.get("content-desc","").startswith("TestHabit,")
+                      and ", bugün" not in v.attrib.get("content-desc","") and v.attrib.get("content-desc","").endswith("tamamlandı")]
+            assert yesterday,"A pending mark from yesterday disappeared"
+        host_foreground()
+        screenshot("10-widget-date-rollover-without-app")
+        tap(day_status("TestHabit","işaretlenmedi")[0])
+        for _ in range(12):
+            if len(day_status("TestHabit","tamamlandı"))==1:break
+            time.sleep(.5)
+        assert len(day_status("TestHabit","tamamlandı"))==1
+        host_foreground()
+        app();text("TestHabit",False);host()
+        assert len(day_status("TestHabit","tamamlandı"))==1
+        screenshot("11-widget-rollover-and-journal-reconciled")
+        print("PASS date/offset rollover without opening app; current-day tap and journal replay preserved",flush=True)
+    finally:
+        if old:shell("cmd","alarm","set-timezone",old)
 finally:
     try:screenshot("widget-last")
     except Exception:pass

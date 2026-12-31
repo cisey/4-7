@@ -66,8 +66,22 @@ final class WidgetStore {
     }
     private static SharedPreferences projection(Context c){return c.getSharedPreferences(PROJECTION,Context.MODE_PRIVATE);}
     private static SharedPreferences config(Context c){return c.getSharedPreferences(CONFIG,Context.MODE_PRIVATE);}
-    static Snapshot read(Context c){
-        try{return new Snapshot(projection(c).getString("snapshot",null));}catch(Exception e){return null;}
+    static synchronized Snapshot read(Context c){
+        try {
+            SharedPreferences prefs=projection(c);
+            Snapshot saved=new Snapshot(prefs.getString("snapshot",null));
+            if(!saved.valid||prefs.getBoolean("stale",true)||saved.isFresh())return saved;
+            Date now=new Date();
+            String today=new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(now);
+            int offset=-TimeZone.getDefault().getOffset(now.getTime())/60000;
+            // Recompute solely from the last authoritative plan plus the durable
+            // journal; never unlock an interrupted app transaction.
+            String raw=WidgetRollover.project(prefs.getString("rollover",null),saved,today,offset,pending(c));
+            Snapshot current=new Snapshot(raw);
+            return prefs.edit().putString("snapshot",raw).commit()?current:saved;
+        }catch(Exception e){
+            try{return new Snapshot(projection(c).getString("snapshot",null));}catch(Exception ignored){return null;}
+        }
     }
     static boolean fresh(Context c,Snapshot s){return s!=null && !projection(c).getBoolean("stale",true) && s.isFresh();}
     private static JSONArray pending(Context c)throws Exception {
@@ -77,8 +91,27 @@ final class WidgetStore {
     }
     // Publishing a stale JS view must never erase a mark made by a widget.
     static synchronized boolean publish(Context c,String raw) {
-        try{new Snapshot(raw);if(pending(c).length()!=0)return false;}catch(Exception e){return false;}
-        return projection(c).edit().putString("snapshot",raw).putBoolean("stale",false).commit();
+        try{
+            if(raw==null||raw.length()>MAX+WidgetRollover.MAX_PLAN||pending(c).length()!=0)return false;
+            JSONObject payload=new JSONObject(raw);
+            JSONObject plan=payload.optJSONObject("rollover");payload.remove("rollover");
+            String snapshotRaw=payload.toString();Snapshot snapshot=new Snapshot(snapshotRaw);
+            SharedPreferences.Editor editor=projection(c).edit().putString("snapshot",snapshotRaw).putBoolean("stale",false);
+            if(snapshot.valid&&plan!=null){
+                try {
+                    String planRaw=plan.toString();
+                    Snapshot check=new Snapshot(WidgetRollover.project(planRaw,snapshot,snapshot.date,snapshot.offset,new JSONArray()));
+                    if(!WidgetRollover.same(snapshot,check))throw new IllegalArgumentException("projection mismatch");
+                    editor.putString("rollover",planRaw);
+                } catch(Exception e) {
+                    // Still publish valid current-day rows; never retain an old
+                    // plan after any authoritative write.
+                    editor.remove("rollover");
+                    android.util.Log.w("FourSevenWidget","Forward projection unavailable");
+                }
+            }else editor.remove("rollover");
+            return editor.commit();
+        }catch(Exception e){return false;}
     }
     static synchronized void invalidate(Context c){projection(c).edit().putBoolean("stale",true).commit();}
     // Atomically disable widget writes before an authoritative app write/replay.
