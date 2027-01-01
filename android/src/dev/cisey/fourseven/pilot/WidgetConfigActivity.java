@@ -169,6 +169,6 @@ public final class WidgetConfigActivity extends Activity {
         // is held, not against the Activity's earlier view.
         if((!draftAuto&&selection.isEmpty())||!WidgetStore.select(this,widgetId,selection,draftTheme,opacityValue())){
             android.widget.Toast.makeText(this,"Önce 4/7’yi aç. Mevcut seçimin korunuyor.",android.widget.Toast.LENGTH_LONG).show();return;}
-        HabitWidget.update(this,manager,widgetId);setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,widgetId));finish();
+        HabitWidget.update(this,manager,widgetId);WidgetRefresh.arm(this);setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,widgetId));finish();
     }
 }

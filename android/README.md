@@ -59,3 +59,22 @@ Widget otomatik olarak tüm aktif alışkanlıkları izler; elle seçim üç ile
 **0.7.5 pilot adayı (henüz yayımlanmadı):** Widget, son geçerli yerel takvim planından gün/hafta değişimini ve tarihli hedefleri uygulamayı açmadan yeniden hesaplar. Bekleyen işaret günlüğü mutlak tarihleriyle korunur. Yeni izin veya arka plan servisi yok; mevcut Android widget güncelleme olayları kullanılıyor. Güncellemeden sonra bir kez uygulamayı açmak gerekir. Gerçek cihaz kabulü ve Android CI bekleniyor.
 
 **0.7.6 widget ayarları adayı (yayımlanmadı):** Her widget için Tüm aktif / Seçtiklerim, tek Kaydet ve Vazgeç; uygulamaya göre veya açık/koyu/mercan/okyanus/lavanta/kehribar temaları; arka plan opaklığı %30–100. Metinler ve hücre renkleri opak kalır. Eski mercan seçimi yeni mercan teması olarak okunur, diğer eski widget'lar uygulama temasını izler; opaklık varsayılan %100. CI'da önce aynı test anahtarıyla imzalanmış 0.7.5 üzerinde gerçek widget seçimi yapılıp aday APK'ya güncelleme kabul testi yürütülür; yeni tema ve opaklıklar ayrı widget hostlarında ölçülür. Tarih rollover, doğrudan işaretleme, günlük uzlaştırma ve yedek kontrolleri korunur. Gerçek cihaz kabulü beklenir.
+
+
+**0.7.7 pilot adayı — otomatik gün değişimi:** 0.7.6'da yerel tarih doğru
+yeniden hesaplanıyordu, fakat widget yalnız Android'in tarih/saat olaylarına
+ve 30 dakikalık olağan güncelleme dönemine güveniyordu. Ekran kapalı veya
+üretici güç kısıtlarında bu olaylar gecikebilir. Aday, bağlı tüm widget'lar
+için tek bir sessiz, yaklaşık yerel gece yarısı AlarmManager planı kurar.
+Bu plan idle modunda çalışabilecek türdedir; Android veya Xiaomi yine
+erteleyebilir, dakika hassasiyetinde garanti verilmez. Plan tamamlandığında,
+saat/saat dilimi değiştiğinde, uygulama güncellendiğinde ve widget normal
+güncelleme aldığında yeniden kurulur; son widget kaldırılınca iptal edilir.
+Telefon yeniden başlatılırsa olağan widget güncellemesi yeniden kurar;
+zorla durdurma ve üreticinin arka plan kısıtları otomatik teslimi engelleyebilir.
+Yeni izin, kesin alarm izni, ses, servis, ağ, veri/tema/işaret/geri alma veya
+yedek şeması değişikliği yoktur. İlk açılıştan sonra plan kurulur.
+API35 CI'da gerçek widget hostu, ekran kapalı takvim değişimi, zaman dilimi,
+hafta değişimi ve alarm kayıtları sınanır. Fiziksel Xiaomi kabulü ayrıca
+gerekir. Yeni adayın APK imzası önceki pilotla karşılaştırılmalı; imza farklıysa
+veri silmeden önce doğrulanmış yedek zorunludur.
