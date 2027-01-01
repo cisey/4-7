@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -70,7 +71,7 @@ public final class HabitWidget extends AppWidgetProvider {
         // full existing row retains its tap target and the same height.
         int width=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,0);
         int slotWidth=(int)Math.floor((Math.max(200,width>0?width:320)-16-7*4)
-                /(shortNames?9.7:11.1));
+                /(shortNames?10.1:11.5));
         int tileDp=Math.max(20,Math.min(28,Math.min(rowDp-4,slotWidth)));
         RemoteViews v=new RemoteViews(c.getPackageName(),shortNames?R.layout.habit_widget_short:R.layout.habit_widget);
         v.setInt(R.id.widget_root,"setBackgroundResource",palette.bgId(c,WidgetStore.opacity(c,widgetId)));
@@ -87,6 +88,7 @@ public final class HabitWidget extends AppWidgetProvider {
                 String day=LABELS[(s.weekStart+i)%7];
                 v.setTextViewText(HEAD_IDS[i],day);v.setTextColor(HEAD_IDS[i],i==s.todayIndex?accent:muted);
             }
+            Bitmap hollowFlame=null,solidFlame=null;
             for(WidgetStore.Habit h:habits){
                 RemoteViews row=new RemoteViews(c.getPackageName(),shortNames?R.layout.habit_widget_row_short:R.layout.habit_widget_row);
                 if(Build.VERSION.SDK_INT>=31)row.setViewLayoutHeight(R.id.widget_row,rowDp,TypedValue.COMPLEX_UNIT_DIP);
@@ -100,10 +102,19 @@ public final class HabitWidget extends AppWidgetProvider {
                     int track=palette.track;
                     row.setImageViewBitmap(R.id.widget_progress,progressBitmap(h.count,h.target,track,hit?palette.goal:accent));
                 }
-                boolean goalMarker=hit&&width>=280;
-                row.setTextViewText(R.id.widget_count,(h.paused?"Ⅱ ":"")+h.count+"/"+h.target+(goalMarker?" ✓":""));row.setTextColor(R.id.widget_count,rowAccent);
-                if(goalMarker)row.setTextViewTextSize(R.id.widget_count,TypedValue.COMPLEX_UNIT_SP,10);
-                row.setContentDescription(R.id.widget_count,h.count+"/"+h.target+(h.paused?", duraklatıldı":hit?", hedef tamamlandı":""));
+                // Numeric goal remains authoritative; the flame is only its visual state.
+                // Reserve the full count at very narrow host widths, especially on paused rows.
+                boolean showFlame=width<=0||width>=280;
+                if(h.paused&&width>0&&width<320)showFlame=false;
+                row.setTextViewText(R.id.widget_count,(h.paused?"Ⅱ ":"")+h.count+"/"+h.target);
+                row.setTextColor(R.id.widget_count,rowAccent);
+                row.setContentDescription(R.id.widget_count,h.count+"/"+h.target+(h.paused?", duraklatıldı":hit?", hedef tamamlandı":", hedef tamamlanmadı"));
+                row.setViewVisibility(R.id.widget_goal_flame,showFlame?View.VISIBLE:View.GONE);
+                if(showFlame) {
+                    if(hit&&solidFlame==null)solidFlame=flameBitmap(palette,true);
+                    if(!hit&&hollowFlame==null)hollowFlame=flameBitmap(palette,false);
+                    row.setImageViewBitmap(R.id.widget_goal_flame,hit?solidFlame:hollowFlame);
+                }
                 for(int i=0;i<7;i++){
                     char mark=h.marks.charAt(i);
                     int state=mark=='1'?1:mark=='-'?2:i==s.todayIndex?3:0;
@@ -124,6 +135,37 @@ public final class HabitWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.widget_status,open(c,widgetId,null));
         v.setOnClickPendingIntent(R.id.widget_root,open(c,widgetId,habits.size()==1&&hidden==0?habits.get(0).id:null));
         mgr.updateAppWidget(widgetId,v);
+    }
+    /** Hollow/solid goal icon, never a streak counter. The two-tone edge keeps
+     * a recognizable silhouette even when a translucent widget sits on wallpaper. */
+    static Bitmap flameBitmap(WidgetPalette palette,boolean hit){
+        Bitmap bitmap=Bitmap.createBitmap(32,40,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bitmap);
+        Path shape=new Path();
+        shape.moveTo(18,4);
+        shape.cubicTo(20,11,10,15,14,21);
+        shape.cubicTo(16,23,20,19,21,16);
+        shape.cubicTo(24,12,23,10,24,12);
+        shape.cubicTo(28,16,30,22,29,28);
+        shape.cubicTo(28,34,23,37,16,37);
+        shape.cubicTo(8,37,3,32,3,26);
+        shape.cubicTo(3,21,7,17,10,14);
+        shape.cubicTo(8,20,12,24,14,19);
+        shape.cubicTo(17,13,19,8,18,4);
+        shape.close();
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        boolean light=palette.key.equals("auto_light")||palette.key.equals("light");
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(5);
+        paint.setColor(light?0xFFFFFFFF:0xFF171B19);
+        canvas.drawPath(shape,paint);
+        paint.setStrokeWidth(2.8f);
+        paint.setStyle(hit?Paint.Style.FILL_AND_STROKE:Paint.Style.STROKE);
+        paint.setColor(hit?(light?0xFFB94A31:0xFFF28C6C):palette.text);
+        canvas.drawPath(shape,paint);
+        return bitmap;
     }
     static Bitmap progressBitmap(int count,int target,int track,int accent){
         // A 96 x 4 transparent bitmap is scaled to the existing name-column area.

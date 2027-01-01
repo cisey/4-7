@@ -68,6 +68,18 @@ try:
     configure(1);confirm('Tüm aktif');confirm('Uygulamaya göre');visible_text('%100');button('Vazgeç')
     inspect(2,'coral',100,True);inspect(1,'auto_light',100,True)
     print('PASS actual legacy signed APK upgrade: coral and explicit selection preserved, old default follows app, both opacity 100',flush=True)
+    # A real host tap crosses the weekly goal in both directions. The palette
+    # verifier inspects each inflated flame bitmap (empty/filled and accessible).
+    inspect(1,'auto_light',100,True)
+    def goal_tile(status):
+        return find(lambda n:n.attrib.get('content-desc','').startswith('TemaHedef,') and ', bugün' in n.attrib.get('content-desc','') and n.attrib.get('content-desc','').endswith(status))
+    tap(goal_tile('tamamlandı'));goal_tile('işaretlenmedi');text('0/1',False)
+    screenshot('goal-flame-hollow')
+    inspect(1,'auto_light',100,False)
+    tap(goal_tile('işaretlenmedi'));goal_tile('tamamlandı');text('1/1',False)
+    screenshot('goal-flame-filled')
+    inspect(1,'auto_light',100,True)
+    print('PASS actual widget weekly target flame changes hollow/filled on undo and mark; count retained',flush=True)
     # In automatic mode, save must be enabled even for theme-only changes.
     configure(1);confirm('Tüm aktif');top();screenshot('showcase-widget-config-top')
     set_theme('ocean');set_opacity(30);screenshot('showcase-widget-config-theme-opacity');save()
