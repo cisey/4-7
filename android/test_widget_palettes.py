@@ -15,6 +15,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert len(list(res.glob('*.xml')))==8*(15+5)
     for name,p in PALETTES.items():
         _,bg,fg,muted,accent,on,track,cell,goal,gt,gtext=p
+        coral='#B94A31' if name in ('auto_light','light') else '#F28C6C'
+        assert contrast(coral,bg)>=4.5,(name,'goal flame',contrast(coral,bg))
         for a,b in ((fg,bg),(muted,bg),(accent,bg),(muted,cell),(on,accent),(gt,goal),(gtext,bg),(accent,cell)):
             assert contrast(a,b)>=4.5,(name,a,b,contrast(a,b))
         for opacity in range(30,101,5):
@@ -25,4 +27,4 @@ with tempfile.TemporaryDirectory() as tmp:
             root=ET.parse(res/f'widget_palette_{name}_{state}.xml').getroot()
             assert root.find('solid').get(N+'color')==expected and len(expected)==7
             assert root.find('corners').get(N+'radius')=='9dp'
-print('PASS 8 effective palettes, 64 default contrast checks >=4.5, 120 rounded background alpha levels and 40 opaque tile resources')
+print('PASS 8 effective palettes, 64 default contrast checks >=4.5, 8 goal-flame contrast checks, 120 rounded background alpha levels and 40 opaque tile resources')
