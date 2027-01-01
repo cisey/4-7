@@ -28,6 +28,7 @@ public final class HabitWidget extends AppWidgetProvider {
     static void refreshAll(Context c){
         AppWidgetManager mgr=AppWidgetManager.getInstance(c);
         for(int id:mgr.getAppWidgetIds(new ComponentName(c,HabitWidget.class)))update(c,mgr,id);
+        WidgetRefresh.arm(c);
     }
     private static PendingIntent open(Context c,int widgetId,String habit){
         Intent launch=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -138,12 +139,21 @@ public final class HabitWidget extends AppWidgetProvider {
         }
         return bitmap;
     }
-    @Override public void onUpdate(Context c,AppWidgetManager mgr,int[] ids){for(int id:ids)update(c,mgr,id);}
-    @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager mgr,int id,android.os.Bundle opts){update(c,mgr,id);}
+    @Override public void onUpdate(Context c,AppWidgetManager mgr,int[] ids){
+        for(int id:ids)update(c,mgr,id);WidgetRefresh.arm(c);
+        android.util.Log.i("FourSevenWidget","Widget periodic refresh at="+System.currentTimeMillis());
+    }
+    @Override public void onEnabled(Context c){WidgetRefresh.arm(c);}
+    @Override public void onDisabled(Context c){WidgetRefresh.cancel(c);}
+    @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager mgr,int id,android.os.Bundle opts){update(c,mgr,id);WidgetRefresh.arm(c);}
     @Override public void onDeleted(Context c,int[] ids){for(int id:ids)WidgetStore.remove(c,id);}
     @Override public void onReceive(Context c,Intent intent){
         String a=intent.getAction();
-        if(ACTION_NOOP.equals(a))return;
+        if(ACTION_NOOP.equals(a)){refreshAll(c);return;}
+        if(WidgetRefresh.ACTION.equals(a)){
+            android.util.Log.i("FourSevenWidget","Inexact widget day refresh delivered at="+System.currentTimeMillis());
+            refreshAll(c);return;
+        }
         if(ACTION_MARK.equals(a)){
             WidgetStore.toggle(c,AppWidgetManager.getInstance(c),intent.getIntExtra("widgetId",-1),
                 intent.getStringExtra("habitId"),intent.getIntExtra("dayIndex",-1),
@@ -151,7 +161,8 @@ public final class HabitWidget extends AppWidgetProvider {
             refreshAll(c);return;
         }
         super.onReceive(c,intent);
-        if(Intent.ACTION_DATE_CHANGED.equals(a)||Intent.ACTION_TIME_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a)||Intent.ACTION_LOCALE_CHANGED.equals(a)){
+        if(Intent.ACTION_DATE_CHANGED.equals(a)||Intent.ACTION_TIME_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a)||Intent.ACTION_LOCALE_CHANGED.equals(a)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)){
+            android.util.Log.i("FourSevenWidget","Widget calendar event refresh at="+System.currentTimeMillis());
             // Time changes refresh the projection, not the transactional lock.
             // A real app write still invalidates its view via WidgetStore.
             refreshAll(c);

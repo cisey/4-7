@@ -25,6 +25,9 @@ jobs:
       - name: Build and verify test APK
         run: |
           python3 android/test_widget_palettes.py
+          mkdir -p /tmp/widget-day-boundary-test
+          javac -d /tmp/widget-day-boundary-test android/src/dev/cisey/fourseven/pilot/WidgetDayBoundary.java android/WidgetDayBoundaryTest.java
+          java -cp /tmp/widget-day-boundary-test dev.cisey.fourseven.pilot.WidgetDayBoundaryTest
           bash android/build.sh
       - name: Build exact legacy widget APK for migration test
         run: |
@@ -81,6 +84,7 @@ jobs:
           python3 android/compact_smoke.py
           python3 android/history_smoke.py
           python3 android/usage_smoke.py
+          python3 android/widget-test/smoke_midnight.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
