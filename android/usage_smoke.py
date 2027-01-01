@@ -11,6 +11,36 @@ def habit_cell(name,day):
     # Full Android accessibility label identifies the exact habit and calendar day.
     return find(lambda n:label(n).startswith(name+" ") and WEEKDAYS[day.weekday()] in label(n) and str(day.day)+" " in label(n),timeout=12)
 
+def resume_grid(name,day):
+    """Resume the app without swiping over edit/day controls.
+    Fail explicitly if resume opens a modal; do not silently dismiss it.
+    Only scroll the non-interactive outer margin if the requested row is offscreen.
+    """
+    app()
+    find(lambda n:n.attrib.get("package","")=="dev.cisey.fourseven.pilot" and n.attrib.get("class","")=="android.webkit.WebView")
+    def no_modal(stage):
+        nodes=[label(n) for n in dump().iter("node")]
+        if "Alışkanlığı düzenle" in nodes or "Alışkanlık ekle" in nodes:
+            screenshot("unexpected-resume-editor-"+stage)
+            raise AssertionError("Unexpected editor "+stage)
+    no_modal("before-scroll")
+    def cell(n):
+        return label(n).startswith(name+" ") and WEEKDAYS[day.weekday()] in label(n) and str(day.day)+" " in label(n)
+    for attempt in range(4):
+        try:
+            find(cell,timeout=3)
+        except AssertionError:
+            if attempt==3:raise
+            # page padding is at least 4 CSS px; the 2px margin is outside
+            # habit/edit/day controls. Use a vertical gesture only.
+            width,height=map(int,re.findall(r"(\d+)x(\d+)",shell("wm","size"))[-1])
+            shell("input","swipe","2",str(int(height*.25)),"2",str(int(height*.85)),"400")
+            no_modal("after-margin-scroll-"+str(attempt))
+        else:
+            no_modal("grid-visible")
+            print("PASS explicit app resume grid; margin swipes="+str(attempt),flush=True)
+            return
+
 def host_habit(name):
     return find(lambda n:n.attrib.get("text","")==name,timeout=12)
 
@@ -200,11 +230,11 @@ try:
             screenshot(f"widget-direct-{width}-past-other-future")
             # Reconcile on resume, verify both changed marks, then restart the
             # app and confirm the authoritative state still contains them.
-            app();top()
+            resume_grid(names[0],today)
             assert "tamamlandı" in label(habit_cell(names[0],today))
             assert "işaretlenmedi" in label(habit_cell(names[0],yesterday))
             assert "tamamlandı" in label(habit_cell(names[1],today))
-            shell("am","force-stop","dev.cisey.fourseven.pilot");app();top()
+            shell("am","force-stop","dev.cisey.fourseven.pilot");resume_grid(names[0],today)
             assert "tamamlandı" in label(habit_cell(names[0],today))
             assert "tamamlandı" in label(habit_cell(names[1],today))
             # Restore test fixture via real widget clicks for the next width.
@@ -212,7 +242,7 @@ try:
             change(names[0],today,"tamamlandı","işaretlenmedi","0/4")
             change(names[0],yesterday,"işaretlenmedi","tamamlandı","1/4")
             change(names[1],today,"tamamlandı","işaretlenmedi","0/6")
-            app();top()
+            resume_grid(names[0],yesterday)
             assert "tamamlandı" in label(habit_cell(names[0],yesterday))
             assert "işaretlenmedi" in label(habit_cell(names[0],today))
             assert "işaretlenmedi" in label(habit_cell(names[1],today))

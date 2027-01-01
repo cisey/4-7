@@ -57,11 +57,26 @@ try:
     file=Path('android/build/widget-theme-fixture.json');file.write_text(json.dumps(fixture));adb('push',str(file),'/sdcard/Download/'+file.name)
     app();top()
     if not has('Yedekten yükle'):visible_button('Ayarlar ve yedek')
-    visible_button('Yedekten yükle');tap(find(lambda n:n.attrib.get('text','')==file.name))
+    visible_button('Yedekten yükle')
+    # A newly pushed synthetic fixture may not appear in DocumentsUI Recent.
+    # Navigate to Downloads if needed, then tap that exact filename.
+    try:selected=find(lambda n:n.attrib.get('text','')==file.name,timeout=8)
+    except AssertionError:
+        tap(find(lambda n:"Show roots" in label(n) or "Open navigation drawer" in label(n),timeout=8))
+        button("Downloads");selected=find(lambda n:n.attrib.get('text','')==file.name)
+    tap(selected)
     tap(find(lambda n:label(n).strip().lower() in {'ok','tamam','confirm'}));top();text('TemaHedef',False)
     if has('Açık temaya geç'):button('Açık temaya geç')
     host(180);text('TemaHedef');text('TemaDiger')
-    configure(2);button('Mercan tema');button('TemaHedef');button('Seçimi kaydet')
+    configure(2);button('Mercan tema');confirm('Mercan tema')
+    button('TemaHedef');confirm('TemaHedef');confirm('TemaDiger',False)
+    button('Seçimi kaydet')
+    # Prove the legacy selection actually persisted before changing the APK.
+    # A missed click must fail here, not be mistaken for a migration regression.
+    configure(2);confirm('Mercan tema');confirm('TemaHedef');confirm('TemaDiger',False)
+    screenshot('widget-legacy-selection-before-upgrade')
+    shell('input','keyevent','4');text('Configure widget 2')
+    print('PASS actual legacy explicit selection and coral persisted before install -r',flush=True)
     # Real install -r, maintaining actual Android widget IDs and old shared prefs.
     adb('install','-r',CANDIDATE);app();top();text('TemaHedef',False);host(180)
     configure(2);confirm('Seçtiklerim');confirm('TemaHedef');confirm('TemaDiger',False);confirm('Mercan');visible_text('%100');button('Vazgeç')
