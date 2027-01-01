@@ -46,6 +46,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        WidgetPreview.ensure(this);
         readWidgetIntent(getIntent());
         root = new FrameLayout(this);
         web = new WebView(this);

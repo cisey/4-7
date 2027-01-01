@@ -203,6 +203,7 @@ public final class HabitWidget extends AppWidgetProvider {
             refreshAll(c);return;
         }
         super.onReceive(c,intent);
+        if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(a))WidgetPreview.ensure(c);
         if(Intent.ACTION_DATE_CHANGED.equals(a)||Intent.ACTION_TIME_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a)||Intent.ACTION_LOCALE_CHANGED.equals(a)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)){
             android.util.Log.i("FourSevenWidget","Widget calendar event refresh at="+System.currentTimeMillis());
             // Time changes refresh the projection, not the transactional lock.

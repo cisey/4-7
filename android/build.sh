@@ -12,6 +12,7 @@ cp index.html app.mjs model.mjs style.css manifest.webmanifest "$out/assets/"
 cp icons/*.png "$out/assets/icons/"
 cp -r android/res/values android/res/xml android/res/layout android/res/drawable "$out/res/"
 cp icons/icon-192.png "$out/res/drawable-nodpi/ic_launcher.png"
+cp android/res/drawable-nodpi/widget_preview_image.png "$out/res/drawable-nodpi/"
 python3 android/generate_widget_palettes.py "$out/res/drawable" "$out/generated/dev/cisey/fourseven/pilot/WidgetPaletteData.java"
 "$tools/aapt2" compile --dir "$out/res" -o "$out/compiled/resources.zip"
 "$tools/aapt2" link -I "$jar" --manifest android/AndroidManifest.xml --java "$out/generated" -A "$out/assets" \

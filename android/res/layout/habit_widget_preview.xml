@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dedicated synthetic picker preview. No real habit data or click actions. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/picker_preview_root" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:orientation="vertical"
+    android:padding="8dp" android:gravity="center_vertical"
+    android:background="@drawable/widget_palette_coral_100">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="4/7" android:textColor="#F7F4EF" android:textSize="13sp"
+            android:textStyle="bold" android:includeFontPadding="false"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Örnek" android:textColor="#B9B8B3" android:textSize="10sp" android:includeFontPadding="false"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/picker_preview_row_0" android:layout_width="match_parent"
+        android:layout_height="30dp" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false">
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2.4"
+            android:orientation="vertical" android:gravity="center_vertical" android:baselineAligned="false">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Kitap" android:textColor="#F7F4EF" android:textSize="11sp" android:textStyle="bold"
+                android:singleLine="true" android:ellipsize="end" android:includeFontPadding="false"/>
+            <ImageView android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="2dp"
+                android:layout_marginEnd="4dp" android:scaleType="fitXY" android:importantForAccessibility="no"
+                android:src="@drawable/widget_preview_progress_full"/>
+        </LinearLayout>
+        <TextView style="@style/WidgetPreviewDayGoal" android:text="✓"/>
+        <TextView style="@style/WidgetPreviewDayGoal" android:text="✓"/>
+        <TextView style="@style/WidgetPreviewDayGoal" android:text="✓"/>
+        <TextView style="@style/WidgetPreviewDayGoal" android:text="✓"/>
+        <TextView style="@style/WidgetPreviewDayToday" android:text="Cu"/>
+        <TextView style="@style/WidgetPreviewDayFuture" android:text="Ct"/>
+        <TextView style="@style/WidgetPreviewDayFuture" android:text="Pz"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2.1"
+            android:orientation="horizontal" android:gravity="center" android:baselineAligned="false">
+            <TextView android:layout_width="wrap_content" android:layout_height="match_parent"
+                android:gravity="center" android:text="4/4" android:contentDescription="4/4, hedef tamamlandı"
+                android:singleLine="true" android:textSize="11sp" android:textStyle="bold"
+                android:includeFontPadding="false" android:textColor="#F7F4EF"/>
+            <ImageView android:layout_width="12dp" android:layout_height="15dp" android:layout_marginStart="1dp"
+                android:scaleType="fitCenter" android:importantForAccessibility="no"
+                android:src="@drawable/widget_preview_flame_filled"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/picker_preview_row_1" android:layout_width="match_parent"
+        android:layout_height="30dp" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false">
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2.4"
+            android:orientation="vertical" android:gravity="center_vertical" android:baselineAligned="false">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Arapça" android:textColor="#F7F4EF" android:textSize="11sp" android:textStyle="bold"
+                android:singleLine="true" android:ellipsize="end" android:includeFontPadding="false"/>
+            <ImageView android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="2dp"
+                android:layout_marginEnd="4dp" android:scaleType="fitXY" android:importantForAccessibility="no"
+                android:src="@drawable/widget_preview_progress_half"/>
+        </LinearLayout>
+        <TextView style="@style/WidgetPreviewDayMarked" android:text="✓"/>
+        <TextView style="@style/WidgetPreviewDay" android:text="Sa"/>
+        <TextView style="@style/WidgetPreviewDayMarked" android:text="✓"/>
+        <TextView style="@style/WidgetPreviewDay" android:text="Pe"/>
+        <TextView style="@style/WidgetPreviewDayToday" android:text="Cu"/>
+        <TextView style="@style/WidgetPreviewDayFuture" android:text="Ct"/>
+        <TextView style="@style/WidgetPreviewDayFuture" android:text="Pz"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2.1"
+            android:orientation="horizontal" android:gravity="center" android:baselineAligned="false">
+            <TextView android:layout_width="wrap_content" android:layout_height="match_parent"
+                android:gravity="center" android:text="2/4" android:contentDescription="2/4, hedef tamamlanmadı"
+                android:singleLine="true" android:textSize="11sp" android:textStyle="bold"
+                android:includeFontPadding="false" android:textColor="#E38568"/>
+            <ImageView android:layout_width="12dp" android:layout_height="15dp" android:layout_marginStart="1dp"
+                android:scaleType="fitCenter" android:importantForAccessibility="no"
+                android:src="@drawable/widget_preview_flame_hollow"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/picker_preview_row_2" android:layout_width="match_parent"
+        android:layout_height="30dp" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false">
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2.4"
+            android:orientation="vertical" android:gravity="center_vertical" android:baselineAligned="false">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Yürüyüş" android:textColor="#F7F4EF" android:textSize="11sp" android:textStyle="bold"
+                android:singleLine="true" android:ellipsize="end" android:includeFontPadding="false"/>
+            <ImageView android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="2dp"
+                android:layout_marginEnd="4dp" android:scaleType="fitXY" android:importantForAccessibility="no"
+                android:src="@drawable/widget_preview_progress_empty"/>
+        </LinearLayout>
+        <TextView style="@style/WidgetPreviewDay" android:text="Pt"/>
+        <TextView style="@style/WidgetPreviewDay" android:text="Sa"/>
+        <TextView style="@style/WidgetPreviewDay" android:text="Ça"/>
+        <TextView style="@style/WidgetPreviewDay" android:text="Pe"/>
+        <TextView style="@style/WidgetPreviewDayToday" android:text="Cu"/>
+        <TextView style="@style/WidgetPreviewDayFuture" android:text="Ct"/>
+        <TextView style="@style/WidgetPreviewDayFuture" android:text="Pz"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2.1"
+            android:orientation="horizontal" android:gravity="center" android:baselineAligned="false">
+            <TextView android:layout_width="wrap_content" android:layout_height="match_parent"
+                android:gravity="center" android:text="0/4" android:contentDescription="0/4, hedef tamamlanmadı"
+                android:singleLine="true" android:textSize="11sp" android:textStyle="bold"
+                android:includeFontPadding="false" android:textColor="#E38568"/>
+            <ImageView android:layout_width="12dp" android:layout_height="15dp" android:layout_marginStart="1dp"
+                android:scaleType="fitCenter" android:importantForAccessibility="no"
+                android:src="@drawable/widget_preview_flame_hollow"/>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

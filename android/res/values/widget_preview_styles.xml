@@ -1,0 +1,32 @@
+<resources>
+    <style name="WidgetPreviewDay">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">2dp</item>
+        <item name="android:layout_marginEnd">2dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#B9B8B3</item>
+        <item name="android:background">@drawable/widget_palette_coral_open</item>
+    </style>
+    <style name="WidgetPreviewDayGoal" parent="WidgetPreviewDay">
+        <item name="android:background">@drawable/widget_palette_coral_goal</item>
+        <item name="android:textColor">#242321</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="WidgetPreviewDayMarked" parent="WidgetPreviewDay">
+        <item name="android:background">@drawable/widget_palette_coral_done</item>
+        <item name="android:textColor">#242321</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="WidgetPreviewDayToday" parent="WidgetPreviewDay">
+        <item name="android:background">@drawable/widget_palette_coral_today</item>
+        <item name="android:textColor">#E38568</item>
+    </style>
+    <style name="WidgetPreviewDayFuture" parent="WidgetPreviewDay">
+        <item name="android:background">@drawable/widget_palette_coral_future</item>
+    </style>
+</resources>

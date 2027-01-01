@@ -25,6 +25,7 @@ jobs:
       - name: Build and verify test APK
         run: |
           python3 android/test_widget_palettes.py
+          python3 android/test_widget_preview.py
           mkdir -p /tmp/widget-day-boundary-test
           javac -d /tmp/widget-day-boundary-test android/src/dev/cisey/fourseven/pilot/WidgetDayBoundary.java android/WidgetDayBoundaryTest.java
           java -cp /tmp/widget-day-boundary-test dev.cisey.fourseven.pilot.WidgetDayBoundaryTest
@@ -73,6 +74,9 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           bash android/widget-test/build.sh
+          adb install android/build/widget-test/host.apk
+          adb shell appwidget grantbind --package dev.cisey.fourseven.widgettest --user 0
+          python3 android/widget-test/smoke_preview.py android/build/4-7-android-pilot.apk
           adb install android/build/widget-test/host.apk
           adb shell appwidget grantbind --package dev.cisey.fourseven.widgettest --user 0
           python3 android/widget-test/smoke_settings.py android/build/legacy-migration.apk android/build/4-7-android-pilot.apk
