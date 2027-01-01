@@ -596,9 +596,9 @@ if(native) {
   document.querySelector('.identity p').hidden=true;
   document.querySelector('footer').hidden=true;
   $('week-info').hidden=true;
-  const note=document.querySelector('.settings-content > p:last-child');
-  note.textContent='Kayıtlar bu cihazda. Uygulamayı silmeden önce yedek al.';
-  note.after(node('p','muted small','Yöntem: Burak Tamaç · 4/7 Android '+(typeof native.appVersion==='function'?native.appVersion():'pilot')));
+  $('backup-note').textContent='Kayıtlar bu cihazda. Uygulamayı silmeden önce yedek al.';
+  $('android-version').textContent='4/7 Android '+(typeof native.appVersion==='function'?native.appVersion():'pilot');
+  $('android-version').hidden=false;
   $('export').textContent='Yedeği kaydet';
   window.fourSevenExportSaved=()=>{
     try{localStorage.setItem(backupKey,new Date().toISOString());refreshBackupLabel();}

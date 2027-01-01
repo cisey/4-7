@@ -48,6 +48,25 @@ def layout(page,width,theme):
         assert contrast(roles[fg],roles[bg])>=3,(width,theme,fg,bg)
     print(f"PASS layout {width}px {theme}: no overflow, 44px controls, contrast")
 
+def settings_groups(page,width,theme,native=False):
+    week=page.get_by_role("region",name="Hafta ayarı")
+    backup=page.get_by_role("region",name="Yedekleme")
+    expect(week.get_by_label("Haftanın ilk günü")).to_be_visible()
+    expect(backup.get_by_role("button",name="Yedeği kaydet" if native else "Yedeği indir")).to_be_visible()
+    expect(backup.get_by_role("button",name="Yedekten yükle")).to_be_visible()
+    assert week.locator("#export,#import").count()==0 and backup.locator("#week-start").count()==0
+    assert backup.bounding_box()["y"] > week.bounding_box()["y"]+week.bounding_box()["height"]
+    assert backup.evaluate("(e)=>parseFloat(getComputedStyle(e).borderTopWidth)>=1")
+    assert page.locator("#settings").get_by_text("Yöntem: Burak Tamaç",exact=False).count()==0
+    if native:
+        expect(page.locator("#android-version")).to_be_visible()
+        expect(page.locator("#week-info")).not_to_be_visible()
+    else:
+        expect(page.locator("#android-version")).not_to_be_visible()
+        expect(page.locator("#week-info")).to_be_visible()
+    layout(page,width,theme)
+    print(f"PASS separated settings groups {width}px {theme}, native={native}")
+
 def revise(page, target=None, note=None):
     page.locator(".habit-edit").first.click()
     page.locator("#target-scope").select_option("next")
@@ -175,7 +194,7 @@ def native_contract(browser,base):
     # native-only layout. Real Android picker/persistence are separately tested.
     ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
     p=ctx.new_page();p.add_init_script("""window.FourSevenNative={
-      themeChanged(v){window.nativeDark=v},openBackup(){window.opened=true},appVersion(){return "0.6.0-pilot"},
+      themeChanged(v){window.nativeDark=v},openBackup(){window.opened=true},appVersion(){return "0.7.8-pilot"},
       publishWidgetSnapshot(s){window.widgetProjection=JSON.parse(s);return true},
       invalidateWidgetSnapshot(){window.widgetProjection=null;window.widgetInvalidations=(window.widgetInvalidations||0)+1},
       takeFocusHabit(){const id=window.widgetFocus||"";window.widgetFocus="";return id},
@@ -206,7 +225,15 @@ def native_contract(browser,base):
     expect(p.locator("#matrix-detail")).to_contain_text("gün kaldı")
     p.locator("#cancel").click();expect(p.locator(".status")).not_to_be_visible()
     assert_progress(p.locator(".habit").first,0,4,3)
-    p.locator("#settings summary").click();expect(p.get_by_text("0.6.0-pilot",exact=False)).to_be_visible();p.locator("#export").click()
+    p.locator("#settings summary").click();expect(p.get_by_text("0.7.8-pilot",exact=False)).to_be_visible()
+    for width in (320,390,1366):
+        p.set_viewport_size({"width":width,"height":780})
+        for theme in ("light","dark"):
+            if p.locator("html").get_attribute("data-theme")!=theme:p.locator("#theme").click()
+            settings_groups(p,width,theme,native=True)
+            p.locator("#settings").screenshot(path=str(SCREENSHOTS/f"native-settings-{width}-{theme}.png"))
+    p.set_viewport_size({"width":390,"height":780})
+    p.locator("#export").click()
     expect(p.locator("#last-backup")).to_have_text("Son yedek: Henüz alınmadı")
     p.evaluate("()=>window.fourSevenExportSaved()")
     stamp=p.locator("#last-backup").inner_text();assert stamp!="Son yedek: Henüz alınmadı"
@@ -486,6 +513,8 @@ def web_parity(browser,base):
             assert model(p)==baseline
             # Backup download label reports request only; restore comparison names both states.
             p.locator("#settings summary").click()
+            settings_groups(p,width,theme)
+            p.locator("#settings").screenshot(path=str(SCREENSHOTS/f"web-settings-{width}-{theme}.png"))
             expect(p.locator("#last-backup")).to_have_text("Son yedek indirme isteği: Henüz istek yok")
             with p.expect_download() as d:p.locator("#export").click()
             saved=json.loads(Path(d.value.path()).read_text(encoding="utf-8"));assert saved==baseline

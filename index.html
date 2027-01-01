@@ -40,16 +40,23 @@
   <details id="settings" class="panel">
     <summary>Ayarlar ve yedek</summary>
     <div class="settings-content">
-      <label for="week-start">Haftanın ilk günü</label>
-      <select id="week-start"><option value="1">Pazartesi</option><option value="0">Pazar</option></select>
-      <p id="week-info" class="muted small">Daha sonra değiştirirsen haftalık geçmiş yeniden hesaplanır; önce onay istenir.</p>
-      <div class="actions">
-        <button id="export" type="button">Yedeği indir</button>
-        <button id="import" type="button">Yedekten yükle</button>
-      </div>
-      <p id="last-backup" class="muted small" hidden></p>
-      <input id="backup-file" type="file" accept=".json,application/json" hidden>
-      <p class="muted small">Verilerin yalnızca bu tarayıcıda. Tarayıcı verilerini silmek kayıtları kaldırır. Telefon değiştirirken JSON yedeğini sakla.</p>
+      <section class="settings-group" aria-labelledby="week-settings-title">
+        <h3 id="week-settings-title">Hafta ayarı</h3>
+        <label for="week-start">Haftanın ilk günü</label>
+        <select id="week-start"><option value="1">Pazartesi</option><option value="0">Pazar</option></select>
+        <p id="week-info" class="muted small">Daha sonra değiştirirsen haftalık geçmiş yeniden hesaplanır; önce onay istenir.</p>
+      </section>
+      <section class="settings-group" aria-labelledby="backup-settings-title">
+        <h3 id="backup-settings-title">Yedekleme</h3>
+        <div class="actions">
+          <button id="export" type="button">Yedeği indir</button>
+          <button id="import" type="button">Yedekten yükle</button>
+        </div>
+        <p id="last-backup" class="muted small" hidden></p>
+        <input id="backup-file" type="file" accept=".json,application/json" hidden>
+        <p id="backup-note" class="muted small">Verilerin yalnızca bu tarayıcıda. Tarayıcı verilerini silmek kayıtları kaldırır. Telefon değiştirirken JSON yedeğini sakla.</p>
+      </section>
+      <p id="android-version" class="muted small" hidden></p>
     </div>
   </details>
   <footer>
