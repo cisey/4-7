@@ -27,6 +27,9 @@
         <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.8"/>
     </LinearLayout>
     <LinearLayout android:id="@+id/widget_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+    <TextView android:id="@+id/widget_overflow" android:layout_width="match_parent" android:layout_height="14dp"
+        android:gravity="end|center_vertical" android:singleLine="true" android:textSize="10sp"
+        android:textStyle="bold" android:includeFontPadding="false" android:visibility="gone"/>
     <TextView android:id="@+id/widget_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
         android:text="Alışkanlık seç veya ekle" android:textSize="12sp" android:visibility="gone"/>
 </LinearLayout>

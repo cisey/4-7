@@ -76,8 +76,21 @@ public final class HabitWidget extends AppWidgetProvider {
         v.setInt(R.id.widget_root,"setBackgroundResource",palette.bgId(c,WidgetStore.opacity(c,widgetId)));
         v.setTextColor(R.id.widget_title,text);v.setTextColor(R.id.widget_status,muted);v.setTextColor(R.id.widget_empty,muted);
         String stamp=fresh?s.date.substring(8,10)+"."+s.date.substring(5,7):"Güncel bilgi için aç";
-        v.setTextViewText(R.id.widget_status,stamp+(hidden>0?" · +"+hidden:""));
-        v.setContentDescription(R.id.widget_status,(fresh?"Son görünüm: ":"")+stamp+(hidden>0?", "+hidden+" alışkanlık daha; 4/7’yi aç":""));
+        v.setTextViewText(R.id.widget_status,stamp);
+        v.setContentDescription(R.id.widget_status,(fresh?"Son görünüm: ":"")+stamp);
+        v.setViewVisibility(R.id.widget_overflow,hidden>0?View.VISIBLE:View.GONE);
+        if(hidden>0){
+            v.setTextViewText(R.id.widget_overflow,"+"+hidden+" ↓");
+            v.setTextColor(R.id.widget_overflow,accent);
+            v.setContentDescription(R.id.widget_overflow,hidden+" alışkanlık daha; 4/7'yi aç");
+            v.setOnClickPendingIntent(R.id.widget_overflow,open(c,widgetId,null));
+        }
+        // The 46dp row-budget already reserves a header/footer slot. Reduce
+        // vertical padding only for a very short overflowing widget and always
+        // reset it on a later resize (RemoteViews may reapply to the same view).
+        float density=c.getResources().getDisplayMetrics().density;
+        int horizontal=Math.round(8*density),vertical=Math.round((hidden>0&&available<80?2:8)*density);
+        v.setViewPadding(R.id.widget_root,horizontal,vertical,horizontal,vertical);
         v.setViewVisibility(R.id.widget_headers,View.GONE);
         v.setViewVisibility(R.id.widget_empty,habits.isEmpty()?View.VISIBLE:View.GONE);
         v.setTextViewText(R.id.widget_empty,fresh?"Alışkanlık seç veya ekle":"Güncel bilgi için aç");

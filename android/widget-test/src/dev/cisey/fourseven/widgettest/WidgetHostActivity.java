@@ -71,6 +71,14 @@ public final class WidgetHostActivity extends Activity {
                     Log.i("FourSevenPalette","PASS actual palette and background-only opacity");}
                 catch(Throwable e){Log.e("FourSevenPalette","FAIL actual palette",e);}
             },1500);
+        if(getIntent().hasExtra("verifyOverflowRows"))
+            root.postDelayed(()->{
+                try{
+                    verifyOverflow(root,getIntent().getIntExtra("verifyOverflowRows",0),
+                            getIntent().getIntExtra("verifyOverflowHidden",0));
+                    Log.i("FourSevenOverflow","PASS actual bottom overflow count, location and accent");
+                }catch(Throwable e){Log.e("FourSevenOverflow","FAIL actual bottom overflow",e);}
+            },1500);
         if(getIntent().getBooleanExtra("verifyProgress",false))
             root.postDelayed(()-> {
                 try {
@@ -135,6 +143,33 @@ public final class WidgetHostActivity extends Activity {
         if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)
             text+=" "+collectPreviewText(((ViewGroup)view).getChildAt(i));
         return text;
+    }
+    private static void verifyOverflow(LinearLayout root,int rowCount,int hidden){
+        View widget=named(root.getChildAt(0),"widget_root");
+        ViewGroup rows=(ViewGroup)named(widget,"widget_rows");
+        TextView footer=(TextView)named(widget,"widget_overflow"),status=(TextView)named(widget,"widget_status");
+        if(rows.getChildCount()!=rowCount||footer==null||status==null)
+            throw new AssertionError("wrong visible row or missing view");
+        if(!status.getText().toString().matches("[0-9]{2}[.][0-9]{2}"))
+            throw new AssertionError("date not separate: "+status.getText());
+        if(hidden==0){if(footer.getVisibility()!=View.GONE)throw new AssertionError("phantom overflow footer");return;}
+        if(footer.getVisibility()!=View.VISIBLE||!footer.isClickable()||!footer.getText().toString().equals("+"+hidden+" ↓")
+           ||!footer.getContentDescription().toString().contains(hidden+" alışkanlık daha"))
+            throw new AssertionError("wrong overflow count or action");
+        android.graphics.Rect footerRect=new android.graphics.Rect(),rowRect=new android.graphics.Rect(),widgetRect=new android.graphics.Rect();
+        if(!footer.getGlobalVisibleRect(footerRect)||!rows.getGlobalVisibleRect(rowRect)||!widget.getGlobalVisibleRect(widgetRect)
+           ||footerRect.height()<footer.getHeight()-1||footerRect.top<rowRect.bottom||footerRect.bottom>widgetRect.bottom
+           ||footer.getLayout()==null||footer.getLayout().getEllipsisCount(0)!=0
+           ||(footer.getGravity()&android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK)!=android.view.Gravity.END)
+            throw new AssertionError("overflow indicator clipped or not bottom-end: "+footerRect+" rows "+rowRect+" widget "+widgetRect);
+        TextView current=null;
+        for(int i=0;i<7;i++){
+            TextView day=(TextView)named(rows.getChildAt(0),"widget_day"+i);
+            if(day.getContentDescription().toString().contains(", bugün"))current=day;
+        }
+        if(current==null||footer.getCurrentTextColor()!=current.getCurrentTextColor()
+           ||footer.getCurrentTextColor()==status.getCurrentTextColor())throw new AssertionError("overflow not theme accent");
+        verifyCountFits((TextView)named(rows.getChildAt(rowCount-1),"widget_count"));
     }
     private static int filled(View v){
         if(!(v.getBackground() instanceof android.graphics.drawable.GradientDrawable))
