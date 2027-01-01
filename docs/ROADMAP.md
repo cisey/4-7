@@ -13,7 +13,7 @@ Durum: **PWA yayında; Android 0.6.0-pilot ana dalda ve [GitHub ön sürümünde
 
 ## Ortak görsel standart
 
-Uygulama, [cisey Tasarım Sistemi v1.0](https://github.com/cisey/cisey/blob/main/DESIGN_SYSTEM.md) kılavuzuna uygun geliştirilecek. 4/7 için: sistem fontu, sıcak nötr açık ve koyu yüzeyler, anlamlı tek vurgu rengi, 8 px aralık ritmi, webde 12 px kart/10 px kontrol köşesi, mobilde en az 44 × 44 CSS px dokunma hedefi, görünür klavye odağı, renk dışında gün durumu ve metin/ikon işareti, AA kontrastı. 320/390/1366 px ekran boyutunda iki tema ve gerçek ekran görüntüleriyle kabul. Native Android seçilirse platform kontrolleri ve düşük kaynak tüketimi öncelikli olup gerekçeli sapmalar belgelenir. Arayüz tasarımı başlamadan güncel kılavuz yeniden okunur; değişiklikler ayrı pilot/PR ve testlerle ilerler.
+Uygulama, cisey Tasarım Sistemi v1.0 kılavuzuna uygun geliştirilecek. 4/7 için: sistem fontu, sıcak nötr açık ve koyu yüzeyler, anlamlı tek vurgu rengi, 8 px aralık ritmi, webde 12 px kart/10 px kontrol köşesi, mobilde en az 44 × 44 CSS px dokunma hedefi, görünür klavye odağı, renk dışında gün durumu ve metin/ikon işareti, AA kontrastı. 320/390/1366 px ekran boyutunda iki tema ve gerçek ekran görüntüleriyle kabul. Native Android seçilirse platform kontrolleri ve düşük kaynak tüketimi öncelikli olup gerekçeli sapmalar belgelenir. Arayüz tasarımı başlamadan güncel kılavuz yeniden okunur; değişiklikler ayrı pilot/PR ve testlerle ilerler.
 
 ## 2. İlk prototip
 
