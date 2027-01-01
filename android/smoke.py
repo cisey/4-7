@@ -109,6 +109,10 @@ def run():
         text("Bu haftayı duraklat");visible_button("Vazgeç");text("1/4",False)
         print("PASS actual pause/resume, mark preserved, restart persistence",flush=True)
         visible_button("Ayarlar ve yedek")
+        visible_text("Hafta ayarı")
+        visible_text("Yedekleme")
+        assert not has("Yöntem: Burak Tamaç")
+        screenshot("showcase-backup-settings")
         visible_button("Yedeği kaydet")
         # System file picker should list the suggested filename and save button.
         save=find(lambda n:label(n).strip().lower()=="save")
@@ -121,7 +125,7 @@ def run():
         assert data["version"]==2 and data["habits"][0]["name"]=="TestHabit" and len(data["habits"][0]["days"])==1,data
         assert data["habits"][0]["pauses"]==[]
         stamp=label(visible_text("Son yedek:"))
-        visible_text("0.7.7-pilot")
+        visible_text("0.7.8-pilot")
         assert "Henüz alınmadı" not in stamp,stamp
         screenshot("00-backup-timestamp")
         print("PASS real SAF export and successful backup timestamp",flush=True)
