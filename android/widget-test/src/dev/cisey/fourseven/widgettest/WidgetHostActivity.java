@@ -166,7 +166,7 @@ public final class WidgetHostActivity extends Activity {
             if(hit){
                 goals++;if(!count.getContentDescription().toString().contains("hedef tamamlandı"))throw new AssertionError("goal marker description missing");
             }
-            verifyGoalFlame(row,count,hit,bg,text);
+            verifyGoalCount(row,count,hit);
             for(int j=0;j<7;j++){
                 TextView day=(TextView)named(row,"widget_day"+j);
                 int color=filled(day);
@@ -183,38 +183,19 @@ public final class WidgetHostActivity extends Activity {
             count.getLayout().getLineWidth(0)>count.getWidth()+1||
             count.getLayout().getEllipsisCount(0)!=0)throw new AssertionError("clipped or ellipsized numeric goal: "+(count==null?"missing":count.getText()));
     }
-    private static void verifyGoalFlame(View row,TextView count,boolean hit,int bg,int text){
+    private static void verifyGoalCount(View row,TextView count,boolean hit){
         verifyCountFits(count);
-        ImageView flame=(ImageView)named(row,"widget_goal_flame");
-        if(flame==null||flame.getVisibility()!=View.VISIBLE||!(flame.getDrawable() instanceof BitmapDrawable))
-            throw new AssertionError("goal flame missing at normal width");
-        if(flame.getWidth()<=0||flame.getHeight()<=0||flame.getImportantForAccessibility()!=View.IMPORTANT_FOR_ACCESSIBILITY_NO)
-            throw new AssertionError("goal flame size/accessibility");
-        Bitmap icon=((BitmapDrawable)flame.getDrawable()).getBitmap();
-        if(icon.getWidth()!=32||icon.getHeight()!=40)throw new AssertionError("unexpected flame bitmap shape");
-        boolean light=((bg>>16)&255)>200&&((bg>>8)&255)>200&&(bg&255)>200;
-        int expected=hit?(light?0xFFB94A31:0xFFF28C6C):text;
-        int center=icon.getPixel(16,28),colored=0,transparent=0;
-        for(int y=0;y<icon.getHeight();y++)for(int x=0;x<icon.getWidth();x++){
-            int px=icon.getPixel(x,y);
-            if(px==expected)colored++;
-            if((px>>>24)==0)transparent++;
-        }
-        if(hit?(center!=expected||colored<200):((center>>>24)!=0||colored<20)||transparent<100)
-            throw new AssertionError("goal flame not visibly hollow/solid as expected "+Integer.toHexString(center)+" pixels="+colored);
+        if(named(row,"widget_goal_flame")!=null)throw new AssertionError("unexpected goal flame");
         String desc=count.getContentDescription().toString();
         if(!desc.contains(hit?"hedef tamamlandı":count.getText().toString().startsWith("Ⅱ")?"duraklatıldı":"hedef tamamlanmadı"))
-            throw new AssertionError("goal flame state missing from accessible count");
+            throw new AssertionError("goal state missing from accessible count");
     }
     private static int verifyTiles(View view,float density) {
         if(resourceName(view).equals("widget_row")) {
             int rowHeight=view.getHeight();
             if(!view.isClickable())throw new AssertionError("row no longer clickable");
             verifyCountFits((TextView)named(view,"widget_count"));
-            ImageView flame=(ImageView)named(view,"widget_goal_flame");
-            if(flame==null)throw new AssertionError("missing flame view");
-            if(flame.getVisibility()==View.VISIBLE&&(flame.getWidth()<=0||flame.getHeight()<=0))
-                throw new AssertionError("clipped flame view");
+            if(named(view,"widget_goal_flame")!=null)throw new AssertionError("unexpected goal flame");
             for(int i=0;i<7;i++) {
                 View tile=named(view,"widget_day"+i);
                 if(tile==null||tile.getWidth()<=0||tile.getHeight()<=0)

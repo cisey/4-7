@@ -79,9 +79,9 @@ hafta değişimi ve alarm kayıtları sınanır. Fiziksel Xiaomi kabulü ayrıca
 gerekir. Yeni adayın APK imzası önceki pilotla karşılaştırılmalı; imza farklıysa
 veri silmeden önce doğrulanmış yedek zorunludur.
 
-**0.7.10 pilot adayı - widget ekleme ekranı:** Widget seçicide yalnızca
+**0.7.11 pilot adayı - widget ekleme ekranı:** Widget seçicide yalnızca
 sabit örnek alışkanlıklar (Kitap, Arapça, Yürüyüş), 4/4, 2/4 ve 0/4 hedefleri,
-boş/dolu alev ve Mercan tema gösterilir. Gerçek alışkanlık adları, notları,
+yalnız sayısal hedef, sete ait dolu/boş günler ve Mercan tema gösterilir. Gerçek alışkanlık adları, notları,
 işaretleri veya yerel kayıtlardan hiçbir veri seçici önizlemesinde kullanılmaz.
 Asıl widget'ın ilk düzeni, tarih yenilemesi ve veri akışı değişmez.
 
