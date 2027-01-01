@@ -37,7 +37,22 @@
   <img src="docs/screenshots/android-074-gecmis.png" width="200" alt="Android 0.7.4, geçmiş işareti geri al ve farklı satırı işaretle">
 </p>
 
-Görseller otomatik Chromium/API35 testlerinde yapay alışkanlık verileriyle çekilmiştir. [Görsel kaynakları ve kanıtlar](docs/screenshots/README.md).
+**Android 0.7.9 pilot adayı:** Haftalık görünüm (açık/koyu), widget, tema/opaklık ve ayrı yedekleme ayarları.
+
+<p>
+  <img src="docs/screenshots/android-079-weekly-light.png" width="200" alt="Android 0.7.9, haftalık açık tema">
+  <img src="docs/screenshots/android-079-weekly-dark.png" width="200" alt="Android 0.7.9, haftalık koyu tema">
+  <img src="docs/screenshots/android-079-backup.png" width="200" alt="Android 0.7.9, ayrı hafta ve yedekleme ayarları">
+  <img src="docs/screenshots/android-079-widget-config.png" width="200" alt="Android 0.7.9, widget ayarları">
+</p>
+
+<p>
+  <img src="docs/screenshots/android-079-widget.png" width="390" alt="Android 0.7.9, Mercan widget">
+  <img src="docs/screenshots/android-079-goal-filled.png" width="310" alt="Hedef tamamlandı: dolu mercan alev">
+  <img src="docs/screenshots/android-079-goal-hollow.png" width="310" alt="İşaret geri alındı: boş alev">
+</p>
+
+[Android ekran görüntüleri galerisi](https://cisey.github.io/4-7/screenshots.html). Görseller otomatik Chromium/API35 testlerinde yapay alışkanlık verileriyle çekilmiştir; fiziksel cihaz görüntüsü değildir. [Görsel kaynakları ve kanıtlar](docs/screenshots/README.md).
 
 ### Temel yöntem
 
@@ -173,7 +188,22 @@ Depo klasöründe `python -m http.server 8080` çalıştır, tarayıcıda `http:
   <img src="docs/screenshots/android-074-gecmis.png" width="200" alt="Android 0.7.4, undo past marking and mark another row">
 </p>
 
-The images were captured in automated Chromium/API35 tests using synthetic habit data. [Screenshot sources and evidence](docs/screenshots/README.md).
+**Android 0.7.9 pilot candidate:** Weekly light/dark views, widget, theme/opacity and separated backup settings.
+
+<p>
+  <img src="docs/screenshots/android-079-weekly-light.png" width="200" alt="Android 0.7.9, weekly light theme">
+  <img src="docs/screenshots/android-079-weekly-dark.png" width="200" alt="Android 0.7.9, weekly dark theme">
+  <img src="docs/screenshots/android-079-backup.png" width="200" alt="Android 0.7.9, separate week and backup settings">
+  <img src="docs/screenshots/android-079-widget-config.png" width="200" alt="Android 0.7.9, widget configuration">
+</p>
+
+<p>
+  <img src="docs/screenshots/android-079-widget.png" width="390" alt="Android 0.7.9, Coral widget">
+  <img src="docs/screenshots/android-079-goal-filled.png" width="310" alt="Target reached: solid coral flame">
+  <img src="docs/screenshots/android-079-goal-hollow.png" width="310" alt="Mark undone: hollow flame">
+</p>
+
+[Android screenshot gallery](https://cisey.github.io/4-7/screenshots.html). The images were captured in automated Chromium/API35 tests using synthetic habit data; they are not physical device screenshots. [Screenshot sources and evidence](docs/screenshots/README.md).
 
 ### Core method
 

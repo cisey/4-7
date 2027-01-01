@@ -533,6 +533,36 @@ def native_widget_journal(browser,base):
     print("PASS widget absolute replay, acknowledgement failure/retry, restart and storage failure preservation")
     ctx.close()
 
+def screenshot_gallery(browser,base):
+    for width in (320,390,1366):
+        ctx=browser.new_context(viewport={"width":width,"height":844})
+        p=ctx.new_page();errors=[];requests=[]
+        p.on("pageerror",lambda e:errors.append(str(e)))
+        ctx.on("request",lambda r:requests.append(r.url))
+        p.goto(base)
+        expect(p.get_by_role("link",name="APK indir")).to_have_attribute("href","https://github.com/cisey/4-7/releases/latest")
+        p.locator("#theme").click()
+        theme=p.locator("html").get_attribute("data-theme")
+        with ctx.expect_page() as opened:
+            p.get_by_role("link",name="Ekran görüntüleri").click()
+        g=opened.value;g.on("pageerror",lambda e:errors.append(str(e)));g.wait_for_load_state()
+        expect(g.locator("h1")).to_have_text("Ekran görüntüleri")
+        expect(g.locator("html")).to_have_attribute("data-theme",theme)
+        assert g.locator("figure img").count()==8
+        g.locator("figure img").evaluate_all("(imgs)=>imgs.forEach(i=>i.loading='eager')")
+        g.wait_for_function("Array.from(document.images).every(i=>i.complete&&i.naturalWidth>0&&i.alt)")
+        for shade in ("light","dark"):
+            if g.locator("html").get_attribute("data-theme")!=shade:g.locator("#gallery-theme").click()
+            layout(g,width,shade)
+            expect(g.get_by_role("link",name="Alışkanlıklara dön",exact=False)).to_be_visible()
+            g.screenshot(path=str(SCREENSHOTS/f"gallery-{width}-{shade}.png"),full_page=True)
+        g.get_by_role("link",name="Alışkanlıklara dön",exact=False).click()
+        expect(g.locator("#add")).to_be_visible()
+        expect(g.locator("html")).to_have_attribute("data-theme","dark")
+        assert not errors and all(u.startswith(base) for u in requests),(errors,requests)
+        ctx.close()
+    print("PASS screenshot gallery: eight images, web footer link, theme parity, 320/390/1366, accessibility, no external requests")
+
 def run():
     # Serve the repo under a non-root path, as it will be on GitHub Pages.
     with http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT.parent))) as server:
@@ -553,8 +583,8 @@ def run():
                     expect(page.locator("#summary")).to_have_text("Henüz alışkanlık yok")
                     layout(page,width,theme)
                     links=page.locator("footer .footer-links a")
-                    assert links.count()==4
-                    expected=["https://cisey.github.io/","https://github.com/cisey/4-7/","https://github.com/cisey/4-7/releases/tag/v0.7.4-pilot","https://btamac.substack.com/p/47-yontemi-ile-atomik-alskanlklara"]
+                    assert links.count()==5
+                    expected=["https://cisey.github.io/","https://github.com/cisey/4-7/","https://github.com/cisey/4-7/releases/latest","screenshots.html","https://btamac.substack.com/p/47-yontemi-ile-atomik-alskanlklara"]
                     assert [a.get_attribute("href") for a in links.all()]==expected
                     for a in links.all():
                         box=a.bounding_box()
@@ -663,6 +693,7 @@ def run():
             native_target_scope(browser,base)
             native_widget_journal(browser,base)
             web_parity(browser,base)
+            screenshot_gallery(browser,base)
             browser.close()
             print("PASS all browser targets; zero external application requests")
         server.shutdown()

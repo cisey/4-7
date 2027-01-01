@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f5f1">
+<meta name="description" content="4/7 Android uygulaması, widget ve widget ayarlarından gerçek emülatör görüntüleri.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="gallery.css">
+<title>4/7 · Ekran görüntüleri</title>
+</head>
+<body>
+<main class="page gallery-page">
+  <header class="top">
+    <div class="identity"><span class="logo" aria-hidden="true">4/7</span><div><h1>Ekran görüntüleri</h1><p>Android uygulaması ve widget</p></div></div>
+    <button class="theme" id="gallery-theme" type="button" aria-label="Koyu temaya geç" aria-pressed="false">Koyu</button>
+  </header>
+  <nav class="gallery-nav" aria-label="Proje bağlantıları">
+    <a href="./">← Alışkanlıklara dön</a><a href="https://github.com/cisey/4-7/" rel="noopener noreferrer">GitHub</a>
+  </nav>
+  <p class="gallery-note">Android 0.7.9-pilot önizlemesi (henüz kararlı sürüm değil) · Android API 35 emülatörü · Yapay örnek alışkanlıklar. Widget görüntüsü gerçek Android test barındırıcısından kırpılmıştır; fiziksel telefon ekran görüntüsü değildir.</p>
+  <section aria-labelledby="app-title">
+    <h2 id="app-title">Uygulama</h2>
+    <div class="gallery-grid">
+      <figure><a href="docs/screenshots/android-079-weekly-light.png"><img src="docs/screenshots/android-079-weekly-light.png" alt="Haftalık alışkanlık listesi ve tamamlanan günler, açık tema" loading="lazy" width="390" height="780"></a><figcaption>Haftalık görünüm · Açık tema</figcaption></figure>
+      <figure><a href="docs/screenshots/android-079-weekly-dark.png"><img src="docs/screenshots/android-079-weekly-dark.png" alt="Haftalık alışkanlık listesi ve tamamlanan günler, koyu tema" loading="lazy" width="390" height="780"></a><figcaption>Haftalık görünüm · Koyu tema</figcaption></figure>
+      <figure><a href="docs/screenshots/android-079-backup.png"><img src="docs/screenshots/android-079-backup.png" alt="Hafta ayarı ve yedekleme için ayrı grup başlıkları ve düğmeler" loading="lazy" width="320" height="640"></a><figcaption>Hafta ayarı ve yedekleme</figcaption></figure>
+    </div>
+  </section>
+  <section aria-labelledby="widget-title">
+    <h2 id="widget-title">Widget</h2>
+    <div class="gallery-grid widget-gallery">
+      <figure class="widget-figure">
+        <a href="docs/screenshots/android-079-widget.png"><img src="docs/screenshots/android-079-widget.png" alt="Mercan temalı üç alışkanlık satırı, gerçek hedef sayaçları ve boş alev" loading="lazy" width="382" height="148"></a>
+        <p class="widget-caption">Mercan tema · Gün işaretleme</p>
+        <a href="docs/screenshots/android-079-goal-filled.png"><img src="docs/screenshots/android-079-goal-filled.png" alt="Açık temada 1/1 hedef tamamlandı: dolu mercan alev, 0/4 diğer hedefte boş kontur" loading="lazy" width="312" height="172"></a>
+        <p class="widget-caption">Hedef tamamlandığında</p>
+        <a href="docs/screenshots/android-079-goal-hollow.png"><img src="docs/screenshots/android-079-goal-hollow.png" alt="İşaret geri alındığında 0/1 ve 0/4 sayaçlarında boş alev" loading="lazy" width="312" height="172"></a>
+        <figcaption>İşaret geri alındığında · Boş alev</figcaption>
+      </figure>
+      <figure><a href="docs/screenshots/android-079-widget-config.png"><img src="docs/screenshots/android-079-widget-config.png" alt="Widget için alışkanlık seçimi ve tema ayarları" loading="lazy" width="320" height="640"></a><figcaption>Widget alışkanlıklarını seç</figcaption></figure>
+      <figure><a href="docs/screenshots/android-079-widget-opacity.png"><img src="docs/screenshots/android-079-widget-opacity.png" alt="Widget teması ve arka plan opaklık ayarı" loading="lazy" width="320" height="640"></a><figcaption>Tema ve arka plan opaklığı</figcaption></figure>
+    </div>
+  </section>
+  <p class="gallery-note">Görüntüleri büyütmek için dokunabilirsin. <a href="https://github.com/cisey/4-7/blob/main/docs/screenshots/README.md" rel="noopener noreferrer">Görsel kaynakları ve test kanıtları</a>.</p>
+  <footer><span>4/7 · Android</span><a href="https://cisey.github.io/">Projeler</a></footer>
+</main>
+<script type="module" src="gallery.mjs"></script>
+</body>
+</html>
+
