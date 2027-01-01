@@ -8,6 +8,8 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ImageView;
+import android.widget.RemoteViews;
+import android.graphics.drawable.Drawable;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.view.View;
@@ -31,6 +33,9 @@ public final class WidgetHostActivity extends Activity {
             v.setPadding(i.left,i.top,i.right,i.bottom);return WindowInsets.CONSUMED;
         });
         AppWidgetManager mgr=AppWidgetManager.getInstance(this);
+        if(getIntent().hasExtra("previewMode")){
+            showPickerPreview(root,mgr,getIntent().getStringExtra("previewMode"));return;
+        }
         for(int slot=0;slot<2;slot++){
             final String key="slot"+slot;
             int id=getPreferences(0).getInt(key,-1);
@@ -82,6 +87,54 @@ public final class WidgetHostActivity extends Activity {
                     Log.i("FourSevenTiles","PASS actual compact day tiles: "+rows+" rows");
                 } catch(Throwable e){Log.e("FourSevenTiles","FAIL actual compact day tiles",e);}
             },1500);
+    }
+    private void showPickerPreview(LinearLayout root,AppWidgetManager mgr,String mode){
+        try {
+            AppWidgetProviderInfo info=null;
+            for(AppWidgetProviderInfo item:mgr.getInstalledProviders())if(provider.equals(item.provider)){info=item;break;}
+            if(info==null||info.previewImage==0)throw new AssertionError("missing provider or bitmap fallback");
+            Drawable image=info.loadPreviewImage(this,getResources().getDisplayMetrics().densityDpi);
+            if(image==null||image.getIntrinsicWidth()<=0||image.getIntrinsicHeight()<=0)
+                throw new AssertionError("invalid fallback drawable");
+            int height=Math.round(156*getResources().getDisplayMetrics().density);
+            if("image".equals(mode)){
+                ImageView show=new ImageView(this);show.setImageDrawable(image);show.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                root.addView(show,new LinearLayout.LayoutParams(-1,height));
+                show.setContentDescription("Synthetic picker fallback image");
+                Log.i("FourSevenPickerTest","PASS actual metadata previewImage and fallback drawable");return;
+            }
+            if(Build.VERSION.SDK_INT<31||info.previewLayout==0||info.previewLayout==info.initialLayout)
+                throw new AssertionError("missing dedicated scalable picker layout");
+            RemoteViews preview=null;
+            String source="previewLayout";
+            if("generated".equals(mode)&&Build.VERSION.SDK_INT>=35){
+                try {
+                    preview=mgr.getWidgetPreview(provider,android.os.Process.myUserHandle(),AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN);
+                    if(preview!=null)source="generated";
+                } catch(RuntimeException inaccessible) {
+                    Log.w("FourSevenPickerTest","Host cannot retrieve generated preview; using verified metadata fallback");
+                }
+            }
+            if(preview==null)preview=new RemoteViews(provider.getPackageName(),info.previewLayout);
+            View actual=preview.apply(this,root);
+            root.addView(actual,new LinearLayout.LayoutParams(-1,height));
+            String labels=collectPreviewText(actual);
+            for(String expected:new String[]{"4/7","Örnek","Kitap","Arapça","Yürüyüş","4/4","2/4","0/4"})
+                if(!labels.contains(expected))throw new AssertionError("preview demo missing "+expected);
+            if(labels.contains("ZZZPrivateDemo")||labels.contains("Güncel bilgi için aç"))
+                throw new AssertionError("private habit or empty runtime placeholder in preview");
+            if(named(actual,"picker_preview_root")==null)throw new AssertionError("unexpected runtime layout");
+            Log.i("FourSevenPickerTest","PASS actual synthetic preview render source="+source);
+        } catch(Throwable e) {
+            Log.e("FourSevenPickerTest","FAIL picker preview",e);
+            TextView error=new TextView(this);error.setText("Preview failed");root.addView(error);
+        }
+    }
+    private static String collectPreviewText(View view){
+        String text=view instanceof TextView?((TextView)view).getText().toString():"";
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)
+            text+=" "+collectPreviewText(((ViewGroup)view).getChildAt(i));
+        return text;
     }
     private static int filled(View v){
         if(!(v.getBackground() instanceof android.graphics.drawable.GradientDrawable))

@@ -78,3 +78,22 @@ API35 CI'da gerçek widget hostu, ekran kapalı takvim değişimi, zaman dilimi,
 hafta değişimi ve alarm kayıtları sınanır. Fiziksel Xiaomi kabulü ayrıca
 gerekir. Yeni adayın APK imzası önceki pilotla karşılaştırılmalı; imza farklıysa
 veri silmeden önce doğrulanmış yedek zorunludur.
+
+**0.7.10 pilot adayı - widget ekleme ekranı:** Widget seçicide yalnızca
+sabit örnek alışkanlıklar (Kitap, Arapça, Yürüyüş), 4/4, 2/4 ve 0/4 hedefleri,
+boş/dolu alev ve Mercan tema gösterilir. Gerçek alışkanlık adları, notları,
+işaretleri veya yerel kayıtlardan hiçbir veri seçici önizlemesinde kullanılmaz.
+Asıl widget'ın ilk düzeni, tarih yenilemesi ve veri akışı değişmez.
+
+Android 12-14 ve uyumlu başlatıcılarda ayrı ölçeklenebilir `previewLayout`,
+Android 11 ve öncesinde statik `previewImage`; Android 15+ ilk açılışta aynı
+temsili RemoteViews önizlemesi bir kez yayımlanır. API hız sınırına takılırsa
+statik düzen/resim yedeği kalır; yalnız başarısız deneme en erken saatte bir
+yeniden denenebilir. Yeni izin veya servis yok.
+[Android Developers: widget picker previews](https://developer.android.com/develop/ui/views/appwidgets/previews),
+[API35 setWidgetPreview](https://developer.android.com/reference/android/appwidget/AppWidgetManager#setWidgetPreview(android.content.ComponentName,int,android.widget.RemoteViews)).
+Statik resim kaynak tasarımdan üretilmiş temsilî görseldir (telefon resmi
+değildir); güncellemek için isteğe bağlı geliştirici aracı
+`python android/generate_widget_preview_image.py --font <Türkçe karakterleri destekleyen yerel kalın sans-serif font>`
+(Pillow yalnız geliştirme aracı, APK bağımlılığı değil). Gerçek OEM başlatıcı
+kabulü ayrıca gereklidir.

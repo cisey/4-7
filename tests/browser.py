@@ -194,7 +194,7 @@ def native_contract(browser,base):
     # native-only layout. Real Android picker/persistence are separately tested.
     ctx=browser.new_context(viewport={"width":390,"height":844},timezone_id="Europe/Istanbul")
     p=ctx.new_page();p.add_init_script("""window.FourSevenNative={
-      themeChanged(v){window.nativeDark=v},openBackup(){window.opened=true},appVersion(){return "0.7.9-pilot"},
+      themeChanged(v){window.nativeDark=v},openBackup(){window.opened=true},appVersion(){return "0.7.10-pilot"},
       publishWidgetSnapshot(s){window.widgetProjection=JSON.parse(s);return true},
       invalidateWidgetSnapshot(){window.widgetProjection=null;window.widgetInvalidations=(window.widgetInvalidations||0)+1},
       takeFocusHabit(){const id=window.widgetFocus||"";window.widgetFocus="";return id},
@@ -225,7 +225,7 @@ def native_contract(browser,base):
     expect(p.locator("#matrix-detail")).to_contain_text("gün kaldı")
     p.locator("#cancel").click();expect(p.locator(".status")).not_to_be_visible()
     assert_progress(p.locator(".habit").first,0,4,3)
-    p.locator("#settings summary").click();expect(p.get_by_text("0.7.9-pilot",exact=False)).to_be_visible()
+    p.locator("#settings summary").click();expect(p.get_by_text("0.7.10-pilot",exact=False)).to_be_visible()
     for width in (320,390,1366):
         p.set_viewport_size({"width":width,"height":780})
         for theme in ("light","dark"):
