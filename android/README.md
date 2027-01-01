@@ -79,7 +79,7 @@ hafta değişimi ve alarm kayıtları sınanır. Fiziksel Xiaomi kabulü ayrıca
 gerekir. Yeni adayın APK imzası önceki pilotla karşılaştırılmalı; imza farklıysa
 veri silmeden önce doğrulanmış yedek zorunludur.
 
-**0.7.11 pilot adayı - widget ekleme ekranı:** Widget seçicide yalnızca
+**0.7.12 pilot adayı - widget ekleme ekranı:** Widget seçicide yalnızca
 sabit örnek alışkanlıklar (Kitap, Arapça, Yürüyüş), 4/4, 2/4 ve 0/4 hedefleri,
 yalnız sayısal hedef, sete ait dolu/boş günler ve Mercan tema gösterilir. Gerçek alışkanlık adları, notları,
 işaretleri veya yerel kayıtlardan hiçbir veri seçici önizlemesinde kullanılmaz.
@@ -97,3 +97,5 @@ değildir); güncellemek için isteğe bağlı geliştirici aracı
 `python android/generate_widget_preview_image.py --font <Türkçe karakterleri destekleyen yerel kalın sans-serif font>`
 (Pillow yalnız geliştirme aracı, APK bağımlılığı değil). Gerçek OEM başlatıcı
 kabulü ayrıca gereklidir.
+
+Gizli alışkanlık varsa sağ altta tema vurgulu `+N ↓` gösterilir; dokununca uygulama açılır. Tarih sağ üstte ayrı kalır.

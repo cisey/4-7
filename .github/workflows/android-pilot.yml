@@ -89,6 +89,7 @@ jobs:
           python3 android/history_smoke.py
           python3 android/usage_smoke.py
           python3 android/widget-test/smoke_midnight.py
+          python3 android/widget-test/smoke_overflow.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -125,7 +125,7 @@ def run():
         assert data["version"]==2 and data["habits"][0]["name"]=="TestHabit" and len(data["habits"][0]["days"])==1,data
         assert data["habits"][0]["pauses"]==[]
         stamp=label(visible_text("Son yedek:"))
-        visible_text("0.7.11-pilot")
+        visible_text("0.7.12-pilot")
         assert "Henüz alınmadı" not in stamp,stamp
         screenshot("00-backup-timestamp")
         print("PASS real SAF export and successful backup timestamp",flush=True)
