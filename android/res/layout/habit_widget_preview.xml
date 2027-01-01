@@ -37,9 +37,6 @@
                 android:gravity="center" android:text="4/4" android:contentDescription="4/4, hedef tamamlandı"
                 android:singleLine="true" android:textSize="11sp" android:textStyle="bold"
                 android:includeFontPadding="false" android:textColor="#F7F4EF"/>
-            <ImageView android:layout_width="12dp" android:layout_height="15dp" android:layout_marginStart="1dp"
-                android:scaleType="fitCenter" android:importantForAccessibility="no"
-                android:src="@drawable/widget_preview_flame_filled"/>
         </LinearLayout>
     </LinearLayout>
     <LinearLayout android:id="@+id/picker_preview_row_1" android:layout_width="match_parent"
@@ -66,9 +63,6 @@
                 android:gravity="center" android:text="2/4" android:contentDescription="2/4, hedef tamamlanmadı"
                 android:singleLine="true" android:textSize="11sp" android:textStyle="bold"
                 android:includeFontPadding="false" android:textColor="#E38568"/>
-            <ImageView android:layout_width="12dp" android:layout_height="15dp" android:layout_marginStart="1dp"
-                android:scaleType="fitCenter" android:importantForAccessibility="no"
-                android:src="@drawable/widget_preview_flame_hollow"/>
         </LinearLayout>
     </LinearLayout>
     <LinearLayout android:id="@+id/picker_preview_row_2" android:layout_width="match_parent"
@@ -95,9 +89,6 @@
                 android:gravity="center" android:text="0/4" android:contentDescription="0/4, hedef tamamlanmadı"
                 android:singleLine="true" android:textSize="11sp" android:textStyle="bold"
                 android:includeFontPadding="false" android:textColor="#E38568"/>
-            <ImageView android:layout_width="12dp" android:layout_height="15dp" android:layout_marginStart="1dp"
-                android:scaleType="fitCenter" android:importantForAccessibility="no"
-                android:src="@drawable/widget_preview_flame_hollow"/>
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
