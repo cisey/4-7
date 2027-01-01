@@ -112,6 +112,7 @@ def run():
         visible_text("Hafta ayarı")
         visible_text("Yedekleme")
         assert not has("Yöntem: Burak Tamaç")
+        screenshot("showcase-backup-settings")
         visible_button("Yedeği kaydet")
         # System file picker should list the suggested filename and save button.
         save=find(lambda n:label(n).strip().lower()=="save")

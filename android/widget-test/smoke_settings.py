@@ -69,7 +69,8 @@ try:
     inspect(2,'coral',100,True);inspect(1,'auto_light',100,True)
     print('PASS actual legacy signed APK upgrade: coral and explicit selection preserved, old default follows app, both opacity 100',flush=True)
     # In automatic mode, save must be enabled even for theme-only changes.
-    configure(1);confirm('Tüm aktif');set_theme('ocean');set_opacity(30);save()
+    configure(1);confirm('Tüm aktif');top();screenshot('showcase-widget-config-top')
+    set_theme('ocean');set_opacity(30);screenshot('showcase-widget-config-theme-opacity');save()
     inspect(1,'ocean',30,True);inspect(2,'coral',100,True)
     configure(1);confirm('Okyanus');visible_text('%30');set_theme('amber');set_opacity(100);button('Vazgeç')
     inspect(1,'ocean',30,True);inspect(2,'coral',100,True)
