@@ -53,7 +53,7 @@ Haftada dört gün, 52 hafta boyunca tutturulursa yaklaşık 208 tekrar eder. Bu
 - Android telefonlarda işlevsel, hızlı ve sade; düşük donanımlı cihazlar da düşünülür.
 - Çevrimdışı, hesapsız, reklamsız, takip yazılımı ve ücretli servis olmadan.
 - Kişisel alışkanlık verileri varsayılan olarak cihazda kalır.
-- [Ortak tasarım standardı v1.0](https://github.com/cisey/cisey/blob/main/DESIGN_SYSTEM.md): açık/koyu tema, sistem yazı tipi, yuvarlatılmış kartlar, erişilebilir durumlar ve dokunmatik kullanıma uygun kontroller.
+- Ortak tasarım standardı v1.0: açık/koyu tema, sistem yazı tipi, yuvarlatılmış kartlar, erişilebilir durumlar ve dokunmatik kullanıma uygun kontroller.
 - Kısıtlayıcı günlük seri yerine haftalık hedef ve geçmiş; başaramadığı haftada suçlayıcı bir dil yok.
 - İlk sürüm hedefi küçük tutulur; Android kabuğu ve doğrudan işaretlenebilir ana ekran widget'ı ayrı pilot olarak geliştirilir.
 
@@ -189,7 +189,7 @@ Four days a week over 52 weeks would produce about 208 repetitions. This is an i
 - Functional, fast and simple on Android phones, including lower-end hardware.
 - Offline, no account, advertisements, tracking software or paid service.
 - Personal habit data stays on the device by default.
-- [Shared design standard v1.0](https://github.com/cisey/cisey/blob/main/DESIGN_SYSTEM.md): light/dark themes, system fonts, rounded cards, accessible states and touch-friendly controls.
+- Shared design standard v1.0: light/dark themes, system fonts, rounded cards, accessible states and touch-friendly controls.
 - Weekly targets and history instead of a restrictive daily streak; no judgmental language for weeks when a target is missed.
 - The initial scope is deliberately small; the Android shell and a directly markable home-screen widget are developed as a separate pilot.
 
